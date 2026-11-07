@@ -45,6 +45,16 @@ export function dueLabel(dueDate: Date | null | undefined, done: boolean): DueLa
   return { text: `${days} gün kaldı`, alert: false };
 }
 
+/** Ad soyaddan bas harfler ("Elif Kaya" -> "EK"). Avatar ve takvim cubuklarinda kullanilir. */
+export function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toLocaleUpperCase("tr-TR") ?? "")
+    .join("");
+}
+
 /** Dosya boyutu: 1.2 MB gibi. */
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

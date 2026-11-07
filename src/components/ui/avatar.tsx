@@ -1,11 +1,4 @@
-function initials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toLocaleUpperCase("tr-TR") ?? "")
-    .join("");
-}
+import { initials } from "@/lib/format";
 
 const VARIANT_CLASS = {
   ink: "bg-[var(--color-text)] text-[var(--color-bg)]",
