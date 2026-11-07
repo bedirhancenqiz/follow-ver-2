@@ -134,6 +134,93 @@ export async function loadOwnedProjectIds(userId: string): Promise<string[]> {
   return rows.map((row) => row.projectId);
 }
 
+/** Kullanicinin uyesi oldugu (herhangi bir rolde) tum aktif projeler. */
+export async function loadMemberProjectIds(userId: string): Promise<string[]> {
+  const rows = await prisma.projectMember.findMany({
+    where: { userId, project: { isArchived: false } },
+    select: { projectId: true },
+  });
+  return rows.map((row) => row.projectId);
+}
+
+export type WorkspaceStats = { open: number; dueToday: number; overdue: number; doneThisWeek: number };
+
+/** Panel ustundeki 4 istatistik: kullanicinin uyesi oldugu projelerin tumunde (SPEC.md §5.2). */
+export async function loadWorkspaceStats(
+  projectIds: string[],
+  weekStart: Date,
+): Promise<WorkspaceStats> {
+  if (projectIds.length === 0) return { open: 0, dueToday: 0, overdue: 0, doneThisWeek: 0 };
+
+  const startOfToday = todayUtc();
+  const endToday = endOfToday();
+  const where = { projectId: { in: projectIds } };
+
+  const [open, dueToday, overdue, doneThisWeek] = await Promise.all([
+    prisma.task.count({ where: { ...where, status: { in: OPEN_STATUSES } } }),
+    prisma.task.count({
+      where: { ...where, status: { in: OPEN_STATUSES }, dueDate: { gte: startOfToday, lte: endToday } },
+    }),
+    prisma.task.count({
+      where: { ...where, status: { in: OPEN_STATUSES }, dueDate: { lt: startOfToday } },
+    }),
+    prisma.task.count({
+      where: { ...where, status: "DONE", completedAt: { gte: weekStart } },
+    }),
+  ]);
+
+  return { open, dueToday, overdue, doneThisWeek };
+}
+
+/** "Bana atanan gorevler": acik gorevlerden bana atanan VEYA acil VEYA termini <=3 gun olanlar (ilk 6). */
+export async function loadPanelHighlights(
+  projectIds: string[],
+  userId: string,
+): Promise<DashboardTask[]> {
+  if (projectIds.length === 0) return [];
+  const soon = new Date(todayUtc().getTime() + 3 * 24 * 60 * 60 * 1000);
+
+  return prisma.task.findMany({
+    where: {
+      projectId: { in: projectIds },
+      status: { in: OPEN_STATUSES },
+      OR: [{ assigneeId: userId }, { priority: "URGENT" }, { dueDate: { lte: soon } }],
+    },
+    orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "asc" }],
+    take: 6,
+    select: TASK_SELECT,
+  });
+}
+
+export type ProjectProgressRow = { id: string; key: string; name: string; total: number; done: number };
+
+/** Panel > "Proje ilerlemesi": kullanicinin uyesi oldugu projelerde tamamlanma durumu. */
+export async function loadMemberProjectProgress(projectIds: string[]): Promise<ProjectProgressRow[]> {
+  if (projectIds.length === 0) return [];
+
+  const [projects, doneCounts] = await Promise.all([
+    prisma.project.findMany({
+      where: { id: { in: projectIds } },
+      orderBy: { name: "asc" },
+      select: { id: true, key: true, name: true, _count: { select: { tasks: true } } },
+    }),
+    prisma.task.groupBy({
+      by: ["projectId"],
+      where: { projectId: { in: projectIds }, status: "DONE" },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const doneByProject = new Map(doneCounts.map((row) => [row.projectId, row._count._all]));
+  return projects.map((project) => ({
+    id: project.id,
+    key: project.key,
+    name: project.name,
+    total: project._count.tasks,
+    done: doneByProject.get(project.id) ?? 0,
+  }));
+}
+
 export type ProjectReportRow = {
   id: string;
   key: string;

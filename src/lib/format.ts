@@ -32,6 +32,19 @@ export function isOverdue(dueDate: Date | null | undefined, done: boolean): bool
   return dueDate.getTime() < todayUtc().getTime();
 }
 
+export type DueLabel = { text: string; alert: boolean };
+
+/** "bitti" | "bugün" | "yarın" | "N gün gecikme" | "N gün kaldı" (SPEC.md §5.1 dueInfo). */
+export function dueLabel(dueDate: Date | null | undefined, done: boolean): DueLabel {
+  if (done) return { text: "bitti", alert: false };
+  if (!dueDate) return { text: "—", alert: false };
+  const days = Math.round((dueDate.getTime() - todayUtc().getTime()) / (24 * 60 * 60 * 1000));
+  if (days === 0) return { text: "bugün", alert: true };
+  if (days === 1) return { text: "yarın", alert: false };
+  if (days < 0) return { text: `${Math.abs(days)} gün gecikme`, alert: true };
+  return { text: `${days} gün kaldı`, alert: false };
+}
+
 /** Dosya boyutu: 1.2 MB gibi. */
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -60,6 +73,26 @@ export function calendarDay(now: Date, timeZone = APP_TIME_ZONE): Date {
     day: "2-digit",
   }).format(now);
   return new Date(`${ymd}T00:00:00.000Z`);
+}
+
+/** Bu haftanin Pazartesi'si (Istanbul saatiyle), UTC gece yarisi olarak. */
+export function startOfWeekUtc(now = new Date(), timeZone = APP_TIME_ZONE): Date {
+  const day = calendarDay(now, timeZone);
+  // Pazar=0 -> 6 gun once; Pazartesi=1 -> 0 gun once; ... (ISO: Pazartesi haftanin ilk gunu).
+  const isoWeekday = (day.getUTCDay() + 6) % 7;
+  return new Date(day.getTime() - isoWeekday * 24 * 60 * 60 * 1000);
+}
+
+/** "2 Eylül 2026, Çarşamba" — Panel basligindaki tam tarih. */
+const fullDateWithWeekdayFmt = new Intl.DateTimeFormat("tr-TR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  weekday: "long",
+  timeZone: APP_TIME_ZONE,
+});
+export function formatFullDateWithWeekday(date: Date): string {
+  return fullDateWithWeekdayFmt.format(date);
 }
 
 /** Saat dilimindeki saat (0-23). */

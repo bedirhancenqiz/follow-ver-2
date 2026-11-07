@@ -21,11 +21,11 @@ export function ActivityFeed({
   emptyText?: string;
 }) {
   if (rows.length === 0) {
-    return <p className="py-6 text-center text-sm text-zinc-500">{emptyText}</p>;
+    return <p className="text-muted py-6 text-center text-sm">{emptyText}</p>;
   }
 
   return (
-    <ul className="divide-y divide-zinc-100">
+    <ul className="flex flex-col">
       {rows.map((row) => {
         const detail = activityDetail(row.action, row.meta);
         const base = taskLinkBase ?? (row.project ? `/projects/${row.project.id}` : null);
@@ -34,26 +34,24 @@ export function ActivityFeed({
           : null;
 
         return (
-          <li key={row.id} className="flex gap-2.5 py-2.5">
-            <Avatar name={row.actor.name} src={avatarUrl(row.actor.avatarPath)} size={26} />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm text-zinc-900">
-                <span className="font-medium">{row.actor.name}</span>{" "}
-                <span className="text-zinc-600">{ACTIVITY_ACTION_LABELS[row.action]}</span>
-                {row.task && ref && base && (
-                  <>
-                    {" · "}
-                    <Link
-                      href={`${base}/tasks/${row.task.id}`}
-                      className="text-zinc-700 underline underline-offset-2 hover:text-zinc-900"
-                    >
-                      {ref}
-                    </Link>
-                  </>
-                )}
-              </p>
-              {detail && <p className="mt-0.5 text-xs text-zinc-600">{detail}</p>}
-              <p className="mt-0.5 text-xs text-zinc-400">{formatDateTime(row.createdAt)}</p>
+          <li
+            key={row.id}
+            className="grid grid-cols-[28px_1fr] gap-2.5 border-b border-[var(--color-divider)] py-3 last:border-b-0"
+          >
+            <Avatar name={row.actor.name} src={avatarUrl(row.actor.avatarPath)} size={28} variant="soft" />
+            <div className="min-w-0 text-[13px] leading-snug">
+              <span className="font-semibold">{row.actor.name}</span>{" "}
+              <span>{ACTIVITY_ACTION_LABELS[row.action]}</span>
+              {row.task && ref && base && (
+                <>
+                  {" · "}
+                  <Link href={`${base}/tasks/${row.task.id}`} className="underline underline-offset-2">
+                    {ref}
+                  </Link>
+                </>
+              )}
+              {detail && <div className="text-muted mt-0.5 text-xs">{detail}</div>}
+              <div className="text-muted mt-0.5 text-[11px]">{formatDateTime(row.createdAt)}</div>
             </div>
           </li>
         );

@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { formatDueDate, isOverdue } from "@/lib/format";
+import { dueLabel } from "@/lib/format";
 import { PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS, STATUS_TONES } from "@/lib/labels";
 import { Badge } from "@/components/ui/badge";
 import type { DashboardTask } from "@/server/queries/dashboard";
 
-/** Dashboard bloklarinda kullanilan kisa gorev listesi. */
+/** Dashboard bloklarinda kullanilan kisa gorev listesi (SPEC.md §5.2 "f-mytask"). */
 export function TaskMiniList({
   tasks,
   emptyText,
@@ -17,43 +17,46 @@ export function TaskMiniList({
   limit?: number;
 }) {
   if (tasks.length === 0) {
-    return <p className="py-4 text-sm text-zinc-500">{emptyText}</p>;
+    return <p className="text-muted py-4 text-sm">{emptyText}</p>;
   }
 
   const shown = limit ? tasks.slice(0, limit) : tasks;
 
   return (
     <>
-      <ul className="divide-y divide-zinc-100">
-        {shown.map((task) => (
-          <li key={task.id}>
-            <Link
-              href={`/projects/${task.project.id}/tasks/${task.id}`}
-              className="-mx-2 flex items-center gap-2 rounded px-2 py-2 hover:bg-zinc-50"
-            >
-              <span className="shrink-0 font-mono text-xs text-zinc-500">
-                {task.project.key}-{task.number}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-sm text-zinc-900">{task.title}</span>
-              {showStatus && (
-                <Badge tone={STATUS_TONES[task.status]}>{STATUS_LABELS[task.status]}</Badge>
-              )}
-              <Badge tone={PRIORITY_TONES[task.priority]}>{PRIORITY_LABELS[task.priority]}</Badge>
-              {task.dueDate && (
-                <span
-                  className={`shrink-0 text-xs ${
-                    isOverdue(task.dueDate, false) ? "font-medium text-red-600" : "text-zinc-500"
-                  }`}
-                >
-                  {formatDueDate(task.dueDate)}
+      <ul className="flex flex-col">
+        {shown.map((task) => {
+          const due = task.dueDate ? dueLabel(task.dueDate, task.status === "DONE") : null;
+          return (
+            <li key={task.id} className="border-b border-[var(--color-divider)] last:border-b-0">
+              <Link
+                href={`/projects/${task.project.id}/tasks/${task.id}`}
+                className="flex items-center gap-3 px-1 py-3.5 hover:bg-[color-mix(in_srgb,var(--color-text)_4%,transparent)]"
+              >
+                <span className="w-16 shrink-0 text-[11px] tracking-wide text-[var(--color-accent-700)]">
+                  {task.project.key}-{task.number}
                 </span>
-              )}
-            </Link>
-          </li>
-        ))}
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{task.title}</span>
+                {showStatus && (
+                  <Badge tone={STATUS_TONES[task.status]}>{STATUS_LABELS[task.status]}</Badge>
+                )}
+                <Badge tone={PRIORITY_TONES[task.priority]}>{PRIORITY_LABELS[task.priority]}</Badge>
+                {due && (
+                  <span
+                    className={`w-22 shrink-0 text-right text-xs ${
+                      due.alert ? "text-[var(--color-accent-700)]" : "text-muted"
+                    }`}
+                  >
+                    {due.text}
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       {limit && tasks.length > limit && (
-        <p className="mt-2 text-xs text-zinc-500">+{tasks.length - limit} görev daha</p>
+        <p className="text-muted mt-2 text-xs">+{tasks.length - limit} görev daha</p>
       )}
     </>
   );
