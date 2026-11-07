@@ -1,4 +1,14 @@
 const dateFmt = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "UTC" });
+const shortDateFmt = new Intl.DateTimeFormat("tr-TR", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+/** "28 Tem" — yilsiz kisa tarih (SPEC.md §5.6 haftalik grafik etiketleri). */
+export function formatShortDate(date: Date): string {
+  return shortDateFmt.format(date);
+}
 const dateTimeFmt = new Intl.DateTimeFormat("tr-TR", { dateStyle: "short", timeStyle: "short" });
 
 /** Bitis tarihleri saat tasimaz: UTC gece yarisinda saklanir, UTC olarak gosterilir. */

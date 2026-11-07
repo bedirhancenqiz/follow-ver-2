@@ -1,123 +1,146 @@
 import Link from "next/link";
 import type { TaskStatus } from "@/generated/prisma/client";
 import { requireAdmin } from "@/lib/dal";
-import { STATUS_LABELS } from "@/lib/labels";
-import { loadProjectReport } from "@/server/queries/dashboard";
+import { STATUS_LABELS, STATUS_ORDER } from "@/lib/labels";
+import { formatShortDate } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
+import { loadProjectReport, loadWeeklyCompletedCounts } from "@/server/queries/dashboard";
 
 export const metadata = { title: "Raporlar — Follow" };
 
-const COLUMNS: TaskStatus[] = ["TODO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CANCELLED"];
-
-const BAR_TONES: Record<TaskStatus, string> = {
-  TODO: "bg-zinc-400",
-  IN_PROGRESS: "bg-blue-500",
-  IN_REVIEW: "bg-amber-500",
-  DONE: "bg-green-600",
-  CANCELLED: "bg-red-400",
-};
+const statusColor = (status: TaskStatus): string =>
+  status === "DONE"
+    ? "var(--color-neutral-400)"
+    : status === "IN_PROGRESS"
+      ? "var(--color-accent)"
+      : status === "IN_REVIEW"
+        ? "var(--color-accent-300)"
+        : "var(--color-neutral-600)";
 
 export default async function ReportsPage() {
   await requireAdmin();
-  const rows = await loadProjectReport();
+  const [rows, weekly] = await Promise.all([loadProjectReport(), loadWeeklyCompletedCounts(6)]);
+
+  const totalTasks = rows.reduce((sum, row) => sum + row.total, 0);
+  const statusTotals = STATUS_ORDER.reduce(
+    (acc, status) => {
+      acc[status] = rows.reduce((sum, row) => sum + row.byStatus[status], 0);
+      return acc;
+    },
+    {} as Record<TaskStatus, number>,
+  );
+  const maxWeekly = Math.max(1, ...weekly.map((w) => w.count));
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold text-zinc-900">Raporlar</h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Aktif projelerde durum dağılımı ve tamamlanma oranı. Oran hesabında iptal edilen görevler
-          sayılmaz.
-        </p>
+    <div className="flex flex-col">
+      <header className="border-b-2 border-[var(--color-divider)] pb-4">
+        <div className="text-[11px] tracking-[0.1em] text-[var(--color-accent)] uppercase">
+          Son 6 hafta
+        </div>
+        <h1 className="font-heading text-[40px] leading-none font-extrabold">Raporlar</h1>
+      </header>
+
+      <div className="grid gap-0 border-b-2 border-[var(--color-divider)] lg:grid-cols-2">
+        <div className="flex flex-col gap-4 py-6 lg:border-r-2 lg:border-[var(--color-divider)] lg:pr-8">
+          <h4 className="font-heading text-lg font-extrabold">Haftalık tamamlanan görev</h4>
+          <div className="flex h-[200px] items-end gap-3">
+            {weekly.map((week, index) => (
+              <div
+                key={week.weekStart.getTime()}
+                className="flex h-full flex-1 flex-col justify-end gap-1.5"
+              >
+                <span className="font-heading text-center text-xs font-extrabold">
+                  {week.count}
+                </span>
+                <div
+                  style={{
+                    background:
+                      index === weekly.length - 1
+                        ? "var(--color-accent)"
+                        : "var(--color-neutral-500)",
+                    height: `${Math.round((week.count / maxWeekly) * 100)}%`,
+                  }}
+                />
+                <span className="text-muted text-center text-[11px]">
+                  {formatShortDate(week.weekStart)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-col gap-4 py-6 lg:pl-8">
+          <h4 className="font-heading text-lg font-extrabold">Durum dağılımı</h4>
+          <div className="flex flex-col gap-3">
+            {STATUS_ORDER.map((status) => (
+              <div key={status} className="grid grid-cols-[120px_1fr_44px] items-center gap-3">
+                <span className="text-[13px]">{STATUS_LABELS[status]}</span>
+                <div className="h-4 bg-[var(--color-neutral-200)]">
+                  <div
+                    style={{
+                      background: statusColor(status),
+                      width: `${totalTasks ? Math.round((statusTotals[status] / totalTasks) * 100) : 0}%`,
+                    }}
+                    className="h-full"
+                  />
+                </div>
+                <span className="text-right text-[13px] font-semibold">{statusTotals[status]}</span>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {rows.length === 0 ? (
-        <p className="rounded-lg border border-zinc-200 bg-white px-4 py-10 text-center text-sm text-zinc-500">
-          Aktif proje yok.
-        </p>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-          <table className="w-full min-w-3xl text-sm">
-            <thead>
-              <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
-                <th className="px-4 py-2 font-medium">Proje</th>
-                <th className="px-4 py-2 font-medium">Dağılım</th>
-                {COLUMNS.map((status) => (
-                  <th key={status} className="px-2 py-2 text-right font-medium whitespace-nowrap">
-                    {STATUS_LABELS[status]}
-                  </th>
-                ))}
-                <th className="px-4 py-2 text-right font-medium">Toplam</th>
-                <th className="px-4 py-2 text-right font-medium">Tamamlanma</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100">
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="px-4 py-2.5">
-                    <Link
-                      href={`/projects/${row.id}`}
-                      className="text-zinc-900 hover:underline"
-                      title={row.name}
-                    >
-                      <span className="font-mono text-xs text-zinc-500">{row.key}</span> {row.name}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <StatusBar
-                      byStatus={row.byStatus}
-                      total={row.total}
-                      // Gorev yoksa cubuk yerine tire gosterilir.
-                    />
-                  </td>
-                  {COLUMNS.map((status) => (
-                    <td key={status} className="px-2 py-2.5 text-right text-zinc-700 tabular-nums">
-                      {row.byStatus[status] || <span className="text-zinc-300">0</span>}
-                    </td>
-                  ))}
-                  <td className="px-4 py-2.5 text-right font-medium text-zinc-900 tabular-nums">
-                    {row.total}
-                  </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">
-                    <span
-                      className={
-                        row.completionRate >= 80
-                          ? "font-medium text-green-700"
-                          : row.completionRate >= 40
-                            ? "text-zinc-700"
-                            : "text-zinc-500"
-                      }
-                    >
-                      %{row.completionRate}
-                    </span>
-                  </td>
+      <div className="py-6">
+        <h4 className="font-heading mb-3 text-lg font-extrabold">Proje bazında</h4>
+        {rows.length === 0 ? (
+          <p className="text-muted py-10 text-center text-sm">Aktif proje yok.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="table w-full min-w-3xl text-sm">
+              <thead>
+                <tr className="border-b-2 border-[var(--color-divider)] text-left text-[11px] tracking-[0.08em] uppercase">
+                  <th className="px-2 py-2 font-normal">Proje</th>
+                  <th className="w-[90px] px-2 py-2 font-normal">Kod</th>
+                  <th className="w-[100px] px-2 py-2 text-right font-normal">Toplam</th>
+                  <th className="w-[100px] px-2 py-2 text-right font-normal">Açık</th>
+                  <th className="w-[110px] px-2 py-2 text-right font-normal">Gecikmiş</th>
+                  <th className="w-[140px] px-2 py-2 text-right font-normal">Tamamlanma</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const done = row.byStatus.DONE;
+                  const open = row.total - done - row.byStatus.CANCELLED;
+                  return (
+                    <tr key={row.id} className="border-b border-[var(--color-divider)]">
+                      <td className="px-2 py-2.5 font-semibold">
+                        <Link href={`/projects/${row.id}`} title={row.name}>
+                          {row.name}
+                        </Link>
+                      </td>
+                      <td className="text-muted px-2 py-2.5 text-xs tracking-wide">{row.key}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums">{row.total}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums">{open}</td>
+                      <td className="px-2 py-2.5 text-right tabular-nums">
+                        {row.late > 0 ? (
+                          <span className="text-[var(--color-accent-700)]">{row.late}</span>
+                        ) : (
+                          <span className="text-muted">{row.late}</span>
+                        )}
+                      </td>
+                      <td className="px-2 py-2.5 text-right">
+                        <Badge tone={row.completionRate >= 50 ? "amber" : "zinc"}>
+                          {row.completionRate}%
+                        </Badge>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
-  );
-}
-
-/** Tek satirda yigilmis durum dagilimi. */
-function StatusBar({ byStatus, total }: { byStatus: Record<TaskStatus, number>; total: number }) {
-  if (total === 0) return <span className="text-zinc-300">—</span>;
-
-  return (
-    <span className="flex h-2.5 w-40 overflow-hidden rounded-full bg-zinc-100">
-      {COLUMNS.map((status) => {
-        const count = byStatus[status];
-        if (count === 0) return null;
-        return (
-          <span
-            key={status}
-            className={BAR_TONES[status]}
-            style={{ width: `${(count / total) * 100}%` }}
-            title={`${STATUS_LABELS[status]}: ${count}`}
-          />
-        );
-      })}
-    </span>
   );
 }

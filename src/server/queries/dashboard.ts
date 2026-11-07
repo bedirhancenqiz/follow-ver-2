@@ -1,6 +1,6 @@
 import type { TaskPriority, TaskStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { todayUtc } from "@/lib/format";
+import { todayUtc, startOfWeekUtc } from "@/lib/format";
 
 /** Kanbanda ve sayimlarda "acik" sayilan durumlar (tamamlanan ve iptal haric). */
 export const OPEN_STATUSES: TaskStatus[] = ["TODO", "IN_PROGRESS", "IN_REVIEW"];
@@ -238,12 +238,40 @@ export async function loadMemberProjectProgress(
   }));
 }
 
+export type WeeklyCompletedRow = { weekStart: Date; count: number };
+
+/** Raporlar > "Haftalik tamamlanan gorev" (SPEC.md §5.6): son N hafta, Pazartesi baslangicli. */
+export async function loadWeeklyCompletedCounts(weeks = 6): Promise<WeeklyCompletedRow[]> {
+  const currentWeekStart = startOfWeekUtc();
+  const since = new Date(currentWeekStart.getTime() - (weeks - 1) * 7 * 24 * 60 * 60 * 1000);
+
+  const tasks = await prisma.task.findMany({
+    where: { status: "DONE", completedAt: { gte: since } },
+    select: { completedAt: true },
+  });
+
+  const counts = new Array<number>(weeks).fill(0);
+  for (const task of tasks) {
+    if (!task.completedAt) continue;
+    const weekIndex = Math.floor(
+      (task.completedAt.getTime() - since.getTime()) / (7 * 24 * 60 * 60 * 1000),
+    );
+    if (weekIndex >= 0 && weekIndex < weeks) counts[weekIndex]++;
+  }
+
+  return counts.map((count, index) => ({
+    weekStart: new Date(since.getTime() + index * 7 * 24 * 60 * 60 * 1000),
+    count,
+  }));
+}
+
 export type ProjectReportRow = {
   id: string;
   key: string;
   name: string;
   total: number;
   byStatus: Record<TaskStatus, number>;
+  late: number;
   completionRate: number;
 };
 
@@ -252,7 +280,8 @@ export type ProjectReportRow = {
  * Oran hesabinda iptal edilenler paydadan dusulur (tamamlanmasi beklenmeyen is).
  */
 export async function loadProjectReport(): Promise<ProjectReportRow[]> {
-  const [projects, grouped] = await Promise.all([
+  const startOfToday = todayUtc();
+  const [projects, grouped, overdue] = await Promise.all([
     prisma.project.findMany({
       where: { isArchived: false },
       orderBy: { key: "asc" },
@@ -260,6 +289,11 @@ export async function loadProjectReport(): Promise<ProjectReportRow[]> {
     }),
     prisma.task.groupBy({
       by: ["projectId", "status"],
+      _count: { _all: true },
+    }),
+    prisma.task.groupBy({
+      by: ["projectId"],
+      where: { status: { in: OPEN_STATUSES }, dueDate: { lt: startOfToday } },
       _count: { _all: true },
     }),
   ]);
@@ -271,6 +305,7 @@ export async function loadProjectReport(): Promise<ProjectReportRow[]> {
     DONE: 0,
     CANCELLED: 0,
   });
+  const lateByProject = new Map(overdue.map((row) => [row.projectId, row._count._all]));
 
   return projects.map((project) => {
     const byStatus = empty();
@@ -283,6 +318,7 @@ export async function loadProjectReport(): Promise<ProjectReportRow[]> {
       ...project,
       total,
       byStatus,
+      late: lateByProject.get(project.id) ?? 0,
       completionRate: countable > 0 ? Math.round((byStatus.DONE / countable) * 100) : 0,
     };
   });
