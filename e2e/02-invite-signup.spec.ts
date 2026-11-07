@@ -34,7 +34,8 @@ test("yönetici davet gönderir, davetli hesabını oluşturup giriş yapar", as
 
   await logout(page);
   await login(page, email, password);
-  await expect(page.getByRole("heading", { name: /merhaba/i })).toBeVisible();
+  // Basarili giris Panel'e duser (SPEC.md §5.2 — "Merhaba" basligi tasarimda yok).
+  await expect(page.getByRole("heading", { name: /panel/i })).toBeVisible();
 
   // Yeni kullanıcı hiçbir projeye üye değildir (ürün kararı).
   await page.goto("/projects");

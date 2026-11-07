@@ -18,9 +18,9 @@ test("görev oluşturulur ve kanbanda başka sütuna taşınır", async ({ page 
     .click();
   await expect(page.getByText(title)).toBeVisible();
 
-  // Kanban görünümüne geç
-  await page.getByRole("link", { name: /kanban/i }).click();
-  await expect(page).toHaveURL(/view=kanban/);
+  // Pano görünümüne geç (varsayılan zaten Pano — SPEC.md §7 — ama URL'de garanti olsun).
+  await page.getByRole("button", { name: /^pano$/i }).click();
+  await expect(page).toHaveURL(/view=board/);
 
   const card = page.locator(`[data-task-card]:has-text("${title}")`).first();
   const target = page.locator('[data-column="IN_PROGRESS"]').first();

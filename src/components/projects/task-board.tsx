@@ -264,6 +264,7 @@ function BoardColumn({
   return (
     <section
       ref={setNodeRef}
+      data-column={status}
       className={`flex min-h-[60vh] flex-col gap-3 border-r border-[var(--color-divider)] p-4 ${
         isOver ? "bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)]" : ""
       }`}
@@ -314,6 +315,7 @@ function SortableCard({
   return (
     <li
       ref={setNodeRef}
+      data-task-card
       style={{
         transform: CSS.Translate.toString(transform),
         transition,

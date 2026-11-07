@@ -5,7 +5,8 @@ import { ADMIN, login } from "./helpers";
 
 test("doğru bilgilerle giriş yapılır", async ({ page }) => {
   await login(page, ADMIN.email, ADMIN.password);
-  await expect(page.getByRole("heading", { name: /merhaba/i })).toBeVisible();
+  // Basarili giris Panel'e duser (SPEC.md §5.2 — "Merhaba" basligi tasarimda yok).
+  await expect(page.getByRole("heading", { name: /panel/i })).toBeVisible();
 });
 
 test("yanlış şifre reddedilir ve hangi alanın hatalı olduğu sızmaz", async ({ page }) => {

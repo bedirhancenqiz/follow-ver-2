@@ -25,7 +25,7 @@ export function ResetForm({ token }: { token: string }) {
           minLength={8}
           autoComplete="new-password"
         />
-        <p className="mt-1 text-xs text-zinc-500">En az 8 karakter.</p>
+        <p className="text-muted mt-1 text-xs">En az 8 karakter.</p>
       </div>
       {state.error && <Alert kind="error">{state.error}</Alert>}
       <Button type="submit" disabled={pending} className="w-full">

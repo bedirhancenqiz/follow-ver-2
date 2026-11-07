@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { Input, Label } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
 import { loginAction, type LoginState } from "./actions";
 
 const initialState: LoginState = {};
@@ -9,48 +12,34 @@ export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
 
   return (
-    <form action={formAction} className="mt-6 space-y-4">
+    <form action={formAction} className="mt-6 flex flex-col gap-4">
       <div>
-        <label htmlFor="email" className="block text-sm font-medium text-zinc-700">
-          E-posta
-        </label>
-        <input
+        <Label htmlFor="email">E-posta</Label>
+        <Input
           id="email"
           name="email"
           type="email"
           autoComplete="email"
           required
           defaultValue={state.values?.email ?? ""}
-          className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
         />
       </div>
       <div>
-        <label htmlFor="password" className="block text-sm font-medium text-zinc-700">
-          Şifre
-        </label>
-        <input
+        <Label htmlFor="password">Şifre</Label>
+        <Input
           id="password"
           name="password"
           type="password"
           autoComplete="current-password"
           required
-          className="mt-1 w-full rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
         />
       </div>
 
-      {state.error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {state.error}
-        </p>
-      )}
+      {state.error && <Alert kind="error">{state.error}</Alert>}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-60"
-      >
+      <Button type="submit" disabled={pending} className="w-full justify-center">
         {pending ? "Giriş yapılıyor…" : "Giriş yap"}
-      </button>
+      </Button>
     </form>
   );
 }
