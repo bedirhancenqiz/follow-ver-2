@@ -1,0 +1,37 @@
+# Yalnizca ENABLE_HTTPS=true iken kopyalanir (bkz. 10-follow-config.envsh).
+# Sertifikalar docker/nginx/certs altindan mount edilir.
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name _;
+    server_tokens off;
+
+    ssl_certificate     ${SSL_CERT_FILE};
+    ssl_certificate_key ${SSL_KEY_FILE};
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 10m;
+
+    location = /nginx-health {
+        allow 127.0.0.1;
+        deny all;
+        access_log off;
+        add_header Content-Type text/plain;
+        return 200 "ok\n";
+    }
+
+${NGINX_ALLOW_BLOCK}
+
+    include /etc/nginx/security-headers.inc;
+    # HTTPS acikken tarayiciya bu siteye hep HTTPS ile gelmesini soyle.
+    # Sure bilincli olarak kisa: ic agda sertifika degisikligi kolay olsun.
+    add_header Strict-Transport-Security "max-age=15768000" always;
+
+    # Ek dosyalar en fazla 25 MB; multipart basliklari icin pay birakilir.
+    client_max_body_size 26m;
+
+    location / {
+        include /etc/nginx/proxy.inc;
+    }
+}

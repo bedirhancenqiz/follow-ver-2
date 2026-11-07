@@ -1,0 +1,111 @@
+# Uretim yigini: app + postgres + nginx.
+# Kullanim (follow/ icinde):  docker compose -f docker-compose.prod.yml up -d --build
+#
+# Ag kurali: app ve postgres portlari host'a YAYINLANMAZ, yalnizca compose ic aginda
+# gorunur. Disariya bakan tek servis nginx'tir ve o da sadece BIND_ADDR arayuzune baglanir.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-follow}
+      POSTGRES_USER: ${POSTGRES_USER:-follow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}
+      # Yedek/geri yukleme betikleri bu degiskenleri konteyner icinde kullanir.
+      PGDATABASE: ${POSTGRES_DB:-follow}
+      PGUSER: ${POSTGRES_USER:-follow}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-follow} -d ${POSTGRES_DB:-follow}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks: [follow]
+    # ports: yok — veritabanina yalnizca app konteyneri erisir.
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: follow-app:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-follow}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-follow}?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET gerekli}
+      APP_URL: ${APP_URL:?APP_URL gerekli}
+      AUTH_URL: ${APP_URL}
+      AUTH_TRUST_HOST: "true"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-}
+      UPLOAD_DIR: /data/uploads
+      ALLOWED_NETWORKS: ${ALLOWED_NETWORKS:?ALLOWED_NETWORKS gerekli}
+      # X-Forwarded-For'a yalnizca bu aglardan (nginx konteyneri) gelen isteklerde guvenilir.
+      TRUST_PROXY: ${TRUST_PROXY:-172.16.0.0/12}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-Follow <follow@localhost>}
+      DUE_REMINDER_HOUR: ${DUE_REMINDER_HOUR:-8}
+      DUE_REMINDERS: ${DUE_REMINDERS:-on}
+    volumes:
+      - uploads:/data/uploads
+    networks: [follow]
+    # ports: yok — uygulamaya yalnizca nginx uzerinden erisilir.
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      ALLOWED_NETWORKS: ${ALLOWED_NETWORKS:?ALLOWED_NETWORKS gerekli}
+      ENABLE_HTTPS: ${ENABLE_HTTPS:-false}
+      SSL_CERT_FILE: ${SSL_CERT_FILE:-/etc/nginx/certs/server.crt}
+      SSL_KEY_FILE: ${SSL_KEY_FILE:-/etc/nginx/certs/server.key}
+    ports:
+      # BIND_ADDR yalnizca ic aga bakan arayuz olmalidir (ör. 10.0.0.5).
+      - "${BIND_ADDR:-127.0.0.1}:${HTTP_PORT:-80}:80"
+      - "${BIND_ADDR:-127.0.0.1}:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./docker/nginx/templates:/etc/nginx/templates-src:ro
+      - ./docker/nginx/proxy.inc:/etc/nginx/proxy.inc:ro
+      - ./docker/nginx/security-headers.inc:/etc/nginx/security-headers.inc:ro
+      - ./docker/nginx/10-follow-config.envsh:/docker-entrypoint.d/10-follow-config.envsh:ro
+      # HTTPS icin sertifika ve anahtar bu dizine konur (ENABLE_HTTPS=true ise kullanilir).
+      - ./docker/nginx/certs:/etc/nginx/certs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/nginx-health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks: [follow]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+networks:
+  follow:
+    driver: bridge
+
+volumes:
+  pgdata:
+  uploads:

@@ -1,0 +1,225 @@
+import type { NotificationType, TaskPriority } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+import { excerpt, extractMentionIds } from "@/lib/mentions";
+import { taskAssignedMail, taskStatusChangedMail, mentionedMail } from "@/lib/mail/templates";
+import { PRIORITY_LABELS } from "@/lib/labels";
+import { emitNotification } from "@/server/realtime";
+import { queueEmail } from "@/server/notification-preferences";
+
+type NewNotification = {
+  userId: string;
+  type: NotificationType;
+  title: string;
+  body?: string | null;
+  link: string;
+  actorId?: string | null;
+  taskId?: string | null;
+};
+
+/**
+ * Tek giris noktasi: bildirimleri yazar ve alicilarin kisisel odalarina haber verir.
+ * Kendi islemi icin bildirim yazilmaz (actorId ayiklanir), pasif kullanici da alamaz.
+ */
+export async function createNotifications(items: NewNotification[]): Promise<void> {
+  const wanted = items.filter((item) => item.userId !== item.actorId);
+  if (wanted.length === 0) return;
+
+  const active = await prisma.user.findMany({
+    where: { id: { in: [...new Set(wanted.map((item) => item.userId))] }, isActive: true },
+    select: { id: true },
+  });
+  const activeIds = new Set(active.map((user) => user.id));
+  const rows = wanted.filter((item) => activeIds.has(item.userId));
+  if (rows.length === 0) return;
+
+  await prisma.notification.createMany({
+    data: rows.map((row) => ({
+      userId: row.userId,
+      type: row.type,
+      title: row.title,
+      body: row.body ?? null,
+      link: row.link,
+      actorId: row.actorId ?? null,
+      taskId: row.taskId ?? null,
+    })),
+  });
+
+  emitNotification(
+    rows.map((row) => row.userId),
+    rows[0].actorId ?? null,
+  );
+}
+
+/** Metinde etiketlenen (ve projeye uye olan) kisilere bildirim yazar. */
+export async function notifyMentions(opts: {
+  text: string;
+  actor: { id: string; name: string };
+  projectId: string;
+  /** Bildirim basligi, ör. "Ali sizi GENEL-3 görevinde etiketledi". */
+  title: string;
+  link: string;
+  taskId?: string;
+  /** Duzenlemede yalnizca yeni eklenen mention'lar bildirim alsin diye. */
+  alreadyMentioned?: string[];
+}): Promise<void> {
+  const previous = new Set(opts.alreadyMentioned ?? []);
+  const ids = extractMentionIds(opts.text).filter(
+    (id) => id !== opts.actor.id && !previous.has(id),
+  );
+  if (ids.length === 0) return;
+
+  // Yalnizca projenin aktif uyeleri bildirim alir.
+  const members = await prisma.projectMember.findMany({
+    where: { projectId: opts.projectId, userId: { in: ids }, user: { isActive: true } },
+    select: { userId: true, user: { select: { email: true, name: true } } },
+  });
+  if (members.length === 0) return;
+
+  await createNotifications(
+    members.map((member) => ({
+      userId: member.userId,
+      type: "MENTIONED" as const,
+      title: opts.title,
+      body: excerpt(opts.text),
+      link: opts.link,
+      actorId: opts.actor.id,
+      taskId: opts.taskId,
+    })),
+  );
+
+  const snippet = excerpt(opts.text);
+  await Promise.all(
+    members.map((member) =>
+      queueEmail(member.userId, "MENTIONED", { title: opts.title, link: opts.link }, () =>
+        mentionedMail({
+          to: member.user.email,
+          name: member.user.name,
+          actorName: opts.actor.name,
+          excerpt: snippet,
+          path: opts.link,
+        }),
+      ),
+    ),
+  );
+}
+
+/** Gorev atandiginda atanan kisiye. */
+export async function notifyTaskAssigned(opts: {
+  assigneeId: string;
+  actor: { id: string; name: string };
+  projectId: string;
+  taskId: string;
+  taskRef: string;
+  title: string;
+}): Promise<void> {
+  await createNotifications([
+    {
+      userId: opts.assigneeId,
+      type: "TASK_ASSIGNED",
+      title: `${opts.actor.name} size bir görev atadı`,
+      body: `${opts.taskRef} — ${opts.title}`,
+      link: `/projects/${opts.projectId}/tasks/${opts.taskId}`,
+      actorId: opts.actor.id,
+      taskId: opts.taskId,
+    },
+  ]);
+}
+
+/**
+ * Atama: uygulama ici bildirim + atama e-postasi. Gorev formu da sohbetten gorev olusturma da
+ * bunu cagirir. Kendine atamada hicbiri gonderilmez.
+ */
+export async function notifyAssignee(opts: {
+  assigneeId: string;
+  actorId: string;
+  actorName: string;
+  projectId: string;
+  projectName: string;
+  taskId: string;
+  taskRef: string;
+  title: string;
+  dueDate: Date | null;
+  priority: TaskPriority;
+}): Promise<void> {
+  if (opts.assigneeId === opts.actorId) return;
+  const assignee = await prisma.user.findUnique({
+    where: { id: opts.assigneeId },
+    select: { email: true, name: true, isActive: true },
+  });
+  if (!assignee?.isActive) return;
+
+  await notifyTaskAssigned({
+    assigneeId: opts.assigneeId,
+    actor: { id: opts.actorId, name: opts.actorName },
+    projectId: opts.projectId,
+    taskId: opts.taskId,
+    taskRef: opts.taskRef,
+    title: opts.title,
+  });
+
+  const path = `/projects/${opts.projectId}/tasks/${opts.taskId}`;
+  await queueEmail(
+    opts.assigneeId,
+    "TASK_ASSIGNED",
+    { title: `${opts.taskRef} — ${opts.title}`, link: path, taskRef: opts.taskRef },
+    () =>
+      taskAssignedMail({
+        to: assignee.email,
+        name: assignee.name,
+        assignerName: opts.actorName,
+        projectName: opts.projectName,
+        taskRef: opts.taskRef,
+        title: opts.title,
+        path,
+        dueDate: opts.dueDate,
+        priorityLabel: PRIORITY_LABELS[opts.priority],
+      }),
+  );
+}
+
+/** Kullanicinin ustunde oldugu gorevin durumu baskasi tarafindan degistiginde. */
+export async function notifyTaskStatusChanged(opts: {
+  assigneeId: string | null;
+  actor: { id: string; name: string };
+  projectId: string;
+  taskId: string;
+  taskRef: string;
+  title: string;
+  statusLabel: string;
+}): Promise<void> {
+  if (!opts.assigneeId || opts.assigneeId === opts.actor.id) return;
+  const path = `/projects/${opts.projectId}/tasks/${opts.taskId}`;
+  await createNotifications([
+    {
+      userId: opts.assigneeId,
+      type: "TASK_STATUS_CHANGED",
+      title: `${opts.actor.name} görevin durumunu değiştirdi: ${opts.statusLabel}`,
+      body: `${opts.taskRef} — ${opts.title}`,
+      link: path,
+      actorId: opts.actor.id,
+      taskId: opts.taskId,
+    },
+  ]);
+
+  const assignee = await prisma.user.findUnique({
+    where: { id: opts.assigneeId },
+    select: { email: true, name: true, isActive: true },
+  });
+  if (!assignee?.isActive) return;
+
+  await queueEmail(
+    opts.assigneeId,
+    "TASK_STATUS_CHANGED",
+    { title: `${opts.taskRef} — ${opts.title}`, link: path, taskRef: opts.taskRef },
+    () =>
+      taskStatusChangedMail({
+        to: assignee.email,
+        name: assignee.name,
+        actorName: opts.actor.name,
+        taskRef: opts.taskRef,
+        title: opts.title,
+        statusLabel: opts.statusLabel,
+        path,
+      }),
+  );
+}

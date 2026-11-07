@@ -1,0 +1,43 @@
+#!/bin/sh
+# nginx imajinin /docker-entrypoint.d mekanizmasi .envsh dosyalarini *source* eder,
+# yani buradaki export'lar bir sonraki adimda calisan 20-envsubst-on-templates.sh'a gecer.
+#
+# Iki is yapar:
+#  1) ALLOWED_NETWORKS listesini allow/deny satirlarina cevirip NGINX_ALLOW_BLOCK'a koyar
+#  2) Kullanilacak sablonlari salt-okunur kaynaktan /etc/nginx/templates'e kopyalar
+#     (HTTPS kapaliysa 443 sablonu kopyalanmaz). Kaynak dizin ro mount oldugu icin
+#     dogrudan orada silme yapilmaz; host'taki dosyalar korunur.
+
+SRC=/etc/nginx/templates-src
+DST=/etc/nginx/templates
+
+mkdir -p "$DST"
+cp "$SRC"/default.conf.template "$DST"/
+
+if [ "${ENABLE_HTTPS:-false}" = "true" ]; then
+  cp "$SRC"/https.conf.template "$DST"/
+  echo "nginx: HTTPS acik (sertifika: ${SSL_CERT_FILE:-/etc/nginx/certs/server.crt})"
+else
+  rm -f "$DST"/https.conf.template
+fi
+
+if [ -z "$ALLOWED_NETWORKS" ]; then
+  echo "UYARI: ALLOWED_NETWORKS bos; nginx tum IP'lere acik." >&2
+  NGINX_ALLOW_BLOCK=""
+else
+  NGINX_ALLOW_BLOCK=""
+  OLD_IFS=$IFS
+  IFS=','
+  for net in $ALLOWED_NETWORKS; do
+    net=$(echo "$net" | tr -d ' ')
+    [ -n "$net" ] && NGINX_ALLOW_BLOCK="${NGINX_ALLOW_BLOCK}    allow ${net};
+"
+  done
+  IFS=$OLD_IFS
+  NGINX_ALLOW_BLOCK="${NGINX_ALLOW_BLOCK}    deny all;"
+  echo "nginx izinli aglar: $ALLOWED_NETWORKS"
+fi
+
+export NGINX_ALLOW_BLOCK
+export SSL_CERT_FILE="${SSL_CERT_FILE:-/etc/nginx/certs/server.crt}"
+export SSL_KEY_FILE="${SSL_KEY_FILE:-/etc/nginx/certs/server.key}"

@@ -1,0 +1,17 @@
+{
+  "name": "follow-reference",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Follow iş takip ekranı — tasarımın birebir React referans uygulaması",
+  "scripts": {
+    "build": "esbuild src/main.jsx --bundle --outdir=dist --loader:.js=jsx --jsx=automatic --minify --define:process.env.NODE_ENV=\\\"production\\\"",
+    "dev": "esbuild src/main.jsx --bundle --outdir=dist --loader:.js=jsx --jsx=automatic --servedir=. --watch"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0"
+  }
+}

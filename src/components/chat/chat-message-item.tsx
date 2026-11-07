@@ -1,0 +1,98 @@
+"use client";
+
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Markdown } from "@/lib/markdown";
+import { formatBytes, formatDateTime } from "@/lib/format";
+import { isPreviewableImage } from "@/lib/attachment-types";
+import type { ChatMessage } from "@/server/queries/chat";
+import { createTaskFromMessageAction } from "@/server/actions/chat";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+
+export function ChatMessageItem({
+  message,
+  projectId,
+  canWrite,
+  onError,
+}: {
+  message: ChatMessage;
+  projectId: string;
+  canWrite: boolean;
+  onError: (message: string) => void;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+
+  const images = message.attachments.filter((file) => isPreviewableImage(file.mimeType));
+  const files = message.attachments.filter((file) => !isPreviewableImage(file.mimeType));
+
+  function createTask() {
+    startTransition(async () => {
+      const result = await createTaskFromMessageAction(message.id);
+      if (result.ok) router.push(`/projects/${result.projectId}/tasks/${result.taskId}`);
+      else onError(result.error);
+    });
+  }
+
+  return (
+    <li id={`m-${message.id}`} className="group flex gap-2 px-4 py-2 target:bg-amber-50">
+      <Avatar name={message.author.name} src={message.author.avatar} size={30} />
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-2 text-xs text-zinc-500">
+          <span className="font-medium text-zinc-800">{message.author.name}</span>
+          {formatDateTime(new Date(message.createdAt))}
+          {canWrite && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={pending}
+              onClick={createTask}
+              className="opacity-0 transition group-hover:opacity-100 focus:opacity-100"
+              title="Bu mesajdan görev oluştur"
+            >
+              {pending ? "Oluşturuluyor…" : "Görev oluştur"}
+            </Button>
+          )}
+        </p>
+
+        {message.body && <Markdown text={message.body} projectId={projectId} className="mt-0.5" />}
+
+        {images.length > 0 && (
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {images.map((file) => (
+              <li key={file.id}>
+                <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer">
+                  {/* Ekler oturum gerektiren route handler'dan gelir; next/image kullanilmaz. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/api/files/${file.id}`}
+                    alt={file.fileName}
+                    className="h-28 w-28 rounded-md border border-zinc-200 object-cover"
+                  />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {files.length > 0 && (
+          <ul className="mt-2 space-y-1">
+            {files.map((file) => (
+              <li key={file.id} className="text-sm">
+                <a
+                  href={`/api/files/${file.id}?download=1`}
+                  className="text-zinc-900 underline underline-offset-2"
+                >
+                  {file.fileName}
+                </a>
+                <span className="ml-2 text-xs text-zinc-500">{formatBytes(file.size)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </li>
+  );
+}

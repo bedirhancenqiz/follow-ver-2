@@ -1,0 +1,138 @@
+import { cache } from "react";
+import { notFound, redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import type { ProjectRole, Role } from "@/generated/prisma/client";
+
+export type CurrentUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  avatarPath: string | null;
+};
+
+type SessionState =
+  { user: CurrentUser; reason?: undefined } | { user: null; reason: "anonymous" | "revoked" };
+
+/**
+ * Data Access Layer: her server tarafli veri erisimi once bu fonksiyonlardan gecmelidir.
+ * Oturum cookie'si tek basina yetmez; kullanici her istekte veritabanindan okunur, boylece
+ * pasife alinan veya silinen hesabin acik oturumu da aninda gecersiz olur.
+ * cache() sayesinde istek basina tek sorgu calisir.
+ */
+const loadUser = cache(async (): Promise<SessionState> => {
+  const session = await auth();
+  const id = session?.user?.id;
+  if (!id) return { user: null, reason: "anonymous" };
+
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, email: true, name: true, role: true, isActive: true, avatarPath: true },
+  });
+  if (!user || !user.isActive) return { user: null, reason: "revoked" };
+
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      avatarPath: user.avatarPath,
+    },
+  };
+});
+
+/** Oturum acan kullaniciyi dondurur; yoksa /login'e (pasife alindiysa /logout'a) yonlendirir. */
+export async function requireUser(): Promise<CurrentUser> {
+  const state = await loadUser();
+  if (!state.user) {
+    // Pasif hesabin cookie'si /logout icinde temizlenir, aksi halde /login'e donup durur.
+    redirect(state.reason === "revoked" ? "/logout?reason=disabled" : "/login");
+  }
+  return state.user;
+}
+
+export async function requireAdmin(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (user.role !== "ADMIN") {
+    redirect("/");
+  }
+  return user;
+}
+
+/** Yonlendirmeden oturum durumu sorar (ör. dosya servis eden route handler'lar). */
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  return (await loadUser()).user;
+}
+
+// ---------- Proje erisimi ----------
+
+export type ProjectSummary = {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  isArchived: boolean;
+};
+
+export type ProjectAccess = {
+  user: CurrentUser;
+  project: ProjectSummary;
+  role: ProjectRole;
+  isOwner: boolean;
+};
+
+/** Server action'larda yetkisiz erisimi isaretler; cagiran mesaji kullaniciya dondurur. */
+export class AccessError extends Error {}
+
+/**
+ * Kullanici projenin uyesi mi? Uye degilse (veya proje yoksa) null.
+ * Kullanici yalnizca uyesi oldugu projeleri gorur; bu kontrol her sorguda tekrarlanir.
+ */
+export const getProjectAccess = cache(async (projectId: string): Promise<ProjectAccess | null> => {
+  const user = await requireUser();
+  if (!projectId) return null;
+
+  const member = await prisma.projectMember.findUnique({
+    where: { projectId_userId: { projectId, userId: user.id } },
+    include: {
+      project: {
+        select: { id: true, key: true, name: true, description: true, isArchived: true },
+      },
+    },
+  });
+  if (!member) return null;
+
+  return { user, project: member.project, role: member.role, isOwner: member.role === "OWNER" };
+});
+
+/** Sayfalar icin: uye degilse 404 (projenin varligi sizmaz). */
+export async function requireProjectMember(projectId: string): Promise<ProjectAccess> {
+  const access = await getProjectAccess(projectId);
+  if (!access) notFound();
+  return access;
+}
+
+/** Server action'lar icin: uye degilse AccessError. */
+export async function assertProjectMember(projectId: string): Promise<ProjectAccess> {
+  const access = await getProjectAccess(projectId);
+  if (!access) throw new AccessError("Bu projeye erişiminiz yok.");
+  return access;
+}
+
+/** Uyelik + etiket yonetimi gibi islemler yalnizca proje sahibine acik. */
+export async function assertProjectOwner(projectId: string): Promise<ProjectAccess> {
+  const access = await assertProjectMember(projectId);
+  if (!access.isOwner) throw new AccessError("Bu işlem için proje sahibi olmalısınız.");
+  return access;
+}
+
+/** Arsivlenmis projede icerik degistirilemez. */
+export async function assertProjectWritable(projectId: string): Promise<ProjectAccess> {
+  const access = await assertProjectMember(projectId);
+  if (access.project.isArchived) {
+    throw new AccessError("Arşivlenmiş projede değişiklik yapılamaz.");
+  }
+  return access;
+}

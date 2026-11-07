@@ -1,0 +1,77 @@
+import "./src/lib/env";
+import { createServer } from "node:http";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import next from "next";
+import { CLIENT_IP_HEADER, createIpGuard } from "./src/server/ip-guard";
+import { initRealtime } from "./src/server/realtime";
+import { startScheduler } from "./src/server/scheduler";
+import { log } from "./src/lib/log";
+
+// Tek Node sureci: Next.js ve Socket.io ayni HTTP sunucusunu (ve portu) paylasir.
+const dev = process.env.NODE_ENV !== "production";
+const hostname = process.env.HOSTNAME ?? "0.0.0.0";
+const port = Number.parseInt(process.env.PORT ?? "3000", 10);
+
+// Ag kisiti: nginx'e ek olarak uygulama da ayni listeyi kontrol eder.
+const ipGuard = createIpGuard({
+  allowedNetworks: process.env.ALLOWED_NETWORKS,
+  trustProxy: process.env.TRUST_PROXY,
+  allowLocalhost: dev, // gelistirmede localhost her zaman izinli
+});
+
+if (!dev && ipGuard.allowed.length === 0) {
+  log.warn("ALLOWED_NETWORKS tanımlı değil; uygulama tüm IP'lere açık");
+}
+
+// Uretim (standalone) imajinda next.config.ts calisma zamaninda OKUNMAZ: standalone'a
+// izlenen `next` paketi TS config yukleyicisini (webpack) icermez. Next'in kendi
+// standalone sunucusu gibi, build sirasinda cozulmus config .next/required-server-files.json
+// icinden alinip ozel ortam degiskenine konur.
+if (!dev && !process.env.__NEXT_PRIVATE_STANDALONE_CONFIG) {
+  const configPath = join(process.cwd(), ".next", "required-server-files.json");
+  if (existsSync(configPath)) {
+    const required = JSON.parse(readFileSync(configPath, "utf8")) as { config: unknown };
+    process.env.__NEXT_PRIVATE_STANDALONE_CONFIG = JSON.stringify(required.config);
+  } else {
+    log.warn("required-server-files.json bulunamadı; next.config dosyadan okunacak", {
+      configPath,
+    });
+  }
+}
+
+// hostname next()'e verilmez: Auth.js gibi kutuphaneler URL'i Host basligindan turetir (0.0.0.0 sizmasin).
+const app = next({ dev, port });
+const handle = app.getRequestHandler();
+
+app.prepare().then(() => {
+  const httpServer = createServer((req, res) => {
+    const ip = ipGuard.clientIp(req);
+    if (!ipGuard.isAllowed(ip)) {
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Erişim yalnızca şirket ağından yapılabilir.");
+      return;
+    }
+    // Cozulen IP'yi proxy katmanina tasi; disaridan gelen ayni isimli baslik daima ezilir.
+    if (ip) req.headers[CLIENT_IP_HEADER] = ip;
+    else delete req.headers[CLIENT_IP_HEADER];
+    handle(req, res);
+  });
+
+  // Socket.io ayni portta: kendi istek yolunu (/socket.io) Next'ten once yakalar,
+  // bu yuzden IP kontrolu allowRequest icinde tekrarlanir.
+  initRealtime(httpServer, {
+    isRequestAllowed: (req) => ipGuard.isAllowed(ipGuard.clientIp(req)),
+  });
+
+  httpServer.listen(port, hostname, () => {
+    log.info("Follow başlatıldı", {
+      mode: dev ? "development" : "production",
+      url: `http://${hostname}:${port}`,
+      socketPath: "/socket.io",
+      allowedNetworks: ipGuard.allowed.length > 0 ? process.env.ALLOWED_NETWORKS : null,
+    });
+    // Vade hatirlatmalari (tek surec varsayimi; bkz. src/server/scheduler.ts).
+    startScheduler();
+  });
+});

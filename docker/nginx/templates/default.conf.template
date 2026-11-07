@@ -1,0 +1,42 @@
+# envsubst ile uretilir (bkz. docker/nginx/10-follow-config.envsh).
+# Asagidaki allow/deny bloklari ALLOWED_NETWORKS'ten uretilir; yorum icinde bile
+# degisken adini yazmayin, envsubst onu da degistirir ve config bozulur.
+
+upstream follow_app {
+    server app:3000;
+    keepalive 32;
+}
+
+# WebSocket yukseltmesi: Upgrade basligi yoksa Connection bos kalmali,
+# aksi halde normal istekler de "upgrade" olarak isaretlenir.
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name _;
+    server_tokens off;
+
+    # Konteyner saglik kontrolu: IP kisitindan once, yalnizca yerelden.
+    location = /nginx-health {
+        allow 127.0.0.1;
+        deny all;
+        access_log off;
+        add_header Content-Type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Sirket agi disindaki her IP 403 alir.
+${NGINX_ALLOW_BLOCK}
+
+    include /etc/nginx/security-headers.inc;
+
+    # Ek dosyalar en fazla 25 MB; multipart basliklari icin pay birakilir.
+    client_max_body_size 26m;
+
+    location / {
+        include /etc/nginx/proxy.inc;
+    }
+}

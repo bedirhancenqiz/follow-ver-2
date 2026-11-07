@@ -1,0 +1,31 @@
+# E2E testleri icin yardimci servisler: test veritabani + sahte SMTP.
+# Kullanim (follow/ icinde):
+#   docker compose -f docker-compose.test.yml up -d
+# Mailpit arayuzu: http://127.0.0.1:8025 — API: http://127.0.0.1:8025/api/v1
+
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: follow_test
+      POSTGRES_USER: follow
+      POSTGRES_PASSWORD: test
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U follow -d follow_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    tmpfs:
+      # Test verisi kalici olmasin: konteyner silinince gider.
+      - /var/lib/postgresql/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # web arayuzu + API
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"

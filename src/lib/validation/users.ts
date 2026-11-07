@@ -1,0 +1,60 @@
+import { z } from "zod";
+
+export const emailSchema = z
+  .email("Geçerli bir e-posta adresi girin.")
+  .transform((v) => v.trim().toLowerCase());
+
+export const passwordSchema = z
+  .string()
+  .min(8, "Şifre en az 8 karakter olmalı.")
+  .max(128, "Şifre en fazla 128 karakter olabilir.");
+
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(2, "Ad en az 2 karakter olmalı.")
+  .max(80, "Ad en fazla 80 karakter olabilir.");
+
+export const roleSchema = z.enum(["ADMIN", "MEMBER"]);
+
+export const inviteUserSchema = z.object({
+  email: emailSchema,
+  role: roleSchema,
+});
+
+export const createUserSchema = z.object({
+  name: nameSchema,
+  email: emailSchema,
+  role: roleSchema,
+  password: passwordSchema,
+  sendMail: z.boolean(),
+});
+
+export const acceptInvitationSchema = z.object({
+  token: z.string().min(10),
+  name: nameSchema,
+  password: passwordSchema,
+});
+
+export const resetPasswordSchema = z.object({
+  userId: z.string().min(1),
+  password: passwordSchema,
+});
+
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+});
+
+export const resetWithTokenSchema = z.object({
+  token: z.string().min(10),
+  password: passwordSchema,
+});
+
+export const profileSchema = z.object({
+  name: nameSchema,
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Mevcut şifrenizi girin."),
+  newPassword: passwordSchema,
+});

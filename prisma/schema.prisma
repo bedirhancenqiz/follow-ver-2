@@ -1,0 +1,428 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums ----------
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+enum ProjectRole {
+  OWNER
+  MEMBER
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+  CANCELLED // kanbanda sutun degil; panoda gorunmez
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum NotificationType {
+  TASK_ASSIGNED
+  TASK_STATUS_CHANGED
+  TASK_COMMENTED
+  MENTIONED
+  DUE_SOON
+  TASK_OVERDUE
+  MESSAGE
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+}
+
+/// INSTANT: her olayda hemen e-posta. DAILY: olaylar PendingDigestItem'da birikir,
+/// gunde bir kez ozet gider. OFF: e-posta hic gitmez (uygulama ici bildirim bagimsiz devam eder).
+enum DigestMode {
+  INSTANT
+  DAILY
+  OFF
+}
+
+enum ActivityAction {
+  PROJECT_CREATED
+  PROJECT_UPDATED
+  PROJECT_ARCHIVED
+  MEMBER_ADDED
+  MEMBER_REMOVED
+  TASK_CREATED
+  TASK_UPDATED
+  TASK_ASSIGNED
+  TASK_UNASSIGNED
+  TASK_STATUS_CHANGED
+  TASK_PRIORITY_CHANGED
+  TASK_DUE_DATE_CHANGED
+  TASK_MOVED
+  TASK_DELETED
+  TASK_EMAILED
+  COMMENT_ADDED
+  COMMENT_EDITED
+  COMMENT_DELETED
+  ATTACHMENT_ADDED
+  ATTACHMENT_REMOVED
+  TAG_ADDED
+  TAG_REMOVED
+}
+
+// ---------- Users & access ----------
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role      @default(MEMBER)
+  isActive     Boolean   @default(true)
+  avatarPath   String? // UPLOAD_DIR/avatars altindaki dosya adi
+  lastSeenAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  createdProjects    Project[]        @relation("ProjectCreatedBy")
+  projectMembers     ProjectMember[]
+  assignedTasks      Task[]           @relation("TaskAssignee")
+  createdTasks       Task[]           @relation("TaskCreatedBy")
+  comments           Comment[]
+  attachments        Attachment[]
+  channelMembers     ChannelMember[]
+  messages           ChannelMessage[]
+  notifications      Notification[]   @relation("NotificationUser")
+  actedNotifications Notification[]   @relation("NotificationActor")
+  activities         ActivityLog[]
+  sentInvitations    Invitation[]
+  passwordResets     PasswordResetToken[]
+  notificationPreference NotificationPreference?
+  pendingDigestItems     PendingDigestItem[]
+
+  @@map("users")
+}
+
+model Invitation {
+  id          String           @id @default(cuid())
+  email       String
+  token       String           @unique
+  role        Role             @default(MEMBER)
+  status      InvitationStatus @default(PENDING)
+  invitedById String
+  invitedBy   User             @relation(fields: [invitedById], references: [id])
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime         @default(now())
+
+  @@index([email])
+  @@map("invitations")
+}
+
+/// Sifre sifirlama baglantisi. Token'in kendisi degil, SHA-256 ozeti saklanir:
+/// veritabanini goren biri gecerli bir baglanti uretemez.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+// ---------- Projects ----------
+
+model Project {
+  id          String   @id @default(cuid())
+  key         String   @unique // kisa kod, ör. SAT -> SAT-42
+  name        String
+  description String?
+  isArchived  Boolean  @default(false)
+  createdById String
+  createdBy   User     @relation("ProjectCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members    ProjectMember[]
+  tasks      Task[]
+  tags       Tag[]
+  channels   Channel[]
+  activities ActivityLog[]
+
+  @@index([isArchived])
+  @@map("projects")
+}
+
+model ProjectMember {
+  projectId String
+  userId    String
+  role      ProjectRole @default(MEMBER)
+  joinedAt  DateTime    @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+model Tag {
+  id        String @id @default(cuid())
+  projectId String
+  name      String
+  color     String @default("#71717a")
+
+  project Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   TaskTag[]
+
+  @@unique([projectId, name])
+  @@map("tags")
+}
+
+// ---------- Tasks ----------
+
+model Task {
+  id          String       @id @default(cuid())
+  projectId   String
+  number      Int // proje ici sira numarasi
+  title       String
+  description String?
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(MEDIUM)
+  position    Int          @default(0) // kanban sutunu icindeki sira
+  assigneeId  String?
+  createdById String
+  dueDate     DateTime?
+  completedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  // Vade hatirlatmalari: hangi vade icin gonderildigi tutulur. Vade degisince deger
+  // tutmaz ve hatirlatma yeni tarih icin yeniden gider; ayni vade icin ikinci kez gitmez.
+  dueSoonNotifiedFor DateTime?
+  overdueNotifiedFor DateTime?
+
+  project       Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee      User?          @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy     User           @relation("TaskCreatedBy", fields: [createdById], references: [id])
+  tags          TaskTag[]
+  comments      Comment[]
+  attachments   Attachment[]
+  activities    ActivityLog[]
+  notifications Notification[]
+
+  @@unique([projectId, number])
+  @@index([projectId, status])
+  @@index([projectId, status, position])
+  @@index([assigneeId, status])
+  @@index([dueDate])
+  // Liste gorunumunun uc siralamasi (bkz. taskOrderBy): varsayilan updatedAt,
+  // "due" ve "priority". Proje ici siralama olduklari icin projectId ile bilesik.
+  @@index([projectId, updatedAt])
+  @@index([projectId, dueDate])
+  @@index([projectId, priority])
+  @@map("tasks")
+}
+
+model TaskTag {
+  taskId String
+  tagId  String
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, tagId])
+  @@map("task_tags")
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  taskId    String
+  authorId  String
+  body      String
+  editedAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  task        Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author      User         @relation(fields: [authorId], references: [id])
+  attachments Attachment[]
+
+  @@index([taskId, createdAt])
+  @@map("comments")
+}
+
+/// taskId / commentId / messageId alanlarindan TAM BIRI dolu olmalidir.
+/// Kural DB tarafinda CHECK constraint ile zorlanir (migration icinde elle eklenir).
+model Attachment {
+  id         String   @id @default(cuid())
+  taskId     String?
+  commentId  String?
+  messageId  String?
+  uploaderId String
+  fileName   String // kullanicinin gordugu ad
+  storedName String   @unique // diskteki ad (UPLOAD_DIR altinda)
+  mimeType   String
+  size       Int
+  createdAt  DateTime @default(now())
+
+  task     Task?           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  comment  Comment?        @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  message  ChannelMessage? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  uploader User            @relation(fields: [uploaderId], references: [id])
+
+  @@index([taskId])
+  @@index([commentId])
+  @@index([messageId])
+  @@map("attachments")
+}
+
+// ---------- Chat ----------
+
+model Channel {
+  id        String   @id @default(cuid())
+  name      String
+  /// Proje basina tek sohbet kanali; DM kanallarinda null (Postgres birden fazla NULL'a izin verir).
+  projectId String?  @unique
+  isDirect  Boolean  @default(false) // DM ekrani v1'de yok, alan hazir
+  createdAt DateTime @default(now())
+
+  project  Project?         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  members  ChannelMember[]
+  messages ChannelMessage[]
+
+  @@index([projectId])
+  @@map("channels")
+}
+
+model ChannelMember {
+  channelId  String
+  userId     String
+  joinedAt   DateTime  @default(now())
+  lastReadAt DateTime?
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([channelId, userId])
+  @@index([userId])
+  @@map("channel_members")
+}
+
+model ChannelMessage {
+  id        String    @id @default(cuid())
+  channelId String
+  authorId  String
+  body      String
+  editedAt  DateTime?
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  channel     Channel      @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author      User         @relation(fields: [authorId], references: [id])
+  attachments Attachment[]
+
+  @@index([channelId, createdAt])
+  @@map("channel_messages")
+}
+
+// ---------- Notifications & audit ----------
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String?
+  link      String?
+  actorId   String?
+  taskId    String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user  User  @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  task  Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+/// Kullanici basina bildirim e-posta tercihleri. Kaydi olmayan kullanici icin
+/// getPreferences() varsayilanlari lazy olarak olusturur (bkz. notification-preferences.ts).
+model NotificationPreference {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  emailOnAssigned      Boolean @default(true)
+  emailOnMentioned     Boolean @default(true)
+  emailOnStatusChanged Boolean @default(true)
+  emailOnDueSoon       Boolean @default(true)
+  emailOnMessage       Boolean @default(false)
+
+  digestMode DigestMode @default(INSTANT)
+  digestHour Int        @default(9) // 0-23, zod ile dogrulanir
+  timezone   String     @default("Europe/Istanbul")
+
+  // Gunluk ozetin ayni gun icinde iki kez gitmemesi icin atomik isaret (due-reminders.ts'teki
+  // claim() ile ayni yaklasim): takvim gunu (saat dilimine gore gece yarisi) olarak tutulur.
+  lastDigestSentFor DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("notification_preferences")
+}
+
+/// digestMode=DAILY iken queueEmail() buraya yazar; gunluk ozet gonderildiginde silinir.
+model PendingDigestItem {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  link      String
+  taskRef   String?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("pending_digest_items")
+}
+
+model ActivityLog {
+  id        String         @id @default(cuid())
+  actorId   String
+  projectId String?
+  taskId    String?
+  action    ActivityAction
+  meta      Json?
+  createdAt DateTime       @default(now())
+
+  actor   User     @relation(fields: [actorId], references: [id])
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task    Task?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@index([projectId, createdAt])
+  @@map("activity_logs")
+}

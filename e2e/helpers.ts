@@ -1,0 +1,65 @@
+import { expect, type Page } from "@playwright/test";
+
+/** Mailpit API adresi (docker-compose.test.yml). */
+const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:8025";
+
+export const ADMIN = {
+  email: process.env.E2E_ADMIN_EMAIL ?? "admin@sirket.local",
+  password: process.env.E2E_ADMIN_PASSWORD ?? "admin-parola-123",
+};
+
+export async function login(page: Page, email: string, password: string): Promise<void> {
+  await page.goto("/login");
+  await page.getByLabel("E-posta").fill(email);
+  await page.getByLabel("Şifre").fill(password);
+  await page.getByRole("button", { name: /giriş/i }).click();
+  await expect(page).toHaveURL(/\/(?!login)/);
+}
+
+export async function logout(page: Page): Promise<void> {
+  await page.goto("/logout");
+  await expect(page).toHaveURL(/\/login/);
+}
+
+// ---------- Mailpit ----------
+
+type MailpitMessage = { ID: string; To: { Address: string }[]; Subject: string };
+
+export async function clearMailbox(): Promise<void> {
+  await fetch(`${MAILPIT}/api/v1/messages`, { method: "DELETE" });
+}
+
+/** Alicisi verilen adres olan SON e-postayi bekler ve doner. */
+export async function waitForMail(to: string, timeoutMs = 15_000): Promise<MailpitMessage> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const res = await fetch(`${MAILPIT}/api/v1/messages?limit=50`);
+    if (res.ok) {
+      const body = (await res.json()) as { messages: MailpitMessage[] };
+      const found = body.messages.find((m) =>
+        m.To.some((addr) => addr.Address.toLowerCase() === to.toLowerCase()),
+      );
+      if (found) return found;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`${to} adresine e-posta gelmedi (${timeoutMs} ms)`);
+}
+
+/** E-postanin duz metin govdesi. */
+export async function mailBody(id: string): Promise<string> {
+  const res = await fetch(`${MAILPIT}/api/v1/message/${id}`);
+  const body = (await res.json()) as { Text?: string; HTML?: string };
+  return `${body.Text ?? ""}\n${body.HTML ?? ""}`;
+}
+
+/** E-posta govdesindeki ilk uygulama bağlantısını (davet/sıfırlama) çıkarır. */
+export function linkFrom(body: string, pathPrefix: string): string {
+  const match = new RegExp(`https?://[^\\s"'<>]+${pathPrefix}[^\\s"'<>]+`).exec(body);
+  if (!match) throw new Error(`E-postada ${pathPrefix} bağlantısı yok:\n${body.slice(0, 500)}`);
+  return match[0];
+}
+
+/** Benzersiz test verisi: aynı veritabanında tekrar tekrar koşulabilsin. */
+export const unique = (prefix: string) =>
+  `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;

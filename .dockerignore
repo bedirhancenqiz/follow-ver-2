@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+npm-debug.log*
+*.tsbuildinfo
+src/generated
+
+# Yerel gelistirme yuklemeleri ve yedekler imaja girmez
+data
+backups
+docker/nginx/certs
+design
