@@ -66,7 +66,7 @@ export function NotificationBell({
         onClick={() => setOpen((value) => !value)}
         aria-label={feed.unread > 0 ? `Bildirimler (${feed.unread} okunmamış)` : "Bildirimler"}
         aria-expanded={open}
-        className="relative flex h-8 w-8 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+        className="relative flex h-8 w-8 items-center justify-center text-[var(--color-text)] hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
       >
         <svg
           viewBox="0 0 24 24"
@@ -82,21 +82,21 @@ export function NotificationBell({
           <path d="M13.7 21a2 2 0 0 1-3.4 0" />
         </svg>
         {feed.unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white">
+          <span className="font-heading absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center bg-[var(--color-accent)] px-1 text-[10px] font-extrabold text-[var(--color-bg)]">
             {feed.unread > 99 ? "99+" : feed.unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 z-20 mt-2 w-88 overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-lg">
-          <div className="flex items-center justify-between border-b border-zinc-200 px-3 py-2">
-            <span className="text-sm font-medium text-zinc-900">Bildirimler</span>
+        <div className="absolute top-full left-0 z-20 mt-2 w-80 overflow-hidden border border-[var(--color-divider)] bg-[var(--color-bg)] shadow-[var(--shadow-lg)]">
+          <div className="flex items-center justify-between border-b-2 border-[var(--color-divider)] px-3 py-2">
+            <span className="font-heading text-sm font-extrabold">Bildirimler</span>
             {feed.unread > 0 && (
               <button
                 type="button"
                 onClick={markAll}
-                className="text-xs text-zinc-600 hover:text-zinc-900 hover:underline"
+                className="text-xs text-[var(--color-accent)] hover:underline"
               >
                 Tümünü okundu işaretle
               </button>
@@ -104,16 +104,16 @@ export function NotificationBell({
           </div>
 
           {feed.items.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-zinc-500">Bildiriminiz yok.</p>
+            <p className="text-muted px-3 py-6 text-center text-sm">Bildiriminiz yok.</p>
           ) : (
-            <ul className="max-h-96 divide-y divide-zinc-100 overflow-y-auto">
+            <ul className="max-h-96 divide-y divide-[var(--color-divider)] overflow-y-auto">
               {feed.items.map((item) => (
                 <li key={item.id}>
                   <button
                     type="button"
                     onClick={() => openItem(item.id, item.link)}
-                    className={`flex w-full gap-2.5 px-3 py-2.5 text-left hover:bg-zinc-50 ${
-                      item.readAt ? "" : "bg-blue-50/60"
+                    className={`flex w-full gap-2.5 px-3 py-2.5 text-left hover:bg-[color-mix(in_srgb,var(--color-text)_4%,transparent)] ${
+                      item.readAt ? "" : "bg-[var(--color-accent-100)]"
                     }`}
                   >
                     <Avatar
@@ -122,20 +122,21 @@ export function NotificationBell({
                         item.actor?.avatarPath ? `/api/avatars/${item.actor.avatarPath}` : undefined
                       }
                       size={28}
+                      variant="soft"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm text-zinc-900">{item.title}</span>
+                      <span className="block text-sm">{item.title}</span>
                       {item.body && (
-                        <span className="mt-0.5 block truncate text-xs text-zinc-600">
+                        <span className="text-muted mt-0.5 block truncate text-xs">
                           {item.body}
                         </span>
                       )}
-                      <span className="mt-0.5 block text-xs text-zinc-400">
+                      <span className="text-muted mt-0.5 block text-xs">
                         {formatDateTime(item.createdAt)}
                       </span>
                     </span>
                     {!item.readAt && (
-                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600" />
+                      <span className="mt-1.5 h-2 w-2 shrink-0 bg-[var(--color-accent)]" />
                     )}
                   </button>
                 </li>
@@ -146,7 +147,7 @@ export function NotificationBell({
           <Link
             href="/notifications"
             onClick={() => setOpen(false)}
-            className="block border-t border-zinc-200 px-3 py-2 text-center text-xs text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+            className="text-muted block border-t border-[var(--color-divider)] px-3 py-2 text-center text-xs hover:bg-[color-mix(in_srgb,var(--color-text)_4%,transparent)]"
           >
             Tümünü gör
           </Link>

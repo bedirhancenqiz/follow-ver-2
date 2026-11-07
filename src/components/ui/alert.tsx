@@ -7,13 +7,10 @@ export function Alert({
 }) {
   const cls =
     kind === "error"
-      ? "bg-red-50 text-red-700 border-red-200"
-      : "bg-emerald-50 text-emerald-800 border-emerald-200";
+      ? "border-[var(--color-accent)] text-[var(--color-accent-700)] bg-[var(--color-accent-100)]"
+      : "border-[var(--color-divider)] text-[var(--color-text)] bg-[var(--color-surface)]";
   return (
-    <p
-      role={kind === "error" ? "alert" : "status"}
-      className={`rounded-md border px-3 py-2 text-sm ${cls}`}
-    >
+    <p role={kind === "error" ? "alert" : "status"} className={`border px-3 py-2 text-sm ${cls}`}>
       {children}
     </p>
   );

@@ -7,14 +7,21 @@ function initials(name: string): string {
     .join("");
 }
 
+const VARIANT_CLASS = {
+  ink: "bg-[var(--color-text)] text-[var(--color-bg)]",
+  soft: "bg-[var(--color-neutral-300)] text-[var(--color-neutral-900)]",
+};
+
 export function Avatar({
   name,
   src,
   size = 32,
+  variant = "ink",
 }: {
   name: string;
   src?: string | null;
   size?: number;
+  variant?: "ink" | "soft";
 }) {
   const style = { width: size, height: size };
   if (src) {
@@ -26,7 +33,7 @@ export function Avatar({
         src={src}
         alt={name}
         style={style}
-        className="shrink-0 rounded-full border border-zinc-200 object-cover"
+        className="shrink-0 border border-[var(--color-divider)] object-cover"
       />
     );
   }
@@ -34,7 +41,7 @@ export function Avatar({
     <span
       aria-hidden
       style={{ ...style, fontSize: Math.round(size * 0.38) }}
-      className="flex shrink-0 items-center justify-center rounded-full bg-zinc-200 font-medium text-zinc-600"
+      className={`font-heading flex shrink-0 items-center justify-center font-extrabold ${VARIANT_CLASS[variant]}`}
     >
       {initials(name)}
     </span>

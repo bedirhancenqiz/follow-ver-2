@@ -1,17 +1,201 @@
 @import "tailwindcss";
 
+/* ═══════════════════════════════════════════════════════════════════════
+   Follow — tasarım tokenları.
+   Kaynak: docs/follow-handoff/SPEC.md §3 ve reference/src/{modernist,follow}.css.
+   Karanlık mod <html data-theme="dark|light"> ile zorlanır; nitelik yoksa
+   işletim sistemi tercihi (prefers-color-scheme) geçerlidir (SPEC §7).
+   ═══════════════════════════════════════════════════════════════════════ */
+
 :root {
   color-scheme: light;
+
+  --color-bg: #ffffff;
+  --color-surface: #f4f4f4;
+  --color-text: #111111;
+  --color-divider: color-mix(in srgb, #111111 22%, transparent);
+
+  --color-neutral-100: #f7f7f7;
+  --color-neutral-200: #ededed;
+  --color-neutral-300: #dcdcdc;
+  --color-neutral-400: #bdbdbd;
+  --color-neutral-500: #9a9a9a;
+  --color-neutral-600: #767676;
+  --color-neutral-700: #575757;
+  --color-neutral-800: #3a3a3a;
+  --color-neutral-900: #1f1f1f;
+
+  --color-accent: #d92d20;
+  --color-accent-100: #fdeceb;
+  --color-accent-200: #fbd5d2;
+  --color-accent-300: #f6aaa4;
+  --color-accent-400: #ee7268;
+  --color-accent-500: #e5473a;
+  --color-accent-600: #c2231a;
+  --color-accent-700: #9f1c15;
+  --color-accent-800: #7a1610;
+  --color-accent-900: #4d0f0b;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 3px 10px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.18);
+
+  /* Mail sahibi (kişi) renkleri — takvim çubukları. SPEC §3.3; 6 renk sırayla
+     döner (bkz. src/lib/owner-color.ts). base = yazı/acil zemin, tint = normal zemin. */
+  --owner-1-base: #1e40af;
+  --owner-1-tint: #dbeafe;
+  --owner-2-base: #9a3412;
+  --owner-2-tint: #ffedd5;
+  --owner-3-base: #6b21a8;
+  --owner-3-tint: #f3e8ff;
+  --owner-4-base: #115e59;
+  --owner-4-tint: #ccfbf1;
+  --owner-5-base: #9d174d;
+  --owner-5-tint: #fce7f3;
+  --owner-6-base: #3f6212;
+  --owner-6-tint: #ecfccb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --color-bg: #0f0f0f;
+    --color-surface: #1a1a1a;
+    --color-text: #f1f1f1;
+    --color-divider: color-mix(in srgb, #f1f1f1 20%, transparent);
+
+    --color-neutral-100: #161616;
+    --color-neutral-200: #1f1f1f;
+    --color-neutral-300: #2c2c2c;
+    --color-neutral-400: #3d3d3d;
+    --color-neutral-500: #5c5c5c;
+    --color-neutral-600: #808080;
+    --color-neutral-700: #a3a3a3;
+    --color-neutral-800: #c8c8c8;
+    --color-neutral-900: #ececec;
+
+    --color-accent: #ff5f52;
+    --color-accent-100: #2e1210;
+    --color-accent-200: #451915;
+    --color-accent-300: #6b231d;
+    --color-accent-400: #9a3027;
+    --color-accent-500: #d94436;
+    --color-accent-600: #ff7a6e;
+    --color-accent-700: #ff9b91;
+    --color-accent-800: #ffc3bd;
+    --color-accent-900: #ffe3e0;
+
+    --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.6);
+    --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 4px 12px rgba(0, 0, 0, 0.6);
+    --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 36px rgba(0, 0, 0, 0.7);
+
+    --owner-1-base: #8fb3ff;
+    --owner-1-tint: #1b2744;
+    --owner-2-base: #ffb085;
+    --owner-2-tint: #3a2216;
+    --owner-3-base: #d3a8ff;
+    --owner-3-tint: #2d1d40;
+    --owner-4-base: #6fe0d2;
+    --owner-4-tint: #10332f;
+    --owner-5-base: #ff9cc8;
+    --owner-5-tint: #3d1a2a;
+    --owner-6-base: #b5e07a;
+    --owner-6-tint: #243212;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #0f0f0f;
+  --color-surface: #1a1a1a;
+  --color-text: #f1f1f1;
+  --color-divider: color-mix(in srgb, #f1f1f1 20%, transparent);
+
+  --color-neutral-100: #161616;
+  --color-neutral-200: #1f1f1f;
+  --color-neutral-300: #2c2c2c;
+  --color-neutral-400: #3d3d3d;
+  --color-neutral-500: #5c5c5c;
+  --color-neutral-600: #808080;
+  --color-neutral-700: #a3a3a3;
+  --color-neutral-800: #c8c8c8;
+  --color-neutral-900: #ececec;
+
+  --color-accent: #ff5f52;
+  --color-accent-100: #2e1210;
+  --color-accent-200: #451915;
+  --color-accent-300: #6b231d;
+  --color-accent-400: #9a3027;
+  --color-accent-500: #d94436;
+  --color-accent-600: #ff7a6e;
+  --color-accent-700: #ff9b91;
+  --color-accent-800: #ffc3bd;
+  --color-accent-900: #ffe3e0;
+
+  --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.6);
+  --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 4px 12px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 36px rgba(0, 0, 0, 0.7);
+
+  --owner-1-base: #8fb3ff;
+  --owner-1-tint: #1b2744;
+  --owner-2-base: #ffb085;
+  --owner-2-tint: #3a2216;
+  --owner-3-base: #d3a8ff;
+  --owner-3-tint: #2d1d40;
+  --owner-4-base: #6fe0d2;
+  --owner-4-tint: #10332f;
+  --owner-5-base: #ff9cc8;
+  --owner-5-tint: #3d1a2a;
+  --owner-6-base: #b5e07a;
+  --owner-6-tint: #243212;
+}
+
+@theme inline {
+  --font-heading: var(--font-archivo), system-ui, sans-serif;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --radius-none: 0px;
 }
 
 body {
-  font-family:
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    "Helvetica Neue",
-    Arial,
-    sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-archivo), system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.text-muted {
+  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+}
+
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Tarih / saat girişleri karanlık modda da okunur kalsın (SPEC §3.1). */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: var(--date-icon-filter, none);
+}
+:root[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
 }

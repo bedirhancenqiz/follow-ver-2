@@ -1,68 +1,31 @@
-import Link from "next/link";
+import { cookies } from "next/headers";
 import { requireUser } from "@/lib/dal";
-import { signOut } from "@/lib/auth";
 import { avatarUrl } from "@/lib/uploads";
-import { Avatar } from "@/components/ui/avatar";
-import { NotificationBell } from "@/components/layout/notification-bell";
+import { AppShell } from "@/components/layout/app-shell";
+import { parseTheme, THEME_COOKIE } from "@/lib/theme-preference";
+import { countOpenTasksForMember } from "@/server/queries/dashboard";
 import { getNotificationFeed } from "@/server/queries/notifications";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const feed = await getNotificationFeed();
+  const [feed, openTaskCount, theme] = await Promise.all([
+    getNotificationFeed(),
+    countOpenTasksForMember(user.id),
+    parseTheme((await cookies()).get(THEME_COOKIE)?.value),
+  ]);
 
   return (
-    <div className="min-h-screen bg-zinc-50">
-      <header className="border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-          <nav className="flex items-center gap-5">
-            <Link href="/" className="text-lg font-semibold text-zinc-900">
-              Follow
-            </Link>
-            <Link href="/projects" className="text-sm text-zinc-600 hover:text-zinc-900">
-              Projeler
-            </Link>
-            {user.role === "ADMIN" && (
-              <>
-                <Link href="/admin/users" className="text-sm text-zinc-600 hover:text-zinc-900">
-                  Kullanıcılar
-                </Link>
-                <Link href="/admin/reports" className="text-sm text-zinc-600 hover:text-zinc-900">
-                  Raporlar
-                </Link>
-              </>
-            )}
-          </nav>
-          <div className="flex items-center gap-4 text-sm">
-            <NotificationBell feed={feed} currentUserId={user.id} />
-            <Link
-              href="/profile"
-              className="flex items-center gap-2 text-zinc-600 hover:text-zinc-900"
-            >
-              <Avatar name={user.name} src={avatarUrl(user.avatarPath)} size={28} />
-              {user.name}
-              {user.role === "ADMIN" && (
-                <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-700">
-                  Yönetici
-                </span>
-              )}
-            </Link>
-            <form
-              action={async () => {
-                "use server";
-                await signOut({ redirectTo: "/login" });
-              }}
-            >
-              <button
-                type="submit"
-                className="rounded-md border border-zinc-300 px-3 py-1.5 text-zinc-700 hover:bg-zinc-100"
-              >
-                Çıkış
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-    </div>
+    <AppShell
+      isAdmin={user.role === "ADMIN"}
+      userName={user.name}
+      userRoleLabel={user.role === "ADMIN" ? "Yönetici" : "Üye"}
+      avatarUrl={avatarUrl(user.avatarPath) ?? null}
+      theme={theme}
+      notificationFeed={feed}
+      currentUserId={user.id}
+      openTaskCount={openTaskCount}
+    >
+      <div className="mx-auto max-w-6xl px-6 py-8 min-[901px]:px-8">{children}</div>
+    </AppShell>
   );
 }

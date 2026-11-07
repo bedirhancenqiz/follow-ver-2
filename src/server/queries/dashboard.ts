@@ -5,6 +5,16 @@ import { todayUtc } from "@/lib/format";
 /** Kanbanda ve sayimlarda "acik" sayilan durumlar (tamamlanan ve iptal haric). */
 export const OPEN_STATUSES: TaskStatus[] = ["TODO", "IN_PROGRESS", "IN_REVIEW"];
 
+/** Sol menudeki "Gorevler" rozeti: kullanicinin uyesi oldugu projelerdeki tum acik gorevler. */
+export async function countOpenTasksForMember(userId: string): Promise<number> {
+  return prisma.task.count({
+    where: {
+      status: { in: OPEN_STATUSES },
+      project: { isArchived: false, members: { some: { userId } } },
+    },
+  });
+}
+
 export type DashboardTask = {
   id: string;
   number: number;
