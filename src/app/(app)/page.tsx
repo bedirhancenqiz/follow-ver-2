@@ -90,7 +90,10 @@ export default async function HomePage() {
                       </span>
                     </div>
                     <div className="h-2.5 bg-[var(--color-neutral-300)]">
-                      <div className="h-full bg-[var(--color-accent)]" style={{ width: `${pct}%` }} />
+                      <div
+                        className="h-full bg-[var(--color-accent)]"
+                        style={{ width: `${pct}%` }}
+                      />
                     </div>
                   </div>
                 );

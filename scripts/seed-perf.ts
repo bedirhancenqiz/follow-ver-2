@@ -136,6 +136,7 @@ async function main() {
     );
 
   const base: TaskFilters = {
+    q: "",
     status: "",
     assignee: "",
     tag: "",

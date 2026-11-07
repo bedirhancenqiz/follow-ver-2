@@ -143,7 +143,12 @@ export async function loadMemberProjectIds(userId: string): Promise<string[]> {
   return rows.map((row) => row.projectId);
 }
 
-export type WorkspaceStats = { open: number; dueToday: number; overdue: number; doneThisWeek: number };
+export type WorkspaceStats = {
+  open: number;
+  dueToday: number;
+  overdue: number;
+  doneThisWeek: number;
+};
 
 /** Panel ustundeki 4 istatistik: kullanicinin uyesi oldugu projelerin tumunde (SPEC.md §5.2). */
 export async function loadWorkspaceStats(
@@ -159,7 +164,11 @@ export async function loadWorkspaceStats(
   const [open, dueToday, overdue, doneThisWeek] = await Promise.all([
     prisma.task.count({ where: { ...where, status: { in: OPEN_STATUSES } } }),
     prisma.task.count({
-      where: { ...where, status: { in: OPEN_STATUSES }, dueDate: { gte: startOfToday, lte: endToday } },
+      where: {
+        ...where,
+        status: { in: OPEN_STATUSES },
+        dueDate: { gte: startOfToday, lte: endToday },
+      },
     }),
     prisma.task.count({
       where: { ...where, status: { in: OPEN_STATUSES }, dueDate: { lt: startOfToday } },
@@ -192,10 +201,18 @@ export async function loadPanelHighlights(
   });
 }
 
-export type ProjectProgressRow = { id: string; key: string; name: string; total: number; done: number };
+export type ProjectProgressRow = {
+  id: string;
+  key: string;
+  name: string;
+  total: number;
+  done: number;
+};
 
 /** Panel > "Proje ilerlemesi": kullanicinin uyesi oldugu projelerde tamamlanma durumu. */
-export async function loadMemberProjectProgress(projectIds: string[]): Promise<ProjectProgressRow[]> {
+export async function loadMemberProjectProgress(
+  projectIds: string[],
+): Promise<ProjectProgressRow[]> {
   if (projectIds.length === 0) return [];
 
   const [projects, doneCounts] = await Promise.all([

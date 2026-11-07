@@ -11,6 +11,8 @@ export const TASK_SORTS: { value: TaskSort; label: string }[] = [
 ];
 
 export type TaskFilters = {
+  /** Baslik veya kod icinde arama (SPEC.md §5.3 "Ara"). */
+  q: string;
   /** "" = tumu */
   status: TaskStatus | "";
   /** "" = tumu, "me" = bana atanan, "none" = atanmamis, aksi halde kullanici id'si */
@@ -24,6 +26,7 @@ export type TaskFilters = {
 };
 
 export const EMPTY_FILTERS: TaskFilters = {
+  q: "",
   status: "",
   assignee: "",
   tag: "",
@@ -51,6 +54,7 @@ export function parseTaskFilters(searchParams: SearchParams): TaskFilters {
   const to = single(searchParams.to);
 
   return {
+    q: single(searchParams.q).slice(0, 80),
     status: STATUSES.includes(status as TaskStatus) ? (status as TaskStatus) : "",
     assignee: single(searchParams.assignee).slice(0, 40),
     tag: single(searchParams.tag).slice(0, 40),
@@ -63,6 +67,7 @@ export function parseTaskFilters(searchParams: SearchParams): TaskFilters {
 /** Filtreleri (ve gorunumu) URL query'sine cevirir (bos degerler yazilmaz). */
 export function taskFiltersToQuery(filters: TaskFilters, view?: ProjectView): string {
   const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
   if (filters.status) params.set("status", filters.status);
   if (filters.assignee) params.set("assignee", filters.assignee);
   if (filters.tag) params.set("tag", filters.tag);
@@ -75,7 +80,9 @@ export function taskFiltersToQuery(filters: TaskFilters, view?: ProjectView): st
 }
 
 export function hasActiveFilters(filters: TaskFilters): boolean {
-  return Boolean(filters.status || filters.assignee || filters.tag || filters.from || filters.to);
+  return Boolean(
+    filters.q || filters.status || filters.assignee || filters.tag || filters.from || filters.to,
+  );
 }
 
 export function taskWhere(
@@ -84,6 +91,15 @@ export function taskWhere(
   currentUserId: string,
 ): Prisma.TaskWhereInput {
   const where: Prisma.TaskWhereInput = { projectId };
+
+  if (filters.q) {
+    const q = filters.q.trim();
+    const asNumber = Number(q.replace(/\D/g, ""));
+    where.OR = [
+      { title: { contains: q, mode: "insensitive" } },
+      ...(q.replace(/\D/g, "") && Number.isFinite(asNumber) ? [{ number: asNumber }] : []),
+    ];
+  }
 
   if (filters.status) where.status = filters.status;
 

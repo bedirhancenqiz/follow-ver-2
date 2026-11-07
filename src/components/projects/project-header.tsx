@@ -18,22 +18,20 @@ export function ProjectHeader({
   unreadMessages?: number;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-sm">
-            <Link href="/projects" className="text-zinc-500 hover:text-zinc-900">
+          <div className="flex items-center gap-2 text-[11px] tracking-[0.1em] text-[var(--color-accent)] uppercase">
+            <Link href="/projects" className="hover:underline">
               Projeler
             </Link>
-            <span className="text-zinc-300">/</span>
-            <span className="rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-xs text-white">
-              {project.key}
-            </span>
+            <span>/</span>
+            <span>{project.key}</span>
             {project.isArchived && <Badge tone="red">Arşiv</Badge>}
           </div>
-          <h1 className="mt-2 text-2xl font-semibold text-zinc-900">{project.name}</h1>
+          <h1 className="font-heading text-[40px] leading-none font-extrabold">{project.name}</h1>
           {project.description && (
-            <p className="mt-1 max-w-2xl text-sm text-zinc-600">{project.description}</p>
+            <p className="text-muted mt-2 max-w-2xl text-sm">{project.description}</p>
           )}
         </div>
 
@@ -60,14 +58,14 @@ export function ProjectHeader({
         )}
       </div>
 
-      <nav className="flex items-center gap-1 border-b border-zinc-200">
+      <nav className="flex items-center gap-1 border-b-2 border-[var(--color-divider)]">
         <Tab href={`/projects/${project.id}`} active={active === "tasks"}>
           Görevler
         </Tab>
         <Tab href={`/projects/${project.id}/chat`} active={active === "chat"}>
           Sohbet
           {unreadMessages > 0 && (
-            <span className="ml-1.5 rounded-full bg-zinc-900 px-1.5 py-0.5 text-xs text-white">
+            <span className="font-heading ml-1.5 bg-[var(--color-accent)] px-1.5 py-0.5 text-[11px] font-extrabold text-[var(--color-bg)]">
               {unreadMessages}
             </span>
           )}
@@ -92,10 +90,10 @@ function Tab({
   return (
     <Link
       href={href}
-      className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
+      className={`font-heading -mb-0.5 flex items-center border-b-2 px-3 py-2 text-sm font-extrabold ${
         active
-          ? "border-zinc-900 text-zinc-900"
-          : "border-transparent text-zinc-500 hover:text-zinc-900"
+          ? "border-[var(--color-accent)] text-[var(--color-accent)]"
+          : "text-muted border-transparent hover:text-[var(--color-text)]"
       }`}
     >
       {children}

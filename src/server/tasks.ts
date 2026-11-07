@@ -27,6 +27,7 @@ export type NewTaskInput = {
   assigneeId: string | null;
   status: TaskStatus;
   priority: TaskPriority;
+  startDate: Date | null;
   dueDate: Date | null;
   createdById: string;
   completedAt: Date | null;
@@ -69,6 +70,11 @@ export async function createTaskWithNextNumber(
         assigneeId: input.assigneeId,
         status: input.status,
         priority: input.priority,
+        // Baslangic terminden sonraysa terminle esitlenir (SPEC.md §5.7).
+        startDate:
+          input.startDate && input.dueDate && input.startDate > input.dueDate
+            ? input.dueDate
+            : input.startDate,
         dueDate: input.dueDate,
         createdById: input.createdById,
         completedAt: input.completedAt,

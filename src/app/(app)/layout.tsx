@@ -5,13 +5,15 @@ import { AppShell } from "@/components/layout/app-shell";
 import { parseTheme, THEME_COOKIE } from "@/lib/theme-preference";
 import { countOpenTasksForMember } from "@/server/queries/dashboard";
 import { getNotificationFeed } from "@/server/queries/notifications";
+import { loadMemberProjectsBasic } from "@/server/queries/projects";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const [feed, openTaskCount, theme] = await Promise.all([
+  const [feed, openTaskCount, theme, myProjects] = await Promise.all([
     getNotificationFeed(),
     countOpenTasksForMember(user.id),
     parseTheme((await cookies()).get(THEME_COOKIE)?.value),
+    loadMemberProjectsBasic(user.id),
   ]);
 
   return (
@@ -24,6 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       notificationFeed={feed}
       currentUserId={user.id}
       openTaskCount={openTaskCount}
+      myProjects={myProjects}
     >
       <div className="mx-auto max-w-6xl px-6 py-8 min-[901px]:px-8">{children}</div>
     </AppShell>

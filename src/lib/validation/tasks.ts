@@ -22,6 +22,12 @@ const dueDateSchema = z
   .trim()
   .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Bitiş tarihi geçersiz.");
 
+// Takvim cubugunun baslangici (SPEC.md §6); bos birakilirsa bitis tarihi kullanilir.
+const startDateSchema = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Başlangıç tarihi geçersiz.");
+
 const tagIdsSchema = z.array(z.string().min(1)).max(20, "En fazla 20 etiket seçilebilir.");
 
 export const createTaskSchema = z.object({
@@ -31,6 +37,7 @@ export const createTaskSchema = z.object({
   assigneeId: optionalIdSchema,
   status: taskStatusSchema,
   priority: taskPrioritySchema,
+  startDate: startDateSchema,
   dueDate: dueDateSchema,
   tagIds: tagIdsSchema,
 });

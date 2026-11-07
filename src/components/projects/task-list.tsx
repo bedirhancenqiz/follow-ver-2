@@ -1,10 +1,16 @@
+"use client";
+
+import { useTransition } from "react";
 import Link from "next/link";
-import { formatDueDate, isOverdue } from "@/lib/format";
-import { PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS, STATUS_TONES } from "@/lib/labels";
+import { useRouter } from "next/navigation";
+import { dueLabel, isOverdue } from "@/lib/format";
+import { PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS, STATUS_ORDER } from "@/lib/labels";
 import { avatarUrl } from "@/lib/uploads";
 import type { BoardTask } from "@/server/queries/projects";
+import { setTaskStatusAction } from "@/server/actions/tasks";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Select } from "@/components/ui/input";
 import { TagChip } from "./tag-chip";
 
 export function TaskList({
@@ -22,72 +28,124 @@ export function TaskList({
   selectedTaskId?: string;
   totalTasks: number;
 }) {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+
   if (tasks.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-zinc-300 bg-white px-5 py-8 text-center text-sm text-zinc-500">
-        {totalTasks === 0
-          ? "Bu projede henüz görev yok."
-          : "Filtrelere uyan görev yok. Filtreleri temizleyip tekrar deneyin."}
+      <p className="text-muted border-t-2 border-[var(--color-divider)] py-16 text-center text-sm">
+        {totalTasks === 0 ? "Bu projede henüz görev yok." : "Bu filtrelerle görev yok."}
       </p>
     );
   }
 
+  function changeStatus(taskId: string, status: string) {
+    startTransition(async () => {
+      await setTaskStatusAction(taskId, status);
+      router.refresh();
+    });
+  }
+
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
-      <ul className="divide-y divide-zinc-100">
-        {tasks.map((task) => {
-          const overdue = isOverdue(
-            task.dueDate,
-            task.status === "DONE" || task.status === "CANCELLED",
-          );
-          return (
-            <li key={task.id}>
-              <Link
-                href={`/projects/${projectId}/tasks/${task.id}${query}`}
-                scroll={false}
-                className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 hover:bg-zinc-50 ${
-                  task.id === selectedTaskId ? "bg-zinc-100" : ""
+    <div className="overflow-x-auto">
+      <table className="table w-full text-sm">
+        <thead>
+          <tr className="border-b-2 border-[var(--color-divider)] text-left text-[11px] tracking-[0.08em] uppercase">
+            <th className="w-[78px] px-2 py-2 font-normal">Kod</th>
+            <th className="px-2 py-2 font-normal">Görev</th>
+            <th className="w-[170px] px-2 py-2 font-normal">Durum</th>
+            <th className="w-[100px] px-2 py-2 font-normal">Öncelik</th>
+            <th className="w-[150px] px-2 py-2 font-normal">Atanan</th>
+            <th className="w-[110px] px-2 py-2 font-normal">Termin</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tasks.map((task) => {
+            const overdue = isOverdue(
+              task.dueDate,
+              task.status === "DONE" || task.status === "CANCELLED",
+            );
+            const due = task.dueDate ? dueLabel(task.dueDate, task.status === "DONE") : null;
+            return (
+              <tr
+                key={task.id}
+                className={`border-b border-[var(--color-divider)] ${
+                  task.id === selectedTaskId
+                    ? "bg-[color-mix(in_srgb,var(--color-text)_4%,transparent)]"
+                    : ""
                 }`}
               >
-                <span className="w-20 shrink-0 font-mono text-xs text-zinc-500">
-                  {projectKey}-{task.number}
-                </span>
-                <span className="min-w-40 flex-1 text-sm font-medium text-zinc-900">
-                  {task.title}
-                </span>
-                {task.tags.length > 0 && (
-                  <span className="flex flex-wrap gap-1">
-                    {task.tags.map(({ tag }) => (
-                      <TagChip key={tag.id} name={tag.name} color={tag.color} />
+                <td className="px-2 py-2">
+                  <Link
+                    href={`/projects/${projectId}/tasks/${task.id}${query}`}
+                    scroll={false}
+                    className="text-[12px] tracking-wide text-[var(--color-accent-700)]"
+                  >
+                    {projectKey}-{task.number}
+                  </Link>
+                </td>
+                <td className="px-2 py-2">
+                  <Link
+                    href={`/projects/${projectId}/tasks/${task.id}${query}`}
+                    scroll={false}
+                    className="font-semibold hover:text-[var(--color-accent)]"
+                  >
+                    {task.title}
+                  </Link>
+                  {task.tags.length > 0 && (
+                    <span className="ml-2 inline-flex flex-wrap gap-1 align-middle">
+                      {task.tags.map(({ tag }) => (
+                        <TagChip key={tag.id} name={tag.name} color={tag.color} />
+                      ))}
+                    </span>
+                  )}
+                </td>
+                <td className="px-2 py-2">
+                  <Select
+                    aria-label="Durum"
+                    className="min-h-[30px] text-[13px]"
+                    defaultValue={task.status}
+                    onChange={(event) => changeStatus(task.id, event.target.value)}
+                  >
+                    {STATUS_ORDER.map((status) => (
+                      <option key={status} value={status}>
+                        {STATUS_LABELS[status]}
+                      </option>
                     ))}
-                  </span>
-                )}
-                <Badge tone={STATUS_TONES[task.status]}>{STATUS_LABELS[task.status]}</Badge>
-                <Badge tone={PRIORITY_TONES[task.priority]}>{PRIORITY_LABELS[task.priority]}</Badge>
-                <span
-                  className={`w-28 shrink-0 text-xs ${overdue ? "font-medium text-red-600" : "text-zinc-500"}`}
-                >
-                  {task.dueDate ? formatDueDate(task.dueDate) : "—"}
-                </span>
-                <span className="flex w-32 shrink-0 items-center gap-2">
+                  </Select>
+                </td>
+                <td className="px-2 py-2">
+                  <Badge tone={PRIORITY_TONES[task.priority]}>
+                    {PRIORITY_LABELS[task.priority]}
+                  </Badge>
+                </td>
+                <td className="px-2 py-2 text-[13px]">
                   {task.assignee ? (
-                    <>
+                    <span className="flex items-center gap-2">
                       <Avatar
                         name={task.assignee.name}
                         src={avatarUrl(task.assignee.avatarPath)}
                         size={22}
+                        variant="soft"
                       />
-                      <span className="truncate text-xs text-zinc-600">{task.assignee.name}</span>
-                    </>
+                      <span className="truncate">{task.assignee.name}</span>
+                    </span>
                   ) : (
-                    <span className="text-xs text-zinc-400">Atanmamış</span>
+                    <span className="text-muted">Atanmamış</span>
                   )}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                </td>
+                <td
+                  className={`px-2 py-2 text-[13px] ${
+                    overdue ? "text-[var(--color-accent-700)]" : "text-muted"
+                  }`}
+                >
+                  {due?.text ?? "—"}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

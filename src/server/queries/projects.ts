@@ -5,6 +5,18 @@ import { unreadCounts } from "@/server/queries/chat";
 
 const OPEN_STATUSES = ["TODO", "IN_PROGRESS", "IN_REVIEW"] as const;
 
+/** Sol menudeki "Yeni gorev" proje secici icin hafif liste (sayim sorgusu yok). */
+export async function loadMemberProjectsBasic(
+  userId: string,
+): Promise<{ id: string; key: string; name: string }[]> {
+  const memberships = await prisma.projectMember.findMany({
+    where: { userId, project: { isArchived: false } },
+    select: { project: { select: { id: true, key: true, name: true } } },
+    orderBy: { project: { name: "asc" } },
+  });
+  return memberships.map((m) => m.project);
+}
+
 /** Kullanicinin uyesi oldugu projeler (baskasinin projesi listeye girmez). */
 export async function loadMyProjects(userId: string) {
   const memberships = await prisma.projectMember.findMany({

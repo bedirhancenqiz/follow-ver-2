@@ -140,6 +140,7 @@ export function TaskPanel({
               assigneeId: task.assigneeId ?? "",
               status: task.status,
               priority: task.priority,
+              startDate: dueDateInputValue(task.startDate),
               dueDate: dueDateInputValue(task.dueDate),
               tagIds: task.tags.map(({ tag }) => tag.id),
             }}

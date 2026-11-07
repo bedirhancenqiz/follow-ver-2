@@ -30,15 +30,17 @@ export function ViewToggle({ view }: { view: ProjectView }) {
   }
 
   return (
-    <div className="inline-flex rounded-md border border-zinc-300 bg-white p-0.5">
-      {OPTIONS.map((option) => (
+    <div className="seg inline-flex border border-[var(--color-divider)]">
+      {OPTIONS.map((option, index) => (
         <button
           key={option.value}
           type="button"
           onClick={() => select(option.value)}
           aria-pressed={option.value === view}
-          className={`rounded px-2.5 py-1 text-xs font-medium ${
-            option.value === view ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100"
+          className={`px-3 py-1.5 text-[13px] ${index > 0 ? "border-l border-[var(--color-divider)]" : ""} ${
+            option.value === view
+              ? "bg-[var(--color-accent)] text-[var(--color-bg)]"
+              : "hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
           }`}
         >
           {option.label}

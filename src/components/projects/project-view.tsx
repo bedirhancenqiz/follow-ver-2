@@ -23,6 +23,7 @@ export function ProjectView({
   selectedTaskId,
   unreadMessages,
   panel,
+  openNewTask = false,
 }: {
   access: ProjectAccess;
   board: BoardData;
@@ -32,6 +33,8 @@ export function ProjectView({
   selectedTaskId?: string;
   unreadMessages: number;
   panel?: React.ReactNode;
+  /** Sol menu veya proje secicisinden "?new=1" ile gelindiginde formu acik baslatir. */
+  openNewTask?: boolean;
 }) {
   const { project, isOwner } = access;
   const memberOptions = board.members
@@ -39,21 +42,26 @@ export function ProjectView({
     .map((member) => ({ id: member.user.id, name: member.user.name }));
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <ProjectHeader project={project} isOwner={isOwner} unreadMessages={unreadMessages} />
       <ProjectRealtime projectId={project.id} currentUserId={access.user.id} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-zinc-600">
+            <p className="text-muted text-sm">
               {board.tasks.length} görev gösteriliyor
               {board.tasks.length !== board.totalTasks && ` (toplam ${board.totalTasks})`}
             </p>
             <div className="flex items-center gap-2">
               <ViewToggle view={view} />
               {!project.isArchived && (
-                <NewTaskForm projectId={project.id} members={memberOptions} tags={board.tags} />
+                <NewTaskForm
+                  projectId={project.id}
+                  members={memberOptions}
+                  tags={board.tags}
+                  openByDefault={openNewTask}
+                />
               )}
             </div>
           </div>

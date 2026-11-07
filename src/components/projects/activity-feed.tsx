@@ -38,14 +38,22 @@ export function ActivityFeed({
             key={row.id}
             className="grid grid-cols-[28px_1fr] gap-2.5 border-b border-[var(--color-divider)] py-3 last:border-b-0"
           >
-            <Avatar name={row.actor.name} src={avatarUrl(row.actor.avatarPath)} size={28} variant="soft" />
+            <Avatar
+              name={row.actor.name}
+              src={avatarUrl(row.actor.avatarPath)}
+              size={28}
+              variant="soft"
+            />
             <div className="min-w-0 text-[13px] leading-snug">
               <span className="font-semibold">{row.actor.name}</span>{" "}
               <span>{ACTIVITY_ACTION_LABELS[row.action]}</span>
               {row.task && ref && base && (
                 <>
                   {" · "}
-                  <Link href={`${base}/tasks/${row.task.id}`} className="underline underline-offset-2">
+                  <Link
+                    href={`${base}/tasks/${row.task.id}`}
+                    className="underline underline-offset-2"
+                  >
                     {ref}
                   </Link>
                 </>

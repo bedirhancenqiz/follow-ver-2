@@ -16,6 +16,7 @@ export type TaskFormValues = {
   assigneeId: string;
   status: TaskStatus;
   priority: TaskPriority;
+  startDate: string;
   dueDate: string;
   tagIds: string[];
 };
@@ -26,6 +27,7 @@ export const EMPTY_TASK: TaskFormValues = {
   assigneeId: "",
   status: "TODO",
   priority: "MEDIUM",
+  startDate: "",
   dueDate: "",
   tagIds: [],
 };
@@ -63,6 +65,7 @@ export function TaskForm({
         assigneeId: echo.assigneeId,
         status: echo.status as TaskStatus,
         priority: echo.priority as TaskPriority,
+        startDate: echo.startDate,
         dueDate: echo.dueDate,
         tagIds: echo.tagIds,
       }
@@ -96,7 +99,7 @@ export function TaskForm({
             defaultValue={current.description}
             placeholder="@ ile kişi etiketleyin; Atanan boşsa görev ilk etiketlenen kişiye atanır"
           />
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="text-muted mt-1 text-xs">
             Markdown desteklenir: **kalın**, *italik*, `kod`, - liste, [bağlantı](adres)
           </p>
         </div>
@@ -114,7 +117,16 @@ export function TaskForm({
             </Select>
           </div>
           <div>
-            <Label htmlFor={`${idPrefix}-due`}>Bitiş tarihi</Label>
+            <Label htmlFor={`${idPrefix}-start`}>Başlangıç</Label>
+            <Input
+              id={`${idPrefix}-start`}
+              name="startDate"
+              type="date"
+              defaultValue={current.startDate}
+            />
+          </div>
+          <div>
+            <Label htmlFor={`${idPrefix}-due`}>Termin</Label>
             <Input
               id={`${idPrefix}-due`}
               name="dueDate"
@@ -146,12 +158,14 @@ export function TaskForm({
 
         {tags.length > 0 && (
           <fieldset>
-            <legend className="mb-1 text-sm font-medium text-zinc-700">Etiketler</legend>
+            <legend className="mb-1.5 text-xs text-[color-mix(in_srgb,var(--color-text)_70%,transparent)]">
+              Etiketler
+            </legend>
             <div className="flex flex-wrap gap-2">
               {tags.map((tag) => (
                 <label
                   key={tag.id}
-                  className="flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-300 px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-50"
+                  className="flex cursor-pointer items-center gap-1.5 border border-[var(--color-divider)] px-2 py-1 text-xs hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
                 >
                   <input
                     type="checkbox"
@@ -171,15 +185,15 @@ export function TaskForm({
       {state.error && <Alert kind="error">{state.error}</Alert>}
       {state.ok && state.message && <Alert kind="success">{state.message}</Alert>}
 
-      <div className="flex gap-2">
+      <div className="flex justify-end gap-2">
+        {onCancel && (
+          <Button type="button" variant="secondary" onClick={onCancel}>
+            Vazgeç
+          </Button>
+        )}
         <Button type="submit" disabled={pending}>
           {pending ? "Kaydediliyor…" : mode === "create" ? "Görevi oluştur" : "Kaydet"}
         </Button>
-        {onCancel && (
-          <Button type="button" variant="ghost" onClick={onCancel}>
-            Kapat
-          </Button>
-        )}
       </div>
     </form>
   );

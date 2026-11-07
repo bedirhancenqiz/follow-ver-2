@@ -26,6 +26,7 @@ export type TaskFormEcho = {
   assigneeId: string;
   status: string;
   priority: string;
+  startDate: string;
   dueDate: string;
   tagIds: string[];
 };
@@ -55,6 +56,7 @@ function echoOf(raw: TaskFormEcho & { projectId: string }): TaskFormEcho {
     assigneeId: raw.assigneeId,
     status: raw.status,
     priority: raw.priority,
+    startDate: raw.startDate,
     dueDate: raw.dueDate,
     tagIds: raw.tagIds,
   };
@@ -72,6 +74,7 @@ function taskFields(formData: FormData) {
     assigneeId: String(formData.get("assigneeId") ?? ""),
     status: String(formData.get("status") ?? "TODO"),
     priority: String(formData.get("priority") ?? "MEDIUM"),
+    startDate: String(formData.get("startDate") ?? ""),
     dueDate: String(formData.get("dueDate") ?? ""),
     tagIds: formData.getAll("tagIds").map(String),
   };
@@ -177,8 +180,17 @@ export async function createTaskAction(_prev: TaskState, formData: FormData): Pr
   const raw = taskFields(formData);
   const parsed = createTaskSchema.safeParse(raw);
   if (!parsed.success) return taskFail(issue(parsed.error), raw);
-  const { projectId, title, description, assigneeId, status, priority, dueDate, tagIds } =
-    parsed.data;
+  const {
+    projectId,
+    title,
+    description,
+    assigneeId,
+    status,
+    priority,
+    startDate,
+    dueDate,
+    tagIds,
+  } = parsed.data;
 
   try {
     const { user, project } = await assertProjectWritable(projectId);
@@ -197,6 +209,7 @@ export async function createTaskAction(_prev: TaskState, formData: FormData): Pr
       assigneeId: finalAssigneeId,
       status,
       priority,
+      startDate: startDate ? parseDueDate(startDate) : null,
       dueDate: dueDate ? parseDueDate(dueDate) : null,
       createdById: user.id,
       completedAt: status === "DONE" ? new Date() : null,
@@ -259,8 +272,18 @@ export async function updateTaskAction(_prev: TaskState, formData: FormData): Pr
     taskId: String(formData.get("taskId") ?? ""),
   });
   if (!parsed.success) return taskFail(issue(parsed.error), raw);
-  const { taskId, projectId, title, description, assigneeId, status, priority, dueDate, tagIds } =
-    parsed.data;
+  const {
+    taskId,
+    projectId,
+    title,
+    description,
+    assigneeId,
+    status,
+    priority,
+    startDate,
+    dueDate,
+    tagIds,
+  } = parsed.data;
 
   try {
     const { user, project } = await assertProjectWritable(projectId);
@@ -277,6 +300,7 @@ export async function updateTaskAction(_prev: TaskState, formData: FormData): Pr
         title: true,
         description: true,
         priority: true,
+        startDate: true,
         dueDate: true,
         assignee: { select: { name: true } },
       },
@@ -288,6 +312,9 @@ export async function updateTaskAction(_prev: TaskState, formData: FormData): Pr
     const newAssigneeName = await assertAssignee(projectId, assigneeId);
     const tags = await projectTagIds(projectId, tagIds);
     const due = dueDate ? parseDueDate(dueDate) : null;
+    const startRaw = startDate ? parseDueDate(startDate) : null;
+    // Baslangic terminden sonraysa terminle esitlenir (SPEC.md §5.7).
+    const start = startRaw && due && startRaw > due ? due : startRaw;
 
     await prisma.$transaction([
       prisma.taskTag.deleteMany({ where: { taskId } }),
@@ -299,6 +326,7 @@ export async function updateTaskAction(_prev: TaskState, formData: FormData): Pr
           assigneeId,
           status,
           priority,
+          startDate: start,
           dueDate: due,
           completedAt: status === "DONE" ? (current.completedAt ?? new Date()) : null,
           tags: { create: tags.map((tagId) => ({ tagId })) },

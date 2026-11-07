@@ -184,6 +184,7 @@ export async function createTaskFromMessageAction(
       assigneeId,
       status: "TODO",
       priority: "MEDIUM",
+      startDate: null,
       dueDate: null,
       createdById: user.id,
       completedAt: null,

@@ -3,12 +3,14 @@ import type { ButtonHTMLAttributes } from "react";
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 
 const styles: Record<Variant, string> = {
-  primary: "bg-[var(--color-accent)] text-[var(--color-bg)] hover:bg-[var(--color-accent-600)] active:bg-[var(--color-accent-700)]",
+  primary:
+    "bg-[var(--color-accent)] text-[var(--color-bg)] hover:bg-[var(--color-accent-600)] active:bg-[var(--color-accent-700)]",
   secondary:
     "border border-[var(--color-divider)] bg-transparent text-[var(--color-text)] hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]",
   danger:
     "border border-[var(--color-accent)] bg-transparent text-[var(--color-accent)] hover:bg-[var(--color-accent-100)]",
-  ghost: "text-[var(--color-accent)] hover:bg-[color-mix(in_srgb,var(--color-accent)_10%,transparent)]",
+  ghost:
+    "text-[var(--color-accent)] hover:bg-[color-mix(in_srgb,var(--color-accent)_10%,transparent)]",
 };
 
 export function Button({

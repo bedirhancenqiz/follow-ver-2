@@ -211,6 +211,8 @@ model Task {
   position    Int          @default(0) // kanban sutunu icindeki sira
   assigneeId  String?
   createdById String
+  // Takvim cubugunun baslangici (SPEC.md §6). Bos ise dueDate kullanilir (tek gunluk is).
+  startDate   DateTime?
   dueDate     DateTime?
   completedAt DateTime?
   createdAt   DateTime     @default(now())

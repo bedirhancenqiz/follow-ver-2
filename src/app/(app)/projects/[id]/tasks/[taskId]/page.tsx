@@ -38,7 +38,7 @@ export default async function TaskPage({
   const access = await requireProjectMember(id);
   const filters = parseTaskFilters(rawSearchParams);
   const view =
-    parseView(rawSearchParams.view) ?? parseView(cookieStore.get(VIEW_COOKIE)?.value) ?? "list";
+    parseView(rawSearchParams.view) ?? parseView(cookieStore.get(VIEW_COOKIE)?.value) ?? "board";
   const query = taskFiltersToQuery(filters, view);
 
   const [board, addableUsers, task, unreadMessages, activity] = await Promise.all([

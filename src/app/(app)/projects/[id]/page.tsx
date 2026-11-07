@@ -33,7 +33,7 @@ export default async function ProjectPage({
   const filters = parseTaskFilters(rawSearchParams);
   // Gorunum once URL'den, yoksa kullanicinin cookie'deki tercihinden gelir.
   const view =
-    parseView(rawSearchParams.view) ?? parseView(cookieStore.get(VIEW_COOKIE)?.value) ?? "list";
+    parseView(rawSearchParams.view) ?? parseView(cookieStore.get(VIEW_COOKIE)?.value) ?? "board";
 
   const [board, addableUsers, unreadMessages] = await Promise.all([
     loadProjectBoard(id, filters, access.user.id, view),
@@ -49,6 +49,7 @@ export default async function ProjectPage({
       query={taskFiltersToQuery(filters, view)}
       view={view}
       unreadMessages={unreadMessages}
+      openNewTask={rawSearchParams.new === "1"}
     />
   );
 }

@@ -14,13 +14,13 @@ export function TagsCard({
   isOwner: boolean;
 }) {
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white p-5">
-      <h2 className="font-medium text-zinc-900">
-        Etiketler <span className="text-sm font-normal text-zinc-500">({tags.length})</span>
+    <section className="border border-[var(--color-divider)] bg-[var(--color-surface)] p-5">
+      <h2 className="font-heading font-extrabold">
+        Etiketler <span className="text-muted text-sm font-normal">({tags.length})</span>
       </h2>
 
       {tags.length === 0 ? (
-        <p className="mt-3 text-sm text-zinc-500">Henüz etiket yok.</p>
+        <p className="text-muted mt-3 text-sm">Henüz etiket yok.</p>
       ) : (
         <ul className="mt-3 flex flex-wrap items-center gap-2">
           {tags.map((tag) => (
@@ -42,7 +42,7 @@ export function TagsCard({
       )}
 
       {isOwner && (
-        <div className="mt-4 border-t border-zinc-100 pt-4">
+        <div className="mt-4 border-t border-[var(--color-divider)] pt-4">
           <TagForm projectId={projectId} />
         </div>
       )}

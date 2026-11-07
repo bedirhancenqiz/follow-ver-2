@@ -1,13 +1,11 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { STATUS_LABELS, STATUS_ORDER } from "@/lib/labels";
 import { TASK_SORTS } from "@/lib/task-filters";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
-
-const fieldClass = "h-9 py-1 text-xs";
 
 export function TaskFilterBar({
   members,
@@ -33,18 +31,18 @@ export function TaskFilterBar({
   }
 
   const get = (key: string) => searchParams.get(key) ?? "";
-  const hasFilters = ["status", "assignee", "tag", "from", "to"].some((key) => get(key));
+  const hasFilters = ["q", "status", "assignee", "tag", "from", "to"].some((key) => get(key));
 
   return (
     <div
-      className={`flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 bg-white p-3 ${pending ? "opacity-60" : ""}`}
+      className={`flex flex-wrap items-end gap-3 border-y border-[var(--color-divider)] py-3 ${pending ? "opacity-60" : ""}`}
     >
+      <Field label="Ara" className="min-w-[200px] flex-1">
+        <SearchInput value={get("q")} onChange={(value) => update("q", value)} />
+      </Field>
+
       <Field label="Durum">
-        <Select
-          className={fieldClass}
-          value={get("status")}
-          onChange={(e) => update("status", e.target.value)}
-        >
+        <Select value={get("status")} onChange={(e) => update("status", e.target.value)}>
           <option value="">Tümü</option>
           {STATUS_ORDER.map((status) => (
             <option key={status} value={status}>
@@ -55,12 +53,8 @@ export function TaskFilterBar({
       </Field>
 
       <Field label="Atanan">
-        <Select
-          className={fieldClass}
-          value={get("assignee")}
-          onChange={(e) => update("assignee", e.target.value)}
-        >
-          <option value="">Tümü</option>
+        <Select value={get("assignee")} onChange={(e) => update("assignee", e.target.value)}>
+          <option value="">Herkes</option>
           <option value="me">Bana atanan</option>
           <option value="none">Atanmamış</option>
           {members.map((member) => (
@@ -72,11 +66,7 @@ export function TaskFilterBar({
       </Field>
 
       <Field label="Etiket">
-        <Select
-          className={fieldClass}
-          value={get("tag")}
-          onChange={(e) => update("tag", e.target.value)}
-        >
+        <Select value={get("tag")} onChange={(e) => update("tag", e.target.value)}>
           <option value="">Tümü</option>
           {tags.map((tag) => (
             <option key={tag.id} value={tag.id}>
@@ -87,26 +77,15 @@ export function TaskFilterBar({
       </Field>
 
       <Field label="Bitiş (başlangıç)">
-        <Input
-          type="date"
-          className={fieldClass}
-          value={get("from")}
-          onChange={(e) => update("from", e.target.value)}
-        />
+        <Input type="date" value={get("from")} onChange={(e) => update("from", e.target.value)} />
       </Field>
 
       <Field label="Bitiş (son)">
-        <Input
-          type="date"
-          className={fieldClass}
-          value={get("to")}
-          onChange={(e) => update("to", e.target.value)}
-        />
+        <Input type="date" value={get("to")} onChange={(e) => update("to", e.target.value)} />
       </Field>
 
       <Field label="Sıralama">
         <Select
-          className={fieldClass}
           value={searchParams.get("sort") ?? "updated"}
           onChange={(e) => update("sort", e.target.value === "updated" ? "" : e.target.value)}
         >
@@ -121,8 +100,7 @@ export function TaskFilterBar({
       {hasFilters && (
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
+          variant="secondary"
           onClick={() => {
             const params = new URLSearchParams();
             const sort = searchParams.get("sort");
@@ -140,10 +118,48 @@ export function TaskFilterBar({
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** URL'ye her tus vurusunda degil, 300ms sessizlikten sonra yazar. */
+function SearchInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  // Disaridan (filtreleri temizle, geri tusu) gelen deger degisimi render sirasinda yakalanir
+  // (bkz. CLAUDE.md "bilinmesi gereken tuzaklar" — task-board.tsx ile ayni desen).
+  const [trackedValue, setTrackedValue] = useState(value);
+  if (value !== trackedValue) {
+    setTrackedValue(value);
+    setDraft(value);
+  }
+
+  useEffect(() => {
+    if (draft === value) return;
+    const timer = setTimeout(() => onChange(draft), 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnizca draft degisince calismali
+  }, [draft]);
+
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-zinc-500">{label}</span>
+    <Input
+      type="search"
+      placeholder="Görev adı veya kod…"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+    />
+  );
+}
+
+function Field({
+  label,
+  children,
+  className = "",
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <label className={`field flex flex-col gap-1.5 ${className}`}>
+      <span className="text-xs text-[color-mix(in_srgb,var(--color-text)_70%,transparent)]">
+        {label}
+      </span>
       {children}
     </label>
   );

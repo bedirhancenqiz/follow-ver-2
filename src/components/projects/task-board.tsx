@@ -25,10 +25,11 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { TaskPriority } from "@/generated/prisma/client";
-import { PRIORITY_LABELS, STATUS_LABELS } from "@/lib/labels";
+import { PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS } from "@/lib/labels";
 import { BOARD_STATUSES, isBoardStatus, type BoardStatus } from "@/lib/view-preference";
 import { moveTaskAction } from "@/server/actions/tasks";
 import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 
 export type BoardCard = {
@@ -45,12 +46,12 @@ export type BoardCard = {
 
 export type BoardColumns = Record<BoardStatus, BoardCard[]>;
 
-/** Oncelik kart kenarindaki renk seridiyle gosterilir. */
+/** Oncelik kart kenarindaki renk seridiyle gosterilir (SPEC.md §5.3 PRIO_BAR). */
 const PRIORITY_BAR: Record<TaskPriority, string> = {
-  LOW: "bg-zinc-300",
-  MEDIUM: "bg-blue-400",
-  HIGH: "bg-amber-400",
-  URGENT: "bg-red-500",
+  LOW: "var(--color-neutral-300)",
+  MEDIUM: "var(--color-neutral-400)",
+  HIGH: "var(--color-accent-400)",
+  URGENT: "var(--color-accent)",
 };
 
 export function TaskBoard({
@@ -189,7 +190,9 @@ export function TaskBoard({
     : null;
 
   const board = (
-    <div className={`grid gap-3 md:grid-cols-2 xl:grid-cols-4 ${pending ? "opacity-70" : ""}`}>
+    <div
+      className={`grid auto-cols-[minmax(220px,1fr)] grid-flow-col overflow-x-auto ${pending ? "opacity-70" : ""}`}
+    >
       {BOARD_STATUSES.map((status) => (
         <BoardColumn
           key={status}
@@ -226,7 +229,11 @@ export function TaskBoard({
           {board}
           <DragOverlay>
             {activeCard && (
-              <CardBody card={activeCard} projectKey={projectKey} className="shadow-lg" />
+              <CardBody
+                card={activeCard}
+                projectKey={projectKey}
+                className="shadow-[var(--shadow-lg)]"
+              />
             )}
           </DragOverlay>
         </DndContext>
@@ -257,15 +264,16 @@ function BoardColumn({
   return (
     <section
       ref={setNodeRef}
-      className={`flex min-h-40 flex-col rounded-xl border bg-zinc-50 p-2 ${
-        isOver ? "border-zinc-400 bg-zinc-100" : "border-zinc-200"
+      className={`flex min-h-[60vh] flex-col gap-3 border-r border-[var(--color-divider)] p-4 ${
+        isOver ? "bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)]" : ""
       }`}
     >
-      <h3 className="px-1 py-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase">
-        {STATUS_LABELS[status]} <span className="font-normal">({cards.length})</span>
+      <h3 className="font-heading flex items-center justify-between border-b-2 border-[var(--color-divider)] pb-2 text-[13px] font-extrabold tracking-[0.04em] uppercase">
+        {STATUS_LABELS[status]}
+        <span className="text-muted text-xs font-normal normal-case">{cards.length}</span>
       </h3>
       <SortableContext items={cards.map((card) => card.id)} strategy={verticalListSortingStrategy}>
-        <ul className="flex flex-1 flex-col gap-2">
+        <ul className="flex flex-1 flex-col gap-3">
           {cards.map((card) => (
             <SortableCard
               key={card.id}
@@ -278,6 +286,9 @@ function BoardColumn({
           ))}
         </ul>
       </SortableContext>
+      <div className="text-muted border-t border-dashed border-[var(--color-divider)] py-2 text-xs">
+        Kartı buraya sürükle
+      </div>
     </section>
   );
 }
@@ -303,16 +314,19 @@ function SortableCard({
   return (
     <li
       ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={isDragging ? "opacity-40" : ""}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition,
+        opacity: isDragging ? 0.4 : 1,
+      }}
       {...attributes}
       {...listeners}
     >
-      <Link href={href} scroll={false} className="block">
+      <Link href={href} scroll={false} className="block cursor-grab">
         <CardBody
           card={card}
           projectKey={projectKey}
-          className={selected ? "border-zinc-900" : ""}
+          className={selected ? "shadow-[0_0_0_1px_var(--color-text)]" : ""}
         />
       </Link>
     </li>
@@ -330,41 +344,42 @@ function CardBody({
 }) {
   return (
     <article
-      className={`flex gap-2 rounded-lg border border-zinc-200 bg-white p-3 hover:border-zinc-400 ${className}`}
+      style={{ borderLeftColor: PRIORITY_BAR[card.priority] }}
+      className={`flex flex-col gap-2 border-l-[3px] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-sm)] ${className}`}
     >
-      <span
-        className={`w-1 shrink-0 rounded-full ${PRIORITY_BAR[card.priority]}`}
-        title={`Öncelik: ${PRIORITY_LABELS[card.priority]}`}
-      />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] text-zinc-500">
-            {projectKey}-{card.number}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] tracking-wide text-[var(--color-accent-700)]">
+          {projectKey}-{card.number}
+        </span>
+        <Badge tone={PRIORITY_TONES[card.priority]}>{PRIORITY_LABELS[card.priority]}</Badge>
+      </div>
+      <p className="font-heading text-sm leading-tight font-extrabold">{card.title}</p>
+      {card.tags.length > 0 && (
+        <span className="flex gap-1">
+          {card.tags.map((tag) => (
+            <span
+              key={tag.id}
+              title={tag.name}
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: tag.color }}
+            />
+          ))}
+        </span>
+      )}
+      <div className="flex items-center justify-between gap-2">
+        {card.assignee ? (
+          <span className="flex min-w-0 items-center gap-1.5">
+            <Avatar name={card.assignee.name} src={card.assignee.avatar} size={22} variant="soft" />
+            <span className="truncate text-xs">{card.assignee.name.split(" ")[0]}</span>
           </span>
-          {card.tags.length > 0 && (
-            <span className="flex gap-1">
-              {card.tags.map((tag) => (
-                <span
-                  key={tag.id}
-                  title={tag.name}
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: tag.color }}
-                />
-              ))}
-            </span>
-          )}
-        </div>
-        <p className="mt-1 text-sm font-medium text-zinc-900">{card.title}</p>
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <span
-            className={`text-xs ${card.overdue ? "font-medium text-red-600" : "text-zinc-500"}`}
-          >
-            {card.dueLabel ?? ""}
-          </span>
-          {card.assignee ? (
-            <Avatar name={card.assignee.name} src={card.assignee.avatar} size={22} />
-          ) : null}
-        </div>
+        ) : (
+          <span />
+        )}
+        <span
+          className={`shrink-0 text-xs ${card.overdue ? "text-[var(--color-accent-700)]" : "text-muted"}`}
+        >
+          {card.dueLabel ?? ""}
+        </span>
       </div>
     </article>
   );

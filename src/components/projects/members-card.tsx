@@ -20,23 +20,31 @@ export function MembersCard({
   addableUsers: { id: string; name: string; email: string }[];
 }) {
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white p-5">
-      <h2 className="font-medium text-zinc-900">
-        Üyeler <span className="text-sm font-normal text-zinc-500">({members.length})</span>
+    <section className="border border-[var(--color-divider)] bg-[var(--color-surface)] p-5">
+      <h2 className="font-heading font-extrabold">
+        Üyeler <span className="text-muted text-sm font-normal">({members.length})</span>
       </h2>
 
-      <ul className="mt-3 divide-y divide-zinc-100">
+      <ul className="mt-3 flex flex-col">
         {members.map((member) => (
-          <li key={member.userId} className="flex items-center gap-3 py-2">
-            <Avatar name={member.user.name} src={avatarUrl(member.user.avatarPath)} size={28} />
+          <li
+            key={member.userId}
+            className="flex items-center gap-3 border-b border-[var(--color-divider)] py-2 last:border-b-0"
+          >
+            <Avatar
+              name={member.user.name}
+              src={avatarUrl(member.user.avatarPath)}
+              size={28}
+              variant="soft"
+            />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-zinc-900">
+              <p className="truncate text-sm font-semibold">
                 {member.user.name}
                 {!member.user.isActive && (
-                  <span className="ml-2 text-xs font-normal text-zinc-400">(pasif)</span>
+                  <span className="text-muted ml-2 text-xs font-normal">(pasif)</span>
                 )}
               </p>
-              <p className="truncate text-xs text-zinc-500">{member.user.email}</p>
+              <p className="text-muted truncate text-xs">{member.user.email}</p>
             </div>
             <Badge tone={member.role === "OWNER" ? "amber" : "zinc"}>
               {PROJECT_ROLE_LABELS[member.role]}
@@ -69,7 +77,7 @@ export function MembersCard({
       </ul>
 
       {isOwner && (
-        <div className="mt-4 border-t border-zinc-100 pt-4">
+        <div className="mt-4 border-t border-[var(--color-divider)] pt-4">
           <AddMemberForm projectId={projectId} users={addableUsers} />
         </div>
       )}

@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { NewTaskProjectPicker } from "@/components/projects/new-task-project-picker";
 import type { Theme } from "@/lib/theme-preference";
 import type { NotificationFeed } from "@/server/queries/notifications";
 import {
   CalendarIcon,
   PanelIcon,
-  PlusIcon,
   ProjectsIcon,
   ReportsIcon,
   TasksIcon,
@@ -19,7 +19,15 @@ import {
 } from "@/components/layout/nav-icons";
 
 const SignOutIcon = () => (
-  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+  <svg
+    aria-hidden="true"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+  >
     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
     <path d="M16 17l5-5-5-5M21 12H9" />
   </svg>
@@ -45,8 +53,18 @@ const MAIN_NAV: NavItem[] = [
 ];
 
 const ADMIN_NAV: NavItem[] = [
-  { href: "/admin/reports", label: "Raporlar", icon: <ReportsIcon />, match: starts("/admin/reports") },
-  { href: "/admin/users", label: "Kullanıcılar", icon: <UsersIcon />, match: starts("/admin/users") },
+  {
+    href: "/admin/reports",
+    label: "Raporlar",
+    icon: <ReportsIcon />,
+    match: starts("/admin/reports"),
+  },
+  {
+    href: "/admin/users",
+    label: "Kullanıcılar",
+    icon: <UsersIcon />,
+    match: starts("/admin/users"),
+  },
 ];
 
 export function AppShell({
@@ -58,6 +76,7 @@ export function AppShell({
   notificationFeed,
   currentUserId,
   openTaskCount,
+  myProjects,
   children,
 }: {
   isAdmin: boolean;
@@ -68,6 +87,7 @@ export function AppShell({
   notificationFeed: NotificationFeed;
   currentUserId: string;
   openTaskCount: number;
+  myProjects: { id: string; key: string; name: string }[];
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -87,13 +107,10 @@ export function AppShell({
           <NotificationBell feed={notificationFeed} currentUserId={currentUserId} />
         </div>
 
-        <Link
-          href="/tasks?new=1"
-          className="font-heading inline-flex items-center justify-start gap-2 bg-[var(--color-accent)] px-3.5 py-2 text-sm font-extrabold text-[var(--color-bg)] hover:bg-[var(--color-accent-600)]"
-        >
-          <PlusIcon />
-          Yeni görev
-        </Link>
+        <NewTaskProjectPicker
+          projects={myProjects}
+          triggerClassName="font-heading inline-flex items-center justify-start gap-2 bg-[var(--color-accent)] px-3.5 py-2 text-sm font-extrabold text-[var(--color-bg)] hover:bg-[var(--color-accent-600)]"
+        />
 
         <nav className="flex flex-col">
           {items.map((item) => {
