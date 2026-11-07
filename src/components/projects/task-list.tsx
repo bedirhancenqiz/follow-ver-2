@@ -3,15 +3,27 @@
 import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { TaskPriority, TaskStatus } from "@/generated/prisma/client";
 import { dueLabel, isOverdue } from "@/lib/format";
 import { PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS, STATUS_ORDER } from "@/lib/labels";
-import { avatarUrl } from "@/lib/uploads";
-import type { BoardTask } from "@/server/queries/projects";
 import { setTaskStatusAction } from "@/server/actions/tasks";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/input";
 import { TagChip } from "./tag-chip";
+
+// Istemci bileseni src/lib/uploads.ts import etmemeli (node:fs cekiyor, Turbopack build'i
+// kirar — bkz. CLAUDE.md "bilinmesi gereken tuzaklar"); avatar adresi sunucuda cozulur.
+export type ListRow = {
+  id: string;
+  number: number;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: Date | null;
+  assignee: { name: string; avatar: string | null } | null;
+  tags: { id: string; name: string; color: string }[];
+};
 
 export function TaskList({
   tasks,
@@ -21,7 +33,7 @@ export function TaskList({
   selectedTaskId,
   totalTasks,
 }: {
-  tasks: BoardTask[];
+  tasks: ListRow[];
   projectId: string;
   projectKey: string;
   query: string;
@@ -94,7 +106,7 @@ export function TaskList({
                   </Link>
                   {task.tags.length > 0 && (
                     <span className="ml-2 inline-flex flex-wrap gap-1 align-middle">
-                      {task.tags.map(({ tag }) => (
+                      {task.tags.map((tag) => (
                         <TagChip key={tag.id} name={tag.name} color={tag.color} />
                       ))}
                     </span>
@@ -124,7 +136,7 @@ export function TaskList({
                     <span className="flex items-center gap-2">
                       <Avatar
                         name={task.assignee.name}
-                        src={avatarUrl(task.assignee.avatarPath)}
+                        src={task.assignee.avatar}
                         size={22}
                         variant="soft"
                       />

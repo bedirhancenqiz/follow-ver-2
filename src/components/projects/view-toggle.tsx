@@ -11,7 +11,7 @@ function rememberView(view: ProjectView) {
 
 const OPTIONS: { value: ProjectView; label: string }[] = [
   { value: "list", label: "Liste" },
-  { value: "board", label: "Kanban" },
+  { value: "board", label: "Pano" },
 ];
 
 export function ViewToggle({ view }: { view: ProjectView }) {

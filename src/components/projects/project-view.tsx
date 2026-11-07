@@ -11,7 +11,7 @@ import { MembersCard } from "./members-card";
 import { TagsCard } from "./tags-card";
 import { NewTaskForm } from "./new-task-form";
 import { TaskFilterBar } from "./task-filter-bar";
-import { TaskList } from "./task-list";
+import { TaskList, type ListRow } from "./task-list";
 
 /** /projects/[id] ve /projects/[id]/tasks/[taskId] ayni govdeyi paylasir; ikincisinde yan panel dolar. */
 export function ProjectView({
@@ -80,7 +80,7 @@ export function ProjectView({
             />
           ) : (
             <TaskList
-              tasks={board.tasks}
+              tasks={toListRows(board.tasks)}
               projectId={project.id}
               projectKey={project.key}
               query={query}
@@ -128,6 +128,22 @@ function toColumns(tasks: BoardData["tasks"]): BoardColumns {
   }
 
   return columns;
+}
+
+/** Liste satirlarinin veri hazirligi sunucuda yapilir (avatar adresi dahil). */
+function toListRows(tasks: BoardData["tasks"]): ListRow[] {
+  return tasks.map((task) => ({
+    id: task.id,
+    number: task.number,
+    title: task.title,
+    status: task.status,
+    priority: task.priority,
+    dueDate: task.dueDate,
+    assignee: task.assignee
+      ? { name: task.assignee.name, avatar: avatarUrl(task.assignee.avatarPath) }
+      : null,
+    tags: task.tags.map(({ tag }) => ({ id: tag.id, name: tag.name, color: tag.color })),
+  }));
 }
 
 /** Panonun sunucu surumu: gorev degistiginde (updatedAt) istemci state'i tazelenir. */
