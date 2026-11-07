@@ -1,4 +1,5 @@
 import { appUrl, type MailMessage } from "./index";
+import { mailTokens } from "./tokens";
 
 export function escapeHtml(s: string) {
   return s.replace(
@@ -12,12 +13,17 @@ const dateTimeFmt = new Intl.DateTimeFormat("tr-TR", {
   timeStyle: "short",
 });
 
+// Tekrarlanan satir ici stiller — tokens.ts tek kaynaktir (SPEC.md §2-3).
+const BTN_STYLE = `display:inline-block;background:${mailTokens.colorAccent};color:${mailTokens.colorBg};padding:10px 16px;border-radius:${mailTokens.radius};text-decoration:none;font-weight:700`;
+const CARD_STYLE = `margin:16px 0;padding:12px 16px;background:${mailTokens.colorSurface};border-radius:${mailTokens.radius}`;
+const MUTED_STYLE = `font-size:13px;color:${mailTokens.colorTextMuted}`;
+
 export function layout(title: string, bodyHtml: string) {
-  return `<!doctype html><html lang="tr"><body style="font-family:system-ui,sans-serif;color:#18181b;line-height:1.5">
+  return `<!doctype html><html lang="tr"><body style="font-family:${mailTokens.fontFamily};color:${mailTokens.colorText};line-height:1.5;background:${mailTokens.colorBg}">
 <div style="max-width:560px;margin:0 auto;padding:24px">
-<h2 style="margin:0 0 16px">${escapeHtml(title)}</h2>
+<h2 style="margin:0 0 16px;color:${mailTokens.colorAccent}">${escapeHtml(title)}</h2>
 ${bodyHtml}
-<p style="margin-top:32px;font-size:12px;color:#71717a">Bu e-posta Follow uygulaması tarafından gönderildi.</p>
+<p style="margin-top:32px;font-size:12px;color:${mailTokens.colorTextMuted};border-top:2px solid ${mailTokens.colorDivider};padding-top:12px">Bu e-posta Follow uygulaması tarafından gönderildi.</p>
 </div></body></html>`;
 }
 
@@ -36,8 +42,8 @@ export function invitationMail(opts: {
     html: layout(
       "Follow'a davet edildiniz",
       `<p>${escapeHtml(opts.inviterName)} sizi Follow ekip uygulamasına davet etti.</p>
-<p><a href="${link}" style="display:inline-block;background:#18181b;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Hesabımı oluştur</a></p>
-<p style="font-size:13px;color:#52525b">Bağlantı: ${link}<br>Tek kullanımlıktır, son geçerlilik: ${until}</p>`,
+<p><a href="${link}" style="${BTN_STYLE}">Hesabımı oluştur</a></p>
+<p style="${MUTED_STYLE}">Bağlantı: ${link}<br>Tek kullanımlıktır, son geçerlilik: ${until}</p>`,
     ),
   };
 }
@@ -56,7 +62,7 @@ export function accountCreatedMail(opts: {
       "Follow hesabınız oluşturuldu",
       `<p>Merhaba ${escapeHtml(opts.name)},</p><p>Follow hesabınız oluşturuldu.</p>
 <p>E-posta: <b>${escapeHtml(opts.to)}</b><br>Geçici şifre: <b>${escapeHtml(opts.tempPassword)}</b></p>
-<p><a href="${link}">Giriş yap</a></p><p style="font-size:13px;color:#52525b">İlk girişten sonra şifrenizi değiştirmenizi öneririz.</p>`,
+<p><a href="${link}">Giriş yap</a></p><p style="${MUTED_STYLE}">İlk girişten sonra şifrenizi değiştirmenizi öneririz.</p>`,
     ),
   };
 }
@@ -93,9 +99,9 @@ export function passwordResetLinkMail(opts: {
     html: layout(
       "Şifre sıfırlama",
       `<p>Merhaba ${escapeHtml(opts.name)},</p>
-<p><a href="${link}" style="display:inline-block;background:#18181b;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Yeni şifre belirle</a></p>
-<p style="font-size:13px;color:#52525b">Bağlantı: ${link}<br>Tek kullanımlıktır, son geçerlilik: ${until}</p>
-<p style="font-size:13px;color:#52525b">Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz; şifreniz değişmez.</p>`,
+<p><a href="${link}" style="${BTN_STYLE}">Yeni şifre belirle</a></p>
+<p style="${MUTED_STYLE}">Bağlantı: ${link}<br>Tek kullanımlıktır, son geçerlilik: ${until}</p>
+<p style="${MUTED_STYLE}">Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz; şifreniz değişmez.</p>`,
     ),
   };
 }
@@ -125,10 +131,10 @@ export function taskAssignedMail(opts: {
       "Size görev atandı",
       `<p>Merhaba ${escapeHtml(opts.name)},</p>
 <p>${escapeHtml(opts.assignerName)}, <b>${escapeHtml(opts.projectName)}</b> projesinde size bir görev atadı.</p>
-<p style="margin:16px 0;padding:12px 16px;background:#f4f4f5;border-radius:8px">
+<p style="${CARD_STYLE}">
 <b>${escapeHtml(opts.taskRef)}</b> — ${escapeHtml(opts.title)}<br>
-<span style="font-size:13px;color:#52525b">Öncelik: ${escapeHtml(opts.priorityLabel)} · Bitiş tarihi: ${escapeHtml(due)}</span></p>
-<p><a href="${link}" style="display:inline-block;background:#18181b;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Görevi aç</a></p>`,
+<span style="${MUTED_STYLE}">Öncelik: ${escapeHtml(opts.priorityLabel)} · Bitiş tarihi: ${escapeHtml(due)}</span></p>
+<p><a href="${link}" style="${BTN_STYLE}">Görevi aç</a></p>`,
     ),
   };
 }
@@ -165,10 +171,10 @@ export function taskDueReminderMail(opts: {
       heading,
       `<p>Merhaba ${escapeHtml(opts.name)},</p>
 <p>${escapeHtml(lead)}</p>
-<p style="margin:16px 0;padding:12px 16px;background:${opts.kind === "overdue" ? "#fef2f2" : "#f4f4f5"};border-radius:8px">
+<p style="margin:16px 0;padding:12px 16px;background:${opts.kind === "overdue" ? mailTokens.colorAccent100 : mailTokens.colorSurface};border-radius:${mailTokens.radius}">
 <b>${escapeHtml(opts.taskRef)}</b> — ${escapeHtml(opts.title)}<br>
-<span style="font-size:13px;color:#52525b">Proje: ${escapeHtml(opts.projectName)} · Öncelik: ${escapeHtml(opts.priorityLabel)} · Bitiş tarihi: ${escapeHtml(due)}</span></p>
-<p><a href="${link}" style="display:inline-block;background:#18181b;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Görevi aç</a></p>`,
+<span style="${MUTED_STYLE}">Proje: ${escapeHtml(opts.projectName)} · Öncelik: ${escapeHtml(opts.priorityLabel)} · Bitiş tarihi: ${escapeHtml(due)}</span></p>
+<p><a href="${link}" style="${BTN_STYLE}">Görevi aç</a></p>`,
     ),
   };
 }
@@ -190,8 +196,8 @@ export function mentionedMail(opts: {
       "Sizi etiketlediler",
       `<p>Merhaba ${escapeHtml(opts.name)},</p>
 <p>${escapeHtml(opts.actorName)} sizi bir not içinde etiketledi:</p>
-<p style="margin:16px 0;padding:12px 16px;background:#f4f4f5;border-radius:8px;font-style:italic">${escapeHtml(opts.excerpt)}</p>
-<p><a href="${link}" style="display:inline-block;background:#18181b;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Aç</a></p>`,
+<p style="${CARD_STYLE};font-style:italic">${escapeHtml(opts.excerpt)}</p>
+<p><a href="${link}" style="${BTN_STYLE}">Aç</a></p>`,
     ),
   };
 }
@@ -215,8 +221,8 @@ export function taskStatusChangedMail(opts: {
       "Görev durumu değişti",
       `<p>Merhaba ${escapeHtml(opts.name)},</p>
 <p>${escapeHtml(opts.actorName)}, aşağıdaki görevin durumunu <b>${escapeHtml(opts.statusLabel)}</b> olarak değiştirdi.</p>
-<p style="margin:16px 0;padding:12px 16px;background:#f4f4f5;border-radius:8px"><b>${escapeHtml(opts.taskRef)}</b> — ${escapeHtml(opts.title)}</p>
-<p><a href="${link}" style="display:inline-block;background:#18181b;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Görevi aç</a></p>`,
+<p style="${CARD_STYLE}"><b>${escapeHtml(opts.taskRef)}</b> — ${escapeHtml(opts.title)}</p>
+<p><a href="${link}" style="${BTN_STYLE}">Görevi aç</a></p>`,
     ),
   };
 }
@@ -240,7 +246,7 @@ export function digestMail(opts: {
     .map(
       (
         section,
-      ) => `<h3 style="margin:20px 0 8px;font-size:14px;color:#18181b">${escapeHtml(section.label)}</h3>
+      ) => `<h3 style="margin:20px 0 8px;font-size:14px;color:${mailTokens.colorText}">${escapeHtml(section.label)}</h3>
 <ul style="margin:0;padding-left:18px">${section.items
         .map(
           (item) =>
