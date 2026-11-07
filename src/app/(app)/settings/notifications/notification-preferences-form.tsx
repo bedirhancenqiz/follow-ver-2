@@ -8,6 +8,7 @@ import {
 } from "@/server/actions/notification-preferences";
 import { Button } from "@/components/ui/button";
 import { Label, Select } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Alert } from "@/components/ui/alert";
 
 const EVENTS: {
@@ -30,32 +31,37 @@ export function NotificationPreferencesForm({
     updateNotificationPreferencesAction,
     {},
   );
-  // React 19 form'u aksiyondan sonra sifirlar; onay kutulari stamp ile yeniden kurulur
-  // (bkz. task-form.tsx). digestMode/digestHour kontrollu oldugu icin bu sorunu yasamaz.
   const current = state.values ?? defaultValues;
+  const [events, setEvents] = useState(
+    () =>
+      Object.fromEntries(EVENTS.map((event) => [event.key, current[event.key]])) as Record<
+        string,
+        boolean
+      >,
+  );
   const [digestMode, setDigestMode] = useState(current.digestMode);
   const [digestHour, setDigestHour] = useState(current.digestHour);
 
   return (
-    <form action={action} className="space-y-5">
-      <div key={state.stamp ?? 0} className="space-y-3">
-        <p className="text-sm font-medium text-zinc-900">
+    <form action={action} className="flex flex-col gap-5">
+      <div className="flex flex-col gap-3">
+        <p className="text-sm font-semibold">
           Uygulama içi bildirim her zaman açık. Ayrıca e-posta gönderilsin:
         </p>
         {EVENTS.map((event) => (
-          <label key={event.key} className="flex items-center gap-2 text-sm text-zinc-700">
-            <input
-              type="checkbox"
+          <div key={event.key} className="flex items-center justify-between gap-3 text-sm">
+            <span>{event.label}</span>
+            <Switch
               name={event.key}
-              defaultChecked={current[event.key]}
-              className="h-4 w-4 rounded border-zinc-300"
+              checked={events[event.key]}
+              onChange={(checked) => setEvents((current) => ({ ...current, [event.key]: checked }))}
+              label={event.label}
             />
-            {event.label}
-          </label>
+          </div>
         ))}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 border-t border-[var(--color-divider)] pt-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="digestMode">Gönderim şekli</Label>
           <Select
@@ -94,7 +100,7 @@ export function NotificationPreferencesForm({
       {state.error && <Alert kind="error">{state.error}</Alert>}
       {state.ok && state.message && <Alert kind="success">{state.message}</Alert>}
 
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} className="self-start">
         {pending ? "Kaydediliyor…" : "Kaydet"}
       </Button>
     </form>

@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { NewTaskProjectPicker } from "@/components/projects/new-task-project-picker";
+import { ToastProvider } from "@/components/ui/toast";
 import type { Theme } from "@/lib/theme-preference";
 import type { NotificationFeed } from "@/server/queries/notifications";
 import {
@@ -94,102 +95,104 @@ export function AppShell({
   const items = isAdmin ? [...MAIN_NAV, ...ADMIN_NAV] : MAIN_NAV;
 
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-[var(--color-bg)] text-[var(--color-text)] min-[901px]:grid-cols-[248px_1fr]">
-      {/* ══ SOL MENÜ (masaüstü) ══ */}
-      <aside className="sticky top-0 hidden h-screen flex-col gap-6 border-r-2 border-[var(--color-divider)] p-4 min-[901px]:flex">
-        <div className="flex items-start justify-between gap-2">
-          <Link href="/" className="flex flex-col gap-0.5">
-            <span className="font-heading text-xl font-extrabold tracking-tight">Follow</span>
-            <span className="text-[11px] tracking-[0.1em] text-[var(--color-accent)] uppercase">
-              İş takip sistemi
-            </span>
-          </Link>
-          <NotificationBell feed={notificationFeed} currentUserId={currentUserId} />
-        </div>
+    <ToastProvider>
+      <div className="grid min-h-screen grid-cols-1 bg-[var(--color-bg)] text-[var(--color-text)] min-[901px]:grid-cols-[248px_1fr]">
+        {/* ══ SOL MENÜ (masaüstü) ══ */}
+        <aside className="sticky top-0 hidden h-screen flex-col gap-6 border-r-2 border-[var(--color-divider)] p-4 min-[901px]:flex">
+          <div className="flex items-start justify-between gap-2">
+            <Link href="/" className="flex flex-col gap-0.5">
+              <span className="font-heading text-xl font-extrabold tracking-tight">Follow</span>
+              <span className="text-[11px] tracking-[0.1em] text-[var(--color-accent)] uppercase">
+                İş takip sistemi
+              </span>
+            </Link>
+            <NotificationBell feed={notificationFeed} currentUserId={currentUserId} />
+          </div>
 
-        <NewTaskProjectPicker
-          projects={myProjects}
-          triggerClassName="font-heading inline-flex items-center justify-start gap-2 bg-[var(--color-accent)] px-3.5 py-2 text-sm font-extrabold text-[var(--color-bg)] hover:bg-[var(--color-accent-600)]"
-        />
+          <NewTaskProjectPicker
+            projects={myProjects}
+            triggerClassName="font-heading inline-flex items-center justify-start gap-2 bg-[var(--color-accent)] px-3.5 py-2 text-sm font-extrabold text-[var(--color-bg)] hover:bg-[var(--color-accent-600)]"
+          />
 
-        <nav className="flex flex-col">
+          <nav className="flex flex-col">
+            {items.map((item) => {
+              const active = item.match(pathname);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`font-heading flex items-center gap-2.5 px-3 py-2.5 text-sm font-extrabold ${
+                    active
+                      ? "bg-[var(--color-accent)] text-[var(--color-bg)]"
+                      : "hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
+                  }`}
+                >
+                  {item.icon}
+                  <span className="flex-1">{item.label}</span>
+                  {item.href === "/tasks" && (
+                    <span className="text-[11px] font-normal opacity-70">{openTaskCount}</span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="mt-auto flex flex-col gap-2">
+            <ThemeToggle
+              initialTheme={theme}
+              className="font-heading flex items-center justify-start gap-2 border border-[var(--color-divider)] px-3 py-2 text-sm font-extrabold hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
+            />
+            <div className="h-0.5 bg-[var(--color-divider)]" />
+            <div className="flex items-center gap-2.5 pt-1">
+              <Link href="/profile" className="flex min-w-0 flex-1 items-center gap-2.5">
+                <Avatar name={userName} src={avatarUrl} size={34} />
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="truncate text-[13px] font-semibold">{userName}</span>
+                  <span className="text-muted text-[11px]">{userRoleLabel}</span>
+                </span>
+              </Link>
+              <Link
+                href="/logout"
+                title="Çıkış"
+                aria-label="Çıkış"
+                className="text-muted flex h-7 w-7 shrink-0 items-center justify-center hover:text-[var(--color-accent)]"
+              >
+                <SignOutIcon />
+              </Link>
+            </div>
+          </div>
+        </aside>
+
+        {/* ══ ÜST ŞERİT (mobil, ≤900px) ══ */}
+        <div className="flex items-center gap-2 overflow-x-auto border-b-2 border-[var(--color-divider)] p-3 min-[901px]:hidden">
           {items.map((item) => {
             const active = item.match(pathname);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`font-heading flex items-center gap-2.5 px-3 py-2.5 text-sm font-extrabold ${
-                  active
-                    ? "bg-[var(--color-accent)] text-[var(--color-bg)]"
-                    : "hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
+                className={`font-heading shrink-0 px-3 py-2 text-[13px] font-extrabold ${
+                  active ? "bg-[var(--color-accent)] text-[var(--color-bg)]" : ""
                 }`}
               >
-                {item.icon}
-                <span className="flex-1">{item.label}</span>
-                {item.href === "/tasks" && (
-                  <span className="text-[11px] font-normal opacity-70">{openTaskCount}</span>
-                )}
+                {item.label}
               </Link>
             );
           })}
-        </nav>
-
-        <div className="mt-auto flex flex-col gap-2">
-          <ThemeToggle
-            initialTheme={theme}
-            className="font-heading flex items-center justify-start gap-2 border border-[var(--color-divider)] px-3 py-2 text-sm font-extrabold hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
-          />
-          <div className="h-0.5 bg-[var(--color-divider)]" />
-          <div className="flex items-center gap-2.5 pt-1">
-            <Link href="/profile" className="flex min-w-0 flex-1 items-center gap-2.5">
-              <Avatar name={userName} src={avatarUrl} size={34} />
-              <span className="flex min-w-0 flex-col leading-tight">
-                <span className="truncate text-[13px] font-semibold">{userName}</span>
-                <span className="text-muted text-[11px]">{userRoleLabel}</span>
-              </span>
-            </Link>
-            <Link
-              href="/logout"
-              title="Çıkış"
-              aria-label="Çıkış"
-              className="text-muted flex h-7 w-7 shrink-0 items-center justify-center hover:text-[var(--color-accent)]"
-            >
-              <SignOutIcon />
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <NotificationBell feed={notificationFeed} currentUserId={currentUserId} />
+            <ThemeToggle
+              initialTheme={theme}
+              className="border border-[var(--color-divider)] px-2.5 py-1.5 text-xs"
+            />
+            <Link href="/profile" aria-label="Profil">
+              <Avatar name={userName} src={avatarUrl} size={28} />
             </Link>
           </div>
         </div>
-      </aside>
 
-      {/* ══ ÜST ŞERİT (mobil, ≤900px) ══ */}
-      <div className="flex items-center gap-2 overflow-x-auto border-b-2 border-[var(--color-divider)] p-3 min-[901px]:hidden">
-        {items.map((item) => {
-          const active = item.match(pathname);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`font-heading shrink-0 px-3 py-2 text-[13px] font-extrabold ${
-                active ? "bg-[var(--color-accent)] text-[var(--color-bg)]" : ""
-              }`}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          <NotificationBell feed={notificationFeed} currentUserId={currentUserId} />
-          <ThemeToggle
-            initialTheme={theme}
-            className="border border-[var(--color-divider)] px-2.5 py-1.5 text-xs"
-          />
-          <Link href="/profile" aria-label="Profil">
-            <Avatar name={userName} src={avatarUrl} size={28} />
-          </Link>
-        </div>
+        <main className="min-w-0">{children}</main>
       </div>
-
-      <main className="min-w-0">{children}</main>
-    </div>
+    </ToastProvider>
   );
 }

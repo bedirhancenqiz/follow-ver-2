@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/dal";
 import { formatDateTime } from "@/lib/format";
 import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { avatarUrl } from "@/lib/uploads";
 import { markAllNotificationsReadAction } from "@/server/actions/notifications";
 
@@ -31,60 +32,59 @@ export default async function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-zinc-900">Bildirimler</h1>
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--color-divider)] pb-4">
+        <h1 className="font-heading text-[32px] leading-none font-extrabold">Bildirimler</h1>
         <div className="flex items-center gap-3">
           <Link
             href="/settings/notifications"
-            className="text-sm text-zinc-600 hover:text-zinc-900"
+            className="text-sm text-[var(--color-accent)] hover:underline"
           >
             Tercihler
           </Link>
           {unread > 0 && (
             <form action={markAllNotificationsReadAction}>
-              <button
-                type="submit"
-                className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100"
-              >
+              <Button type="submit" variant="secondary" size="sm">
                 Tümünü okundu işaretle
-              </button>
+              </Button>
             </form>
           )}
         </div>
-      </div>
+      </header>
 
       {items.length === 0 ? (
-        <p className="rounded-lg border border-zinc-200 bg-white px-4 py-10 text-center text-sm text-zinc-500">
-          Henüz bildiriminiz yok.
-        </p>
+        <p className="text-muted py-16 text-center text-sm">Henüz bildiriminiz yok.</p>
       ) : (
-        <ul className="divide-y divide-zinc-100 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+        <ul className="flex flex-col">
           {items.map((item) => {
             const row = (
-              <span className="flex gap-3 px-4 py-3">
+              <span className="flex gap-3 border-b border-[var(--color-divider)] px-1 py-3">
                 <Avatar
                   name={item.actor?.name ?? "Sistem"}
                   src={avatarUrl(item.actor?.avatarPath)}
                   size={32}
+                  variant="soft"
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm text-zinc-900">{item.title}</span>
+                  <span className="block text-sm font-medium">{item.title}</span>
                   {item.body && (
-                    <span className="mt-0.5 block text-xs text-zinc-600">{item.body}</span>
+                    <span className="text-muted mt-0.5 block text-xs">{item.body}</span>
                   )}
-                  <span className="mt-0.5 block text-xs text-zinc-400">
+                  <span className="text-muted mt-0.5 block text-xs">
                     {formatDateTime(item.createdAt)}
                   </span>
                 </span>
                 {!item.readAt && (
-                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-blue-600" />
+                  <span className="mt-2 h-2 w-2 shrink-0 bg-[var(--color-accent)]" />
                 )}
               </span>
             );
             return (
-              <li key={item.id} className={item.readAt ? "" : "bg-blue-50/60"}>
+              <li key={item.id} className={item.readAt ? "" : "bg-[var(--color-accent-100)]"}>
                 {item.link ? (
-                  <Link href={item.link} className="block hover:bg-zinc-50">
+                  <Link
+                    href={item.link}
+                    className="block hover:bg-[color-mix(in_srgb,var(--color-text)_4%,transparent)]"
+                  >
                     {row}
                   </Link>
                 ) : (

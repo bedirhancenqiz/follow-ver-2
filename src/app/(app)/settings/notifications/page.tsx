@@ -10,16 +10,18 @@ export default async function NotificationPreferencesPage() {
   const prefs = await getPreferences(user.id);
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-zinc-900">Bildirim tercihleri</h1>
-        <p className="mt-1 text-sm text-zinc-600">
+    <div className="max-w-2xl">
+      <header className="mb-6 border-b-2 border-[var(--color-divider)] pb-4">
+        <h1 className="font-heading text-[32px] leading-none font-extrabold">
+          Bildirim tercihleri
+        </h1>
+        <p className="text-muted mt-2 text-sm">
           Uygulama içi bildirimler her zaman açıktır. Aşağıdan hangi olaylarda ayrıca e-posta almak
           istediğinizi ve gönderim şeklini seçebilirsiniz.
         </p>
-      </div>
+      </header>
 
-      <section className="rounded-xl border border-zinc-200 bg-white p-5">
+      <section className="border border-[var(--color-divider)] bg-[var(--color-surface)] p-5">
         <NotificationPreferencesForm
           defaultValues={{
             emailOnAssigned: prefs.emailOnAssigned,
