@@ -26,11 +26,11 @@ export function CommentList({
   canModify: boolean;
 }) {
   if (comments.length === 0) {
-    return <p className="text-sm text-zinc-400">Henüz yorum yok.</p>;
+    return <p className="text-muted text-sm">Henüz yorum yok.</p>;
   }
 
   return (
-    <ul className="space-y-4">
+    <ul className="flex flex-col gap-4">
       {comments.map((comment) => {
         // Yorumu yalnizca sahibi veya yonetici degistirebilir.
         const mine = comment.authorId === currentUserId || isAdmin;
@@ -40,10 +40,11 @@ export function CommentList({
               name={comment.author.name}
               src={avatarUrl(comment.author.avatarPath)}
               size={28}
+              variant="ink"
             />
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-zinc-500">
-                <span className="font-medium text-zinc-800">{comment.author.name}</span>{" "}
+              <p className="text-muted text-xs">
+                <span className="font-semibold">{comment.author.name}</span>{" "}
                 {formatDateTime(comment.createdAt)}
                 {comment.editedAt && " · düzenlendi"}
               </p>

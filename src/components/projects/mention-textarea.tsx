@@ -101,11 +101,11 @@ export function MentionTextarea({
             setQuery(null);
           }
         }}
-        className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
+        className="w-full border border-[var(--color-divider)] bg-[var(--color-surface)] px-3 py-2 text-sm outline-none focus-visible:border-[var(--color-accent)]"
       />
 
       {matches.length > 0 && (
-        <ul className="absolute z-20 mt-1 max-h-52 w-64 overflow-y-auto rounded-md border border-zinc-200 bg-white py-1 shadow-lg">
+        <ul className="absolute z-20 mt-1 max-h-52 w-64 overflow-y-auto border border-[var(--color-divider)] bg-[var(--color-bg)] py-1 shadow-[var(--shadow-lg)]">
           {matches.map((member, index) => (
             <li key={member.id}>
               <button
@@ -116,7 +116,9 @@ export function MentionTextarea({
                   insert(member);
                 }}
                 className={`block w-full px-3 py-1.5 text-left text-sm ${
-                  index === highlight ? "bg-zinc-100 text-zinc-900" : "text-zinc-700"
+                  index === highlight
+                    ? "bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
+                    : "text-muted"
                 }`}
               >
                 {member.name}

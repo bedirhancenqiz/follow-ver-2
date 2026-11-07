@@ -36,7 +36,7 @@ export function CommentForm({
           name="files"
           multiple
           accept={ACCEPT}
-          className="w-full text-xs text-zinc-600 file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-2 file:py-1 file:text-xs file:text-zinc-800 hover:file:bg-zinc-100"
+          className="text-muted w-full text-xs file:mr-3 file:border file:border-[var(--color-divider)] file:bg-[var(--color-bg)] file:px-2 file:py-1 file:text-xs hover:file:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
         />
       </div>
       {state.error && <Alert kind="error">{state.error}</Alert>}
@@ -44,7 +44,7 @@ export function CommentForm({
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? "Gönderiliyor…" : "Yorum ekle"}
         </Button>
-        <span className="text-xs text-zinc-500">
+        <span className="text-muted text-xs">
           Markdown desteklenir · dosya başına en fazla 25 MB
         </span>
       </div>

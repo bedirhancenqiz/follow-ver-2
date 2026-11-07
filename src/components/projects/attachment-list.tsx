@@ -48,7 +48,7 @@ export function AttachmentList({
                 <img
                   src={`/api/files/${file.id}`}
                   alt={file.fileName}
-                  className="h-24 w-24 rounded-md border border-zinc-200 object-cover"
+                  className="h-24 w-24 border border-[var(--color-divider)] object-cover"
                 />
               </a>
               {deletable(file) && (
@@ -67,16 +67,16 @@ export function AttachmentList({
       )}
 
       {others.length > 0 && (
-        <ul className="divide-y divide-zinc-100 rounded-md border border-zinc-200">
+        <ul className="divide-y divide-[var(--color-divider)] border border-[var(--color-divider)]">
           {others.map((file) => (
             <li key={file.id} className="flex items-center gap-2 px-3 py-2 text-sm">
               <a
                 href={`/api/files/${file.id}?download=1`}
-                className="min-w-0 flex-1 truncate text-zinc-900 underline underline-offset-2"
+                className="min-w-0 flex-1 truncate underline underline-offset-2"
               >
                 {file.fileName}
               </a>
-              <span className="shrink-0 text-xs text-zinc-500">{formatBytes(file.size)}</span>
+              <span className="text-muted shrink-0 text-xs">{formatBytes(file.size)}</span>
               {deletable(file) && (
                 <form action={deleteAttachmentAction.bind(null, file.id)}>
                   <ConfirmSubmit message={`"${file.fileName}" silinecek.`} variant="ghost">

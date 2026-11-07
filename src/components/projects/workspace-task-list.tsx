@@ -67,6 +67,7 @@ export function WorkspaceTaskList({ tasks }: { tasks: WorkspaceTaskCard[] }) {
                 <td className="text-muted px-2 py-2 text-[13px]">{task.project.name}</td>
                 <td className="px-2 py-2">
                   <Select
+                    key={task.status}
                     aria-label="Durum"
                     className="min-h-[30px] text-[13px]"
                     defaultValue={task.status}
