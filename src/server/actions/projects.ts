@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { AccessError, assertProjectOwner, requireAdmin } from "@/lib/dal";
 import { fieldChange, logActivity, type ActivityEntry } from "@/server/activity";
+import { removeAttachmentFiles, storedNamesOfProject } from "@/server/attachments";
+import { evictFromProject } from "@/server/realtime";
 import {
   createProjectSchema,
   projectMemberSchema,
@@ -131,8 +133,11 @@ export async function setProjectArchivedAction(
 
 export async function deleteProjectAction(projectId: string): Promise<void> {
   await assertProjectOwner(projectId);
-  // Gorevler, etiketler ve uyelikler sema tarafinda cascade ile silinir.
+  // Gorevler, etiketler ve uyelikler sema tarafinda cascade ile silinir; diskteki ek
+  // dosyalar silinmez, bu yuzden adlari once toplanir.
+  const storedNames = await storedNamesOfProject(projectId);
   await prisma.project.delete({ where: { id: projectId } });
+  await removeAttachmentFiles(storedNames);
   revalidatePath("/projects");
   redirect("/projects");
 }
@@ -204,6 +209,8 @@ export async function removeProjectMemberAction(projectId: string, userId: strin
     where: { projectId, assigneeId: userId },
     data: { assigneeId: null },
   });
+  // Acik soketi proje odasindan cikar; yoksa yeniden baglanana kadar olaylari almaya devam eder.
+  await evictFromProject(projectId, userId);
   revalidateProject(projectId);
 }
 

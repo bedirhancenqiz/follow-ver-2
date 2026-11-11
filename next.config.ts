@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   // kullanilan node_modules kopyalanir. Next'in urettigi standalone/server.ts yerine
   // kendi custom server'imiz calisir (Socket.io ayni portta), bkz. Dockerfile.
   output: "standalone",
+  // Yanitlarda "X-Powered-By: Next.js" gonderilmez (surum/teknoloji ifsasi).
+  poweredByHeader: false,
+  // Sikistirmayi onundeki nginx yapar (docker/nginx/templates/default.conf.template).
+  compress: false,
   // Next yalnizca kendi sunucusunun ihtiyaclarini izler; bizim custom server'imiz
   // (server.ts -> src/server/realtime.ts) ayrica @auth/core kullanir ve tsx ile calisir.
   // Bunlar izlemeye elle eklenmezse standalone imajda eksik kalir.

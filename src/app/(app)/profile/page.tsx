@@ -5,6 +5,7 @@ import { removeAvatarAction } from "@/server/actions/profile";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageHeader, Section } from "@/components/ui/page-header";
 import { ProfileForm } from "./profile-form";
 import { PasswordForm } from "./password-form";
 
@@ -14,20 +15,18 @@ export default async function ProfilePage() {
   const user = await requireUser();
 
   return (
-    <div className="max-w-2xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold text-zinc-900">Profil</h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Adınızı, avatarınızı ve şifrenizi buradan güncelleyebilirsiniz.
-        </p>
-      </div>
+    <div className="flex max-w-2xl flex-col gap-8">
+      <PageHeader
+        kicker="Hesap"
+        title="Profil"
+        description="Adınızı, avatarınızı ve şifrenizi buradan güncelleyebilirsiniz."
+      />
 
-      <section className="rounded-xl border border-zinc-200 bg-white p-5">
-        <h2 className="font-medium text-zinc-900">Hesap bilgileri</h2>
-        <div className="mt-4 flex items-center gap-4">
+      <Section title="Hesap bilgileri">
+        <div className="flex items-center gap-4">
           <Avatar name={user.name} src={avatarUrl(user.avatarPath)} size={64} />
           <div className="text-sm">
-            <p className="font-medium text-zinc-900">{user.email}</p>
+            <p className="font-semibold">{user.email}</p>
             <p className="mt-1">
               <Badge tone={user.role === "ADMIN" ? "amber" : "zinc"}>
                 {user.role === "ADMIN" ? "Yönetici" : "Üye"}
@@ -43,12 +42,11 @@ export default async function ProfilePage() {
           )}
         </div>
         <ProfileForm defaultName={user.name} />
-      </section>
+      </Section>
 
-      <section className="rounded-xl border border-zinc-200 bg-white p-5">
-        <h2 className="font-medium text-zinc-900">Şifre değiştir</h2>
+      <Section title="Şifre değiştir">
         <PasswordForm />
-      </section>
+      </Section>
     </div>
   );
 }

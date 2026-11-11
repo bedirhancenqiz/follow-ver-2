@@ -8,6 +8,8 @@ import { loadProjectMemberOptions } from "@/server/queries/projects";
 import { unreadCountForProject } from "@/server/queries/chat";
 import { ProjectHeader } from "@/components/projects/project-header";
 import { ActivityFeed } from "@/components/projects/activity-feed";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/input";
 
 export async function generateMetadata({
   params,
@@ -54,53 +56,40 @@ export default async function ProjectActivityPage({
         unreadMessages={unreadMessages}
       />
 
-      <div className="rounded-xl border border-zinc-200 bg-white p-5">
+      <div className="flex flex-col">
         <form
           method="get"
-          className="mb-4 flex flex-wrap items-end gap-3 border-b border-zinc-100 pb-4"
+          className="mb-4 flex flex-wrap items-end gap-3 border-b-2 border-[var(--color-divider)] pb-4"
         >
           <label className="text-sm">
-            <span className="mb-1 block text-xs text-zinc-500">Kişi</span>
-            <select
-              name="actor"
-              defaultValue={query.actor ?? ""}
-              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm"
-            >
+            <span className="text-muted mb-1 block text-xs">Kişi</span>
+            <Select name="actor" defaultValue={query.actor ?? ""} className="w-auto">
               <option value="">Herkes</option>
               {members.map((member) => (
                 <option key={member.id} value={member.id}>
                   {member.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <label className="text-sm">
-            <span className="mb-1 block text-xs text-zinc-500">Tip</span>
-            <select
-              name="action"
-              defaultValue={action ?? ""}
-              className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm"
-            >
+            <span className="text-muted mb-1 block text-xs">Tip</span>
+            <Select name="action" defaultValue={action ?? ""} className="w-auto">
               <option value="">Tümü</option>
               {ACTIVITY_ACTION_ORDER.map((value) => (
                 <option key={value} value={value}>
                   {ACTIVITY_ACTION_LABELS[value]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
-          <button
-            type="submit"
-            className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm text-white hover:bg-zinc-800"
-          >
-            Filtrele
-          </button>
+          <Button type="submit">Filtrele</Button>
           {filtered && (
             <Link
               href={`/projects/${id}/activity`}
-              className="text-sm text-zinc-600 hover:text-zinc-900 hover:underline"
+              className="text-muted py-2 text-sm hover:text-[var(--color-accent)] hover:underline"
             >
               Temizle
             </Link>
@@ -116,7 +105,7 @@ export default async function ProjectActivityPage({
         />
 
         {rows.length === PROJECT_ACTIVITY_LIMIT && (
-          <p className="mt-3 border-t border-zinc-100 pt-3 text-xs text-zinc-500">
+          <p className="text-muted mt-3 border-t border-[var(--color-divider)] pt-3 text-xs">
             En yeni {PROJECT_ACTIVITY_LIMIT} kayıt gösteriliyor.
           </p>
         )}

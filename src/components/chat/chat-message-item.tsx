@@ -36,11 +36,14 @@ export function ChatMessageItem({
   }
 
   return (
-    <li id={`m-${message.id}`} className="group flex gap-2 px-4 py-2 target:bg-amber-50">
+    <li
+      id={`m-${message.id}`}
+      className="group flex gap-2 px-4 py-2 target:bg-[var(--color-accent-100)]"
+    >
       <Avatar name={message.author.name} src={message.author.avatar} size={30} />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 text-xs text-zinc-500">
-          <span className="font-medium text-zinc-800">{message.author.name}</span>
+        <p className="text-muted flex items-center gap-2 text-xs">
+          <span className="font-semibold text-[var(--color-text)]">{message.author.name}</span>
           {formatDateTime(new Date(message.createdAt))}
           {canWrite && (
             <Button
@@ -69,7 +72,7 @@ export function ChatMessageItem({
                   <img
                     src={`/api/files/${file.id}`}
                     alt={file.fileName}
-                    className="h-28 w-28 rounded-md border border-zinc-200 object-cover"
+                    className="h-28 w-28 border border-[var(--color-divider)] object-cover"
                   />
                 </a>
               </li>
@@ -83,11 +86,11 @@ export function ChatMessageItem({
               <li key={file.id} className="text-sm">
                 <a
                   href={`/api/files/${file.id}?download=1`}
-                  className="text-zinc-900 underline underline-offset-2"
+                  className="underline underline-offset-2 hover:text-[var(--color-accent)]"
                 >
                   {file.fileName}
                 </a>
-                <span className="ml-2 text-xs text-zinc-500">{formatBytes(file.size)}</span>
+                <span className="text-muted ml-2 text-xs">{formatBytes(file.size)}</span>
               </li>
             ))}
           </ul>

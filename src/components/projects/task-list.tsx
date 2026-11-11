@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { TaskPriority, TaskStatus } from "@/generated/prisma/client";
@@ -9,7 +9,11 @@ import { PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS, STATUS_ORDER } from "@/
 import { setTaskStatusAction } from "@/server/actions/tasks";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { BulkActionBar } from "@/components/ui/bulk-action-bar";
+import { Checkbox, SELECTED_ROW_CLASS } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/input";
+import { SMTP_NOT_CONFIGURED } from "@/lib/validation/task-email";
+import { TaskEmailDialog } from "./task-email-dialog";
 import { TagChip } from "./tag-chip";
 
 // Istemci bileseni src/lib/uploads.ts import etmemeli (node:fs cekiyor, Turbopack build'i
@@ -32,6 +36,8 @@ export function TaskList({
   query,
   selectedTaskId,
   totalTasks,
+  members,
+  smtpReady,
 }: {
   tasks: ListRow[];
   projectId: string;
@@ -39,9 +45,25 @@ export function TaskList({
   query: string;
   selectedTaskId?: string;
   totalTasks: number;
+  /** Toplu e-posta penceresindeki alici secenekleri (projenin aktif uyeleri). */
+  members: { id: string; name: string }[];
+  smtpReady: boolean;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
+  const [checked, setChecked] = useState<Set<string>>(() => new Set());
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Filtre degisince gorunmeyen gorevler secimden duser (render sirasinda karsilastirma;
+  // effect icinde setState React Compiler kuralina takilir — bkz. task-board.tsx).
+  const visibleKey = tasks.map((task) => task.id).join("|");
+  const [prevVisibleKey, setPrevVisibleKey] = useState(visibleKey);
+  if (visibleKey !== prevVisibleKey) {
+    setPrevVisibleKey(visibleKey);
+    const visible = new Set(tasks.map((task) => task.id));
+    setChecked((prev) => new Set([...prev].filter((id) => visible.has(id))));
+  }
 
   if (tasks.length === 0) {
     return (
@@ -58,11 +80,32 @@ export function TaskList({
     });
   }
 
+  function toggle(taskId: string) {
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(taskId)) next.delete(taskId);
+      else next.add(taskId);
+      return next;
+    });
+  }
+
+  const allChecked = checked.size === tasks.length;
+  const selectedIds = tasks.filter((task) => checked.has(task.id)).map((task) => task.id);
+
   return (
     <div className="overflow-x-auto">
       <table className="table w-full text-sm">
         <thead>
           <tr className="border-b-2 border-[var(--color-divider)] text-left text-[11px] tracking-[0.08em] uppercase">
+            <th className="w-[34px] px-2 py-2 font-normal">
+              <Checkbox
+                aria-label="Tümünü seç"
+                checked={allChecked}
+                onChange={() =>
+                  setChecked(allChecked ? new Set() : new Set(tasks.map((task) => task.id)))
+                }
+              />
+            </th>
             <th className="w-[78px] px-2 py-2 font-normal">Kod</th>
             <th className="px-2 py-2 font-normal">Görev</th>
             <th className="w-[170px] px-2 py-2 font-normal">Durum</th>
@@ -82,11 +125,20 @@ export function TaskList({
               <tr
                 key={task.id}
                 className={`border-b border-[var(--color-divider)] ${
-                  task.id === selectedTaskId
-                    ? "bg-[color-mix(in_srgb,var(--color-text)_4%,transparent)]"
-                    : ""
+                  checked.has(task.id)
+                    ? SELECTED_ROW_CLASS
+                    : task.id === selectedTaskId
+                      ? "bg-[color-mix(in_srgb,var(--color-text)_4%,transparent)]"
+                      : ""
                 }`}
               >
+                <td className="px-2 py-2">
+                  <Checkbox
+                    aria-label={`${projectKey}-${task.number} seç`}
+                    checked={checked.has(task.id)}
+                    onChange={() => toggle(task.id)}
+                  />
+                </td>
                 <td className="px-2 py-2">
                   <Link
                     href={`/projects/${projectId}/tasks/${task.id}${query}`}
@@ -159,6 +211,35 @@ export function TaskList({
           })}
         </tbody>
       </table>
+
+      {notice && (
+        <p role="status" className="text-muted mt-3 text-sm">
+          {notice}
+        </p>
+      )}
+
+      <BulkActionBar
+        count={selectedIds.length}
+        onClear={() => setChecked(new Set())}
+        actions={[
+          {
+            label: "E-posta olarak gönder",
+            variant: "primary",
+            onClick: () => {
+              if (smtpReady) setEmailOpen(true);
+              else setNotice(SMTP_NOT_CONFIGURED);
+            },
+          },
+        ]}
+      />
+
+      {emailOpen && (
+        <TaskEmailDialog
+          target={{ kind: "bulk", projectId, taskIds: selectedIds }}
+          members={members}
+          onClose={() => setEmailOpen(false)}
+        />
+      )}
     </div>
   );
 }

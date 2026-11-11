@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { dueDateInputValue, formatDateTime, formatDueDate, isOverdue } from "@/lib/format";
 import { PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS, STATUS_TONES } from "@/lib/labels";
+import { isMailConfigured } from "@/lib/mail";
 import { Markdown } from "@/lib/markdown";
 import { avatarUrl } from "@/lib/uploads";
 import type { BoardMember, BoardTag, TaskDetail } from "@/server/queries/projects";
@@ -15,6 +16,7 @@ import { CommentForm } from "./comment-form";
 import { CommentList } from "./comment-list";
 import { TagChip } from "./tag-chip";
 import { TaskEditForm } from "./task-edit-form";
+import { TaskEmailButton } from "./task-email-dialog";
 import { TaskFilesForm } from "./task-files-form";
 import { TaskQuickFields } from "./task-quick-fields";
 
@@ -51,7 +53,7 @@ export function TaskPanel({
     .map((member) => ({ id: member.user.id, name: member.user.name }));
 
   return (
-    <aside className="border border-[var(--color-divider)] bg-[var(--color-surface)] p-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+    <aside className="border border-[var(--color-divider)] bg-[var(--color-surface)] p-5 min-[901px]:sticky min-[901px]:top-4 min-[901px]:max-h-[calc(100vh-2rem)] min-[901px]:overflow-y-auto">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] tracking-wide text-[var(--color-accent-700)]">
           {projectKey}-{task.number}
@@ -144,8 +146,15 @@ export function TaskPanel({
         {task.completedAt && ` · Tamamlandı: ${formatDateTime(task.completedAt)}`}
       </p>
 
-      {canEdit && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {/* E-posta gonderimi okuma islemidir: arsivli projede de acik (8B). */}
+        <TaskEmailButton
+          taskId={task.id}
+          label={`${projectKey}-${task.number}`}
+          members={memberOptions}
+          smtpReady={isMailConfigured()}
+        />
+        {canEdit && (
           <TaskEditForm
             projectId={projectId}
             members={memberOptions}
@@ -162,15 +171,15 @@ export function TaskPanel({
               tagIds: task.tags.map(({ tag }) => tag.id),
             }}
           />
-          {canDelete && (
-            <form action={deleteTaskAction.bind(null, task.id)}>
-              <ConfirmSubmit message={`"${task.title}" görevi kalıcı olarak silinecek.`}>
-                Sil
-              </ConfirmSubmit>
-            </form>
-          )}
-        </div>
-      )}
+        )}
+        {canEdit && canDelete && (
+          <form action={deleteTaskAction.bind(null, task.id)}>
+            <ConfirmSubmit message={`"${task.title}" görevi kalıcı olarak silinecek.`}>
+              Sil
+            </ConfirmSubmit>
+          </form>
+        )}
+      </div>
 
       <section className="mt-5 border-t border-[var(--color-divider)] pt-4">
         <h3 className="font-heading text-sm font-extrabold">

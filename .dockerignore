@@ -13,3 +13,6 @@ data
 backups
 docker/nginx/certs
 design
+docs/follow-handoff
+e2e
+tests

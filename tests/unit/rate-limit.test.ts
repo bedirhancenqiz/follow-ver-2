@@ -3,6 +3,7 @@ import {
   LOGIN_RULE,
   checkRateLimit,
   clearRateLimits,
+  peekRateLimit,
   resetRateLimit,
   tooManyAttemptsMessage,
 } from "@/server/rate-limit";
@@ -10,6 +11,26 @@ import {
 /** Güvenlik kontrol listesi: rate limit (giriş, davet). */
 
 beforeEach(() => clearRateLimits());
+
+describe("ön kontrol (peek)", () => {
+  it("sayacı artırmaz", () => {
+    const rule = { limit: 2, windowMs: 60_000 };
+    for (let i = 0; i < 10; i++) expect(peekRateLimit("p", rule).ok).toBe(true);
+    expect(checkRateLimit("p", rule).remaining).toBe(1);
+  });
+
+  it("limit dolduğunda bir sonraki denemenin reddedileceğini söyler", () => {
+    const rule = { limit: 2, windowMs: 60_000 };
+    checkRateLimit("p", rule);
+    expect(peekRateLimit("p", rule).ok).toBe(true);
+    checkRateLimit("p", rule);
+    const peeked = peekRateLimit("p", rule);
+    expect(peeked.ok).toBe(false);
+    expect(peeked.retryAfterSeconds).toBeGreaterThan(0);
+    // peek ile check ayni karari verir.
+    expect(checkRateLimit("p", rule).ok).toBe(false);
+  });
+});
 
 describe("kayan pencere", () => {
   it("limite kadar izin verir, sonrasında reddeder", () => {

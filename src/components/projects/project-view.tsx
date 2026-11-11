@@ -1,5 +1,6 @@
 import type { ProjectAccess } from "@/lib/dal";
 import { formatDueDate, isOverdue } from "@/lib/format";
+import { isMailConfigured } from "@/lib/mail";
 import { avatarUrl } from "@/lib/uploads";
 import { isBoardStatus, type ProjectView as ViewMode } from "@/lib/view-preference";
 import type { BoardData } from "@/server/queries/projects";
@@ -46,7 +47,7 @@ export function ProjectView({
       <ProjectHeader project={project} isOwner={isOwner} unreadMessages={unreadMessages} />
       <ProjectRealtime projectId={project.id} currentUserId={access.user.id} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-muted text-sm">
@@ -86,6 +87,8 @@ export function ProjectView({
               query={query}
               selectedTaskId={selectedTaskId}
               totalTasks={board.totalTasks}
+              members={memberOptions}
+              smtpReady={isMailConfigured()}
             />
           )}
         </div>

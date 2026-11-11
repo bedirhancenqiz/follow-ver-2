@@ -25,7 +25,21 @@ docker --version && docker compose version
 
 İmaj derlemesi (`docker compose build`) sırasında sunucunun npm ve Docker Hub'a
 erişimi olmalıdır. İnternet erişimi olmayan bir sunucuya kurulum yapacaksanız
-imajı erişimi olan bir makinede derleyip `docker save` / `docker load` ile taşıyın.
+imajı erişimi olan bir makinede derleyip `docker save` / `docker load` ile taşıyın:
+
+```bash
+# internete erişen makinede
+docker compose -f docker-compose.prod.yml build
+docker pull postgres:16-alpine && docker pull nginx:1.27-alpine
+docker save follow-app:latest postgres:16-alpine nginx:1.27-alpine | gzip > follow-images.tar.gz
+
+# sunucuda
+gunzip -c follow-images.tar.gz | docker load
+docker compose -f docker-compose.prod.yml up -d --no-build
+```
+
+Çalışma zamanında sunucunun internete **hiç** ihtiyacı yoktur: yazı tipi imaja gömülüdür,
+harici CDN/SaaS kullanılmaz, Next.js ve Prisma'nın sürüm/telemetri sorguları kapalıdır.
 
 ---
 
@@ -48,14 +62,18 @@ cp .env.example .env
 `AUTH_SECRET` ve veritabanı parolası üretin:
 
 ```bash
-openssl rand -base64 32
+openssl rand -base64 32   # AUTH_SECRET
+openssl rand -hex 24      # POSTGRES_PASSWORD
 ```
+
+> Veritabanı parolası bağlantı adresinin (URL) içine yazılır; `/ + = @ :` gibi karakterler
+> adresi bozar ve uygulama veritabanına bağlanamaz. Bu yüzden parolayı `-hex` ile üretin.
 
 Doldurulması **zorunlu** alanlar:
 
 | Değişken            | Açıklama                                                                                            |
 | ------------------- | --------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD` | Veritabanı parolası. Üretilmiş, güçlü bir değer.                                                    |
+| `POSTGRES_PASSWORD` | Veritabanı parolası. Üretilmiş, güçlü, yalnızca harf/rakam içeren bir değer.                        |
 | `AUTH_SECRET`       | Oturum imzalama anahtarı (`openssl rand -base64 32`).                                               |
 | `APP_URL`           | Kullanıcıların eriştiği adres, ör. `http://follow.sirket.local`. E-posta linkleri buradan üretilir. |
 | `ALLOWED_NETWORKS`  | İzinli CIDR listesi, ör. `10.0.0.0/8,192.168.0.0/16`. Dışındaki her IP **403** alır.                |
@@ -118,7 +136,9 @@ Var olan hesap tekrar oluşturulmaz.
 Erişim üç katmanda sınırlanır:
 
 1. **nginx** — `ALLOWED_NETWORKS`'ten üretilen `allow … ; deny all;` blokları; dışarıdakilere 403.
-2. **Uygulama (`server.ts`)** — aynı listeyi ikinci kez kontrol eder.
+2. **Uygulama (`server.ts`)** — aynı listeyi ikinci kez kontrol eder. Üretimde liste boş veya
+   geçersizse uygulama **başlamaz** (log'da "ALLOWED_NETWORKS tanımlı değil" görürsünüz);
+   yanlışlıkla herkese açık çalışmaz.
 3. **Compose ağı** — `app` ve `postgres` portları host'a **yayınlanmaz**; yalnızca
    iç ağda birbirlerini görürler. Dışarıya bakan tek servis nginx'tir.
 
@@ -148,7 +168,19 @@ docker compose -f docker-compose.prod.yml up -d app nginx
 
 ## 6. HTTPS
 
-Sertifikanızı (şirket CA'sı veya iç sertifika) şu adlarla koyun:
+**Wi-Fi üzerinden erişilen kurulumda HTTPS'i açın.** HTTP'de şifreler ve oturum cookie'si
+aynı ağdaki herkesin dinleyebileceği şekilde düz metin dolaşır.
+
+Şirket CA'nız yoksa kendinden imzalı sertifika üretin (ad ve sunucu IP'sini kendinize göre yazın):
+
+```bash
+./scripts/make-cert.sh follow.sirket.local 10.0.0.5
+```
+
+Tarayıcılar kendinden imzalı sertifikada uyarı gösterir; `docker/nginx/certs/server.crt`
+dosyasını istemcilere "güvenilir sertifika" olarak dağıtırsanız uyarı kalkar.
+
+Elinizde sertifika varsa şu adlarla koyun:
 
 ```bash
 cp sunucu.crt docker/nginx/certs/server.crt
@@ -172,8 +204,8 @@ docker compose -f docker-compose.prod.yml up -d nginx app
 `ENABLE_HTTPS=false` iken 443 sunucu bloğu hiç üretilmez. Sertifika dosyaları
 `.gitignore` içindedir, sürüme girmez.
 
-> HTTPS açıkken 80 portu da çalışmaya devam eder (iç ağda HTTP ile erişim kırılmasın
-> diye). Yalnızca HTTPS istiyorsanız güvenlik duvarında 80'i kapatın.
+> HTTPS açıkken 80 portuna gelen istekler **HTTPS'e yönlendirilir** (308); uygulama HTTP
+> üzerinden servis edilmez. `HTTPS_PORT` 443 değilse yönlendirme adresine port eklenir.
 
 ---
 

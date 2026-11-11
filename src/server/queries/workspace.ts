@@ -63,9 +63,10 @@ function workspaceWhere(
   filters: WorkspaceFilters,
   userId: string,
 ): Prisma.TaskWhereInput {
-  const where: Prisma.TaskWhereInput = { projectId: { in: projectIds } };
-
-  if (filters.project) where.projectId = filters.project;
+  // Proje filtresi uyelik kapsamini yalnizca DARALTIR: uye olunmayan bir proje id'si
+  // verilirse bos kume doner (aksi halde URL'deki ?project= ile yabanci projenin gorevleri sizardi).
+  const scope = filters.project ? projectIds.filter((id) => id === filters.project) : projectIds;
+  const where: Prisma.TaskWhereInput = { projectId: { in: scope } };
 
   if (filters.assignee === "none") where.assigneeId = null;
   else if (filters.assignee === "me") where.assigneeId = userId;

@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/dal";
 import { loadMyProjects } from "@/server/queries/projects";
 import { PROJECT_ROLE_LABELS } from "@/lib/labels";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
 import { NewProjectForm } from "@/components/projects/new-project-form";
 
 export const metadata: Metadata = { title: "Projeler — Follow" };
@@ -13,34 +14,36 @@ export default async function ProjectsPage() {
   const projects = await loadMyProjects(user.id);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-zinc-900">Projeler</h1>
-          <p className="mt-1 text-sm text-zinc-600">
-            Yalnızca üyesi olduğunuz projeler listelenir.
-          </p>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        kicker={`${projects.length} proje`}
+        title="Projeler"
+        description="Yalnızca üyesi olduğunuz projeler listelenir."
+      />
+
+      {user.role === "ADMIN" && (
+        <div className="flex items-start">
+          <NewProjectForm />
         </div>
-        {user.role === "ADMIN" && <NewProjectForm />}
-      </div>
+      )}
 
       {projects.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-300 bg-white px-5 py-8 text-center text-sm text-zinc-500">
+        <p className="text-muted border border-dashed border-[var(--color-divider)] px-5 py-8 text-center text-sm">
           Henüz bir projeye üye değilsiniz.
           {user.role === "ADMIN"
             ? " Yeni bir proje oluşturabilirsiniz."
             : " Proje sahibinden sizi eklemesini isteyin."}
         </p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 min-[901px]:grid-cols-3">
           {projects.map((project) => (
             <li key={project.id}>
               <Link
                 href={`/projects/${project.id}`}
-                className="block h-full rounded-xl border border-zinc-200 bg-white p-5 hover:border-zinc-400"
+                className="flex h-full flex-col border border-[var(--color-divider)] bg-[var(--color-surface)] p-5 hover:border-[var(--color-accent)]"
               >
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-xs text-white">
+                  <span className="text-[11px] tracking-wide text-[var(--color-accent-700)]">
                     {project.key}
                   </span>
                   <Badge tone={project.role === "OWNER" ? "amber" : "zinc"}>
@@ -49,18 +52,18 @@ export default async function ProjectsPage() {
                   {project.isArchived && <Badge tone="red">Arşiv</Badge>}
                   {project.unreadMessages > 0 && (
                     <span
-                      className="ml-auto rounded-full bg-zinc-900 px-2 py-0.5 text-xs font-medium text-white"
+                      className="ml-auto bg-[var(--color-accent)] px-2 py-0.5 text-xs font-semibold text-[var(--color-bg)]"
                       title="Okunmamış sohbet mesajı"
                     >
                       {project.unreadMessages}
                     </span>
                   )}
                 </div>
-                <h2 className="mt-3 font-medium text-zinc-900">{project.name}</h2>
+                <h2 className="font-heading mt-3 text-lg font-extrabold">{project.name}</h2>
                 {project.description && (
-                  <p className="mt-1 line-clamp-2 text-sm text-zinc-600">{project.description}</p>
+                  <p className="text-muted mt-1 line-clamp-2 text-sm">{project.description}</p>
                 )}
-                <p className="mt-4 text-xs text-zinc-500">
+                <p className="text-muted mt-auto pt-4 text-xs">
                   {project.openTasks} açık görev · {project._count.tasks} toplam ·{" "}
                   {project._count.members} üye
                 </p>

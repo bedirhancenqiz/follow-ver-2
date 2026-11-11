@@ -29,7 +29,7 @@ export function ProjectSettingsForm({
   return (
     <form
       action={action}
-      className="w-full max-w-md space-y-3 rounded-xl border border-zinc-200 bg-white p-4"
+      className="w-full max-w-md space-y-3 border border-[var(--color-divider)] bg-[var(--color-surface)] p-4"
     >
       <input type="hidden" name="projectId" value={projectId} />
       <div>

@@ -92,6 +92,8 @@ model User {
   passwordHash String
   role         Role      @default(MEMBER)
   isActive     Boolean   @default(true)
+  // Sifre degistiginde artar; JWT'deki deger eslesmezse oturum dusurulur (bkz. src/lib/dal.ts).
+  sessionVersion Int     @default(0)
   avatarPath   String? // UPLOAD_DIR/avatars altindaki dosya adi
   lastSeenAt   DateTime?
   createdAt    DateTime  @default(now())

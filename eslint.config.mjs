@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     "src/generated/**",
     // design/ yalnizca referans kaynagidir; uygulama kodu degildir.
     "design/**",
+    "docs/follow-handoff/**",
   ]),
 ]);
 

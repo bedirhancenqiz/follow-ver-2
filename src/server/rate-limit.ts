@@ -63,6 +63,26 @@ export function checkRateLimit(key: string, rule: RateLimitRule): RateLimitResul
   return { ok: true, remaining: rule.limit - hit.count, retryAfterSeconds: 0 };
 }
 
+/**
+ * Sayaci ARTIRMADAN "bir sonraki deneme reddedilir mi?" sorusunu yanitlar. Sayimin tek
+ * yerde (ör. Auth.js authorize) yapildigi akislarda on kontrol icin kullanilir.
+ */
+export function peekRateLimit(key: string, rule: RateLimitRule): RateLimitResult {
+  const now = Date.now();
+  const hit = store.get(key);
+  if (!hit || hit.resetAt <= now) {
+    return { ok: true, remaining: rule.limit, retryAfterSeconds: 0 };
+  }
+  if (hit.count >= rule.limit) {
+    return {
+      ok: false,
+      remaining: 0,
+      retryAfterSeconds: Math.max(1, Math.ceil((hit.resetAt - now) / 1000)),
+    };
+  }
+  return { ok: true, remaining: rule.limit - hit.count, retryAfterSeconds: 0 };
+}
+
 /** Basarili islemden sonra sayaci sifirlar (ör. dogru sifreyle giris). */
 export function resetRateLimit(key: string): void {
   store.delete(key);
@@ -83,6 +103,12 @@ export const PASSWORD_RESET_RULE: RateLimitRule = { limit: 3, windowMs: 15 * 60_
 
 /** Davet gonderme: yonetici basina saatte 20 davet. */
 export const INVITE_RULE: RateLimitRule = { limit: 20, windowMs: 60 * 60_000 };
+
+/** Oturum icinden sifre degistirme: mevcut sifre tahminini yavaslatir. */
+export const PASSWORD_CHANGE_RULE: RateLimitRule = { limit: 5, windowMs: 15 * 60_000 };
+
+/** Gorevi e-posta ile gonderme: kullanici basina saatte 20 gonderim (her biri en fazla 20 alici). */
+export const TASK_EMAIL_RULE: RateLimitRule = { limit: 20, windowMs: 60 * 60_000 };
 
 /** Davet/sifre sifirlama token'i deneme: token tahminini engeller. */
 export const TOKEN_ATTEMPT_RULE: RateLimitRule = { limit: 10, windowMs: 15 * 60_000 };

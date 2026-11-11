@@ -30,6 +30,28 @@ function getTransporter(): Transporter | null {
   return transporter;
 }
 
+/** SMTP yapilandirilmis mi? (Manuel gonderim dugmesi buna gore "SMTP yapılandırılmamış" der.) */
+export function isMailConfigured(): boolean {
+  return Boolean(process.env.SMTP_HOST?.trim());
+}
+
+/**
+ * Serbest adrese gonderimde izinli alan adlari (MAIL_ALLOWED_DOMAINS, virgulle ayrilmis).
+ * Bos ise kisit yoktur. On-prem kurulumda sirket disina gorev icerigi gonderilmesini engeller.
+ */
+export function mailAllowedDomains(): string[] {
+  return (process.env.MAIL_ALLOWED_DOMAINS ?? "")
+    .split(",")
+    .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
+    .filter(Boolean);
+}
+
+export function isAllowedRecipient(address: string, domains = mailAllowedDomains()): boolean {
+  if (domains.length === 0) return true;
+  const domain = address.split("@").pop()?.toLowerCase() ?? "";
+  return domains.some((allowed) => domain === allowed || domain.endsWith(`.${allowed}`));
+}
+
 export function appUrl(path = ""): string {
   const base = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
   return `${base}${path}`;

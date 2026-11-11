@@ -57,15 +57,15 @@ export default async function HomePage() {
         </div>
       </header>
 
-      <div className="grid grid-cols-2 border-b-2 border-[var(--color-divider)] sm:grid-cols-4">
+      <div className="grid grid-cols-2 border-b-2 border-[var(--color-divider)] min-[901px]:grid-cols-4">
         <Stat label="Açık görev" value={stats.open} />
         <Stat label="Bugün teslim" value={stats.dueToday} />
         <Stat label="Gecikmiş" value={stats.overdue} alert={stats.overdue > 0} />
         <Stat label="Bu hafta biten" value={stats.doneThisWeek} />
       </div>
 
-      <div className="grid gap-0 lg:grid-cols-[1.4fr_1fr]">
-        <div className="flex flex-col gap-3 border-[var(--color-divider)] px-0 py-6 lg:border-r-2 lg:pr-8">
+      <div className="grid gap-0 min-[901px]:grid-cols-[1.4fr_1fr]">
+        <div className="flex flex-col gap-3 border-[var(--color-divider)] px-0 py-6 min-[901px]:border-r-2 min-[901px]:pr-8">
           <div className="flex items-baseline justify-between">
             <h4 className="font-heading text-lg font-extrabold">Bana atanan görevler</h4>
             <Link href="/tasks" className="text-sm text-[var(--color-accent)] hover:underline">
@@ -113,7 +113,7 @@ export default async function HomePage() {
             </>
           )}
         </div>
-        <div className="flex flex-col gap-3 px-0 py-6 lg:pl-8">
+        <div className="flex flex-col gap-3 px-0 py-6 min-[901px]:pl-8">
           <h4 className="font-heading text-lg font-extrabold">Son hareketler</h4>
           <ActivityFeed rows={activity} emptyText="Henüz aktivite yok." />
         </div>

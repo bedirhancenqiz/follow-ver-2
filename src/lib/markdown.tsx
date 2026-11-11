@@ -42,7 +42,7 @@ function Mention({
   projectId?: string;
 }) {
   const className =
-    "rounded bg-zinc-100 px-1 font-medium text-zinc-800 hover:bg-zinc-200 whitespace-nowrap";
+    "bg-[var(--color-accent-100)] px-1 font-semibold text-[var(--color-accent-800)] hover:bg-[var(--color-accent-200)] whitespace-nowrap";
   if (!projectId) return <span className={className}>@{name}</span>;
   // Kisiye tiklanınca projedeki gorevleri o kisiye gore filtrelenir.
   return (
@@ -75,13 +75,16 @@ function renderInline(text: string, keyPrefix: string, projectId?: string): Reac
       );
     } else if (token.startsWith("`")) {
       out.push(
-        <code key={key} className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em]">
+        <code
+          key={key}
+          className="bg-[var(--color-neutral-200)] px-1 py-0.5 font-mono text-[0.85em]"
+        >
           {token.slice(1, -1)}
         </code>,
       );
     } else if (token.startsWith("**")) {
       out.push(
-        <strong key={key} className="font-semibold text-zinc-900">
+        <strong key={key} className="font-semibold text-[var(--color-text)]">
           {token.slice(2, -2)}
         </strong>,
       );
@@ -95,7 +98,7 @@ function renderInline(text: string, keyPrefix: string, projectId?: string): Reac
           <a
             key={key}
             href={href}
-            className="text-zinc-900 underline underline-offset-2"
+            className="text-[var(--color-text)] underline underline-offset-2 hover:text-[var(--color-accent)]"
             rel="noreferrer"
           >
             {link[1]}
@@ -150,7 +153,7 @@ export function Markdown({
       blocks.push(
         <pre
           key={key++}
-          className="overflow-x-auto rounded-md bg-zinc-900 p-3 font-mono text-xs text-zinc-100"
+          className="overflow-x-auto border border-[var(--color-divider)] bg-[var(--color-neutral-100)] p-3 font-mono text-xs text-[var(--color-text)]"
         >
           <code>{body.join("\n")}</code>
         </pre>,
@@ -164,7 +167,7 @@ export function Markdown({
       const level = heading[1].length;
       const size = level === 1 ? "text-base" : level === 2 ? "text-sm" : "text-sm";
       blocks.push(
-        <p key={key} className={`${size} font-semibold text-zinc-900`}>
+        <p key={key} className={`${size} font-semibold text-[var(--color-text)]`}>
           {renderInline(heading[2], `h${key++}`, projectId)}
         </p>,
       );
@@ -177,7 +180,7 @@ export function Markdown({
       const body: string[] = [];
       while (i < lines.length && /^>\s?/.test(lines[i])) body.push(lines[i++].replace(/^>\s?/, ""));
       blocks.push(
-        <blockquote key={key} className="border-l-2 border-zinc-300 pl-3 text-zinc-600">
+        <blockquote key={key} className="text-muted border-l-2 border-[var(--color-accent)] pl-3">
           {withBreaks(body, `q${key++}`, projectId)}
         </blockquote>,
       );
@@ -226,6 +229,8 @@ export function Markdown({
   }
 
   return (
-    <div className={`space-y-3 text-sm leading-relaxed text-zinc-700 ${className}`}>{blocks}</div>
+    <div className={`space-y-3 text-sm leading-relaxed text-[var(--color-text)] ${className}`}>
+      {blocks}
+    </div>
   );
 }

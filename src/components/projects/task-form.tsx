@@ -104,7 +104,7 @@ export function TaskForm({
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 min-[901px]:grid-cols-2">
           <div>
             <Label htmlFor={`${idPrefix}-assignee`}>Atanan</Label>
             <Select id={`${idPrefix}-assignee`} name="assigneeId" defaultValue={current.assigneeId}>
@@ -173,7 +173,7 @@ export function TaskForm({
                     value={tag.id}
                     defaultChecked={current.tagIds.includes(tag.id)}
                   />
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: tag.color }} />
+                  <span className="h-2 w-2" style={{ backgroundColor: tag.color }} />
                   {tag.name}
                 </label>
               ))}

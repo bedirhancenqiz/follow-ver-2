@@ -2,11 +2,21 @@
 
 import { compare, hash } from "bcryptjs";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { signOut } from "@/lib/auth";
 import { requireUser } from "@/lib/dal";
 import { AVATAR_MAX_BYTES, avatarExtension, deleteAvatar, saveAvatar } from "@/lib/uploads";
 import { SIGNATURE_HEAD_BYTES, matchesExtension } from "@/server/file-signature";
 import { changePasswordSchema, profileSchema } from "@/lib/validation/users";
+import {
+  PASSWORD_CHANGE_RULE,
+  checkRateLimit,
+  logRateLimited,
+  resetRateLimit,
+  tooManyAttemptsMessage,
+} from "@/server/rate-limit";
+import { disconnectUser } from "@/server/realtime";
 
 export type ProfileState = { ok?: boolean; message?: string; error?: string };
 
@@ -71,6 +81,14 @@ export async function changePasswordAction(
     return { error: "Yeni şifre mevcut şifreden farklı olmalı." };
   }
 
+  // Acik birakilmis (veya calinmis) bir oturumdan mevcut sifre sinirsiz denenemesin.
+  const limitKey = `password-change:${user.id}`;
+  const limit = checkRateLimit(limitKey, PASSWORD_CHANGE_RULE);
+  if (!limit.ok) {
+    logRateLimited("password-change", limitKey);
+    return { error: tooManyAttemptsMessage(limit.retryAfterSeconds) };
+  }
+
   const row = await prisma.user.findUnique({
     where: { id: user.id },
     select: { passwordHash: true },
@@ -81,7 +99,14 @@ export async function changePasswordAction(
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { passwordHash: await hash(newPassword, 12) },
+    // sessionVersion artar: bu hesabin TUM oturumlari (baska cihazlar dahil) duser.
+    data: { passwordHash: await hash(newPassword, 12), sessionVersion: { increment: 1 } },
   });
-  return { ok: true, message: "Şifreniz güncellendi." };
+  resetRateLimit(limitKey);
+  // Bu oturum da artik gecersiz: cookie ayni yanitta temizlenir ve yeni sifreyle girise
+  // yonlendirilir. Soketler biraz sonra kapatilir; hemen kapatilirsa bu sekmenin yeniden
+  // baglanma denemesi sayfayi tazeler ve kullanici "oturumunuz sonlandırıldı" hatasini gorur.
+  await signOut({ redirect: false });
+  setTimeout(() => disconnectUser(user.id), 5_000).unref();
+  redirect("/login?ok=password");
 }

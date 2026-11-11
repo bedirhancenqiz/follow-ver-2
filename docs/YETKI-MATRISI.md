@@ -52,6 +52,8 @@ Kısaltmalar: **✓** izinli · **✗** reddedilir · **404** kaynak yokmuş gib
 | Oluşturma                      | ✓     | ✓      | —                  | **404** | ✗               |
 | Düzenleme                      | ✓     | ✓      | ✓                  | **404** | ✗               |
 | Durum değiştirme / kanban      | ✓     | ✓      | ✓                  | **404** | ✗               |
+| Başlangıç / termin değiştirme  | ✓     | ✓      | ✓                  | **404** | ✗               |
+| E-posta olarak gönderme        | ✓     | ✓      | ✓                  | **404** | ✓ (okuma)       |
 | Silme                          | ✓     | ✗      | ✓                  | **404** | ✗               |
 | Başka projeye ait id ile işlem | ✗     | ✗      | ✗                  | ✗       | ✗               |
 | Atanan olarak proje dışı kişi  | ✗     | ✗      | ✗                  | —       | ✗               |
@@ -105,14 +107,43 @@ Kısaltmalar: **✓** izinli · **✗** reddedilir · **404** kaynak yokmuş gib
 
 ## 9. Ağ ve oturum
 
-| Durum                                      | Beklenen                                    |
-| ------------------------------------------ | ------------------------------------------- |
-| İzinli olmayan IP → nginx                  | 403                                         |
-| İzinli olmayan IP → uygulama (`server.ts`) | 403                                         |
-| İzinli olmayan IP → `src/proxy.ts`         | 403                                         |
-| İzinli olmayan IP → socket.io el sıkışma   | 403                                         |
-| Oturumsuz istek                            | `/login`'e yönlenir                         |
-| Pasife alınan kullanıcının açık oturumu    | Bir sonraki istekte `/login?error=disabled` |
+| Durum                                       | Beklenen                                    |
+| ------------------------------------------- | ------------------------------------------- |
+| İzinli olmayan IP → nginx                   | 403                                         |
+| İzinli olmayan IP → uygulama (`server.ts`)  | 403                                         |
+| İzinli olmayan IP → `src/proxy.ts`          | 403                                         |
+| İzinli olmayan IP → socket.io el sıkışma    | 403                                         |
+| Oturumsuz istek                             | `/login`'e yönlenir                         |
+| Pasife alınan kullanıcının açık oturumu     | Bir sonraki istekte `/login?error=disabled` |
+| Şifresi değişen kullanıcının eski oturumu   | Bir sonraki istekte `/login?error=session`  |
+| Pasif / şifresi değişen kullanıcının soketi | Hemen kapatılır                             |
+| Projeden çıkarılan üyenin soketi            | Proje odasından hemen çıkarılır             |
+| Üretimde `ALLOWED_NETWORKS` boş             | Uygulama başlamaz                           |
+
+> **E-posta ile gönderme (8B):** alıcı olarak yalnızca projenin **aktif üyeleri** seçilebilir;
+> serbest adresler `MAIL_ALLOWED_DOMAINS` tanımlıysa o alan adlarıyla sınırlıdır. Toplu gönderimde
+> tüm görevler aynı projeden olmalıdır (başka projenin id'si karıştırılırsa istek reddedilir).
+> Kullanıcı başına saatte 20 gönderim, gönderim başına en fazla 20 alıcı ve 50 görev.
+> Testler: `tests/authz/task-email.test.ts`.
+
+## 10. Proje-üstü sayfalar
+
+`/` (Panel), `/tasks`, `/calendar` ve `/team` tek projeye bağlı değildir. Kapsam
+`loadMemberProjectIds()` ile kurulur: kullanıcının **arşivlenmemiş üyelik projeleri**.
+
+| Sayfa / veri                           | Üye olduğu projeler | Üye olmadığı proje                     |
+| -------------------------------------- | ------------------- | -------------------------------------- |
+| `/tasks` görev listesi / pano          | ✓                   | ✗ (listede yok)                        |
+| `/tasks?project=<id>` filtresi         | ✓ (daraltır)        | ✗ (boş sonuç; kapsamı genişletemez)    |
+| `/tasks` panosunda durum değiştirme    | ✓                   | ✗ (`setTaskStatusAction` → bölüm 3)    |
+| `/calendar` görevleri ve kişi şeridi   | ✓                   | ✗                                      |
+| `/team` yük dağılımı (MEMBER)          | ✓                   | ✗                                      |
+| `/team` yük dağılımı (ADMIN)           | ✓                   | ✓ **yalnızca sayılar** (aşağıdaki not) |
+| Panel istatistikleri ve son hareketler | ✓                   | ✗                                      |
+
+> **ADMIN istisnası:** `/team` ve `/admin/reports` sistem yöneticisine arşivlenmemiş **tüm**
+> projelerin toplu sayılarını (kişi başı / proje başı görev adetleri) gösterir. Görev başlığı,
+> açıklaması, yorumu veya dosyası gösterilmez; içerik için üyelik şartı (bölüm 1) geçerlidir.
 
 ## Uygulama noktaları
 

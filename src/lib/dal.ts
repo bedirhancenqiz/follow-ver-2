@@ -13,7 +13,8 @@ export type CurrentUser = {
 };
 
 type SessionState =
-  { user: CurrentUser; reason?: undefined } | { user: null; reason: "anonymous" | "revoked" };
+  | { user: CurrentUser; reason?: undefined }
+  | { user: null; reason: "anonymous" | "revoked" | "expired" };
 
 /**
  * Data Access Layer: her server tarafli veri erisimi once bu fonksiyonlardan gecmelidir.
@@ -28,9 +29,20 @@ const loadUser = cache(async (): Promise<SessionState> => {
 
   const user = await prisma.user.findUnique({
     where: { id },
-    select: { id: true, email: true, name: true, role: true, isActive: true, avatarPath: true },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      isActive: true,
+      avatarPath: true,
+      sessionVersion: true,
+    },
   });
   if (!user || !user.isActive) return { user: null, reason: "revoked" };
+  // Sifre degisince sessionVersion artar: eski sifreyle acilmis (belki calinmis) oturumlar
+  // 7 gunluk JWT omrunu beklemeden bir sonraki istekte duser.
+  if ((session.user.sv ?? 0) !== user.sessionVersion) return { user: null, reason: "expired" };
 
   return {
     user: {
@@ -47,8 +59,10 @@ const loadUser = cache(async (): Promise<SessionState> => {
 export async function requireUser(): Promise<CurrentUser> {
   const state = await loadUser();
   if (!state.user) {
-    // Pasif hesabin cookie'si /logout icinde temizlenir, aksi halde /login'e donup durur.
-    redirect(state.reason === "revoked" ? "/logout?reason=disabled" : "/login");
+    // Gecersiz oturumun cookie'si /logout icinde temizlenir, aksi halde /login'e donup durur.
+    if (state.reason === "revoked") redirect("/logout?reason=disabled");
+    if (state.reason === "expired") redirect("/logout?reason=expired");
+    redirect("/login");
   }
   return state.user;
 }

@@ -31,7 +31,7 @@ export function PasswordForm() {
           minLength={8}
           autoComplete="new-password"
         />
-        <p className="mt-1 text-xs text-zinc-500">En az 8 karakter.</p>
+        <p className="text-muted mt-1 text-xs">En az 8 karakter.</p>
       </div>
       {state.error && <Alert kind="error">{state.error}</Alert>}
       {state.ok && state.message && <Alert kind="success">{state.message}</Alert>}

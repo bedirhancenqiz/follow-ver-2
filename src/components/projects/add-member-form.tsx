@@ -19,7 +19,7 @@ export function AddMemberForm({
   );
 
   if (users.length === 0) {
-    return <p className="text-xs text-zinc-500">Eklenebilecek başka aktif kullanıcı yok.</p>;
+    return <p className="text-muted text-xs">Eklenebilecek başka aktif kullanıcı yok.</p>;
   }
 
   return (

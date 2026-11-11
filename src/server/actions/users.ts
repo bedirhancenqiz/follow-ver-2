@@ -10,6 +10,7 @@ import {
   tooManyAttemptsMessage,
 } from "@/server/rate-limit";
 import { requireAdmin } from "@/lib/dal";
+import { disconnectUser } from "@/server/realtime";
 import { sendMail } from "@/lib/mail";
 import { accountCreatedMail, invitationMail, passwordResetMail } from "@/lib/mail/templates";
 import { generateToken } from "@/lib/password";
@@ -166,6 +167,8 @@ export async function setUserActiveAction(userId: string, isActive: boolean): Pr
   if (userId === admin.id) throw new Error("Kendi hesabınızı pasife alamazsınız.");
   if (!isActive) await assertNotLastActiveAdmin(userId);
   await prisma.user.update({ where: { id: userId }, data: { isActive } });
+  // HTTP oturumu bir sonraki istekte duser (dal.ts); acik soket ise hemen kapatilir.
+  if (!isActive) disconnectUser(userId);
   revalidatePath(USERS_PATH);
 }
 
@@ -185,8 +188,10 @@ export async function resetPasswordAction(
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { passwordHash: await hash(parsed.data.password, 12) },
+    // sessionVersion artar: kullanicinin eski sifreyle acilmis tum oturumlari duser.
+    data: { passwordHash: await hash(parsed.data.password, 12), sessionVersion: { increment: 1 } },
   });
+  disconnectUser(user.id);
   const notify = formData.get("sendMail") === "on";
   let message = `${user.name} için şifre güncellendi.`;
   if (notify) {

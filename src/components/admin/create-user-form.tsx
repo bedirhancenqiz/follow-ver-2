@@ -52,7 +52,7 @@ export function CreateUserForm() {
           </Button>
         </div>
       </div>
-      <label className="flex items-center gap-2 text-sm text-zinc-700">
+      <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="sendMail" defaultChecked /> Giriş bilgilerini e-posta ile
         gönder
       </label>

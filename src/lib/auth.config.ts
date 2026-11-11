@@ -33,12 +33,15 @@ export const authConfig = {
       if (user) {
         token.id = user.id as string;
         token.role = user.role;
+        token.sv = user.sessionVersion ?? 0;
       }
       return token;
     },
     session({ session, token }) {
       session.user.id = token.id;
       session.user.role = token.role;
+      // Eski (alan eklenmeden once uretilmis) token'larda sv yoktur; 0 sayilir.
+      session.user.sv = token.sv ?? 0;
       return session;
     },
   },

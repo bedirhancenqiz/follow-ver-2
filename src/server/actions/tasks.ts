@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { TaskPriority, TaskStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { AccessError, assertProjectMember, assertProjectWritable } from "@/lib/dal";
+import { AccessError, assertProjectWritable } from "@/lib/dal";
 import { STATUS_LABELS } from "@/lib/labels";
 import { parseDueDate } from "@/lib/format";
 import { extractMentionIds } from "@/lib/mentions";
+import { removeAttachmentFiles, storedNamesOfTask } from "@/server/attachments";
 import { emitToProject } from "@/server/realtime";
 import { createTaskWithNextNumber, firstMentionedMember } from "@/server/tasks";
 import { notifyAssignee, notifyMentions, notifyTaskStatusChanged } from "@/server/notifications";
@@ -456,13 +457,16 @@ export async function deleteTaskAction(taskId: string): Promise<void> {
   });
   if (!task) throw new AccessError("Görev bulunamadı.");
 
-  const { user, isOwner } = await assertProjectMember(task.projectId);
+  // Arsivli projede silme de bir yazma islemidir (docs/YETKI-MATRISI.md bolum 3).
+  const { user, isOwner } = await assertProjectWritable(task.projectId);
   // Gorevi yalnizca olusturan kisi veya proje sahibi silebilir.
   if (!isOwner && task.createdById !== user.id) {
     throw new AccessError("Görevi yalnızca oluşturan kişi veya proje sahibi silebilir.");
   }
 
+  const storedNames = await storedNamesOfTask(taskId);
   await prisma.task.delete({ where: { id: taskId } });
+  await removeAttachmentFiles(storedNames);
 
   // taskId verilmez: gorev silindigi icin kayit da cascade ile silinirdi, referans meta'da kalir.
   await logActivity({

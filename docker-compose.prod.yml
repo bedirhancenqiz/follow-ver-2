@@ -24,6 +24,7 @@ services:
       retries: 10
       start_period: 30s
     networks: [follow]
+    security_opt: ["no-new-privileges:true"]
     # ports: yok — veritabanina yalnizca app konteyneri erisir.
     logging:
       driver: json-file
@@ -59,11 +60,17 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-Follow <follow@localhost>}
+      MAIL_ALLOWED_DOMAINS: ${MAIL_ALLOWED_DOMAINS:-}
       DUE_REMINDER_HOUR: ${DUE_REMINDER_HOUR:-8}
       DUE_REMINDERS: ${DUE_REMINDERS:-on}
     volumes:
       - uploads:/data/uploads
     networks: [follow]
+    # Uygulama root degildir ve hicbir Linux yetenegine ihtiyac duymaz (port 3000 > 1024).
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # Yanlis bir dongu tum sunucuyu kilitlemesin.
+    pids_limit: 512
     # ports: yok — uygulamaya yalnizca nginx uzerinden erisilir.
     logging:
       driver: json-file
@@ -78,6 +85,8 @@ services:
     environment:
       ALLOWED_NETWORKS: ${ALLOWED_NETWORKS:?ALLOWED_NETWORKS gerekli}
       ENABLE_HTTPS: ${ENABLE_HTTPS:-false}
+      # HTTP -> HTTPS yonlendirmesinde kullanilir (443 degilse adrese eklenir).
+      HTTPS_PORT: ${HTTPS_PORT:-443}
       SSL_CERT_FILE: ${SSL_CERT_FILE:-/etc/nginx/certs/server.crt}
       SSL_KEY_FILE: ${SSL_KEY_FILE:-/etc/nginx/certs/server.key}
     ports:
@@ -98,6 +107,7 @@ services:
       retries: 3
       start_period: 10s
     networks: [follow]
+    security_opt: ["no-new-privileges:true"]
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "5" }

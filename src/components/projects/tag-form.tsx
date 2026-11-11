@@ -19,7 +19,7 @@ export function TagForm({ projectId }: { projectId: string }) {
           type="color"
           defaultValue="#71717a"
           aria-label="Etiket rengi"
-          className="h-9 w-12 cursor-pointer rounded-md border border-zinc-300 bg-white p-1"
+          className="h-9 w-12 cursor-pointer border border-[var(--color-divider)] bg-[var(--color-surface)] p-1"
         />
         <Button type="submit" disabled={pending}>
           {pending ? "Ekleniyor…" : "Ekle"}

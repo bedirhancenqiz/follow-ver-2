@@ -26,7 +26,7 @@ export function TaskEditForm({
   }
 
   return (
-    <div className="border-t border-zinc-100 pt-4">
+    <div className="border-t border-[var(--color-divider)] pt-4">
       <TaskForm
         idPrefix={`task-${values.taskId}`}
         projectId={projectId}

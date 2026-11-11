@@ -24,6 +24,10 @@ RUN apk add --no-cache openssl
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+# Sunucu internete cikmaz: prisma CLI'nin surum/telemetri sorgusu (checkpoint) kapatilir,
+# aksi halde her acilista disari baglanmayi dener.
+ENV CHECKPOINT_DISABLE=1
+ENV PRISMA_HIDE_UPDATE_MESSAGE=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 ENV UPLOAD_DIR=/data/uploads

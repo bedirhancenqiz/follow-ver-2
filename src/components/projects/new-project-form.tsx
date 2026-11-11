@@ -21,9 +21,9 @@ export function NewProjectForm() {
   return (
     <form
       action={action}
-      className="w-full max-w-xl space-y-3 rounded-xl border border-zinc-200 bg-white p-5"
+      className="w-full max-w-xl space-y-3 border border-[var(--color-divider)] bg-[var(--color-surface)] p-5"
     >
-      <div className="grid gap-3 sm:grid-cols-[140px_1fr]">
+      <div className="grid gap-3 min-[901px]:grid-cols-[140px_1fr]">
         <div>
           <Label htmlFor="key">Kod</Label>
           <Input id="key" name="key" required placeholder="SAT" maxLength={10} />
@@ -46,7 +46,7 @@ export function NewProjectForm() {
           Vazgeç
         </Button>
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-muted text-xs">
         Kod görev numaralarında kullanılır (ör. SAT-42) ve sonradan değiştirilemez. Projeyi
         oluşturan kişi proje sahibi olur.
       </p>

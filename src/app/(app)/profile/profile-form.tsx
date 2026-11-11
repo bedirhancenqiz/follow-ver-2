@@ -10,7 +10,7 @@ export function ProfileForm({ defaultName }: { defaultName: string }) {
   const [state, action, pending] = useActionState<ProfileState, FormData>(updateProfileAction, {});
 
   return (
-    <form action={action} className="mt-5 space-y-4">
+    <form action={action} className="mt-2 space-y-4">
       <div>
         <Label htmlFor="name">Ad Soyad</Label>
         <Input
@@ -29,9 +29,9 @@ export function ProfileForm({ defaultName }: { defaultName: string }) {
           name="avatar"
           type="file"
           accept="image/png,image/jpeg,image/webp,image/gif"
-          className="w-full text-sm text-zinc-600 file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:text-zinc-800 hover:file:bg-zinc-100"
+          className="text-muted w-full text-sm file:mr-3 file:cursor-pointer file:border file:border-[var(--color-divider)] file:bg-[var(--color-surface)] file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-[var(--color-text)] hover:file:border-[var(--color-accent)]"
         />
-        <p className="mt-1 text-xs text-zinc-500">PNG, JPEG, WEBP veya GIF; en fazla 2 MB.</p>
+        <p className="text-muted mt-1 text-xs">PNG, JPEG, WEBP veya GIF; en fazla 2 MB.</p>
       </div>
       {state.error && <Alert kind="error">{state.error}</Alert>}
       {state.ok && state.message && <Alert kind="success">{state.message}</Alert>}

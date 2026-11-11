@@ -362,7 +362,7 @@ function CardBody({
             <span
               key={tag.id}
               title={tag.name}
-              className="h-2 w-2 rounded-full"
+              className="h-2 w-2"
               style={{ backgroundColor: tag.color }}
             />
           ))}

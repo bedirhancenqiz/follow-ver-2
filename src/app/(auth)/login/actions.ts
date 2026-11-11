@@ -1,15 +1,13 @@
 "use server";
 import { log } from "@/lib/log";
 
-import { AuthError } from "next-auth";
+import { AuthError, CredentialsSignin } from "next-auth";
 import { z } from "zod";
 import { signIn } from "@/lib/auth";
 import {
   LOGIN_RULE,
   actionClientIp,
-  checkRateLimit,
-  logRateLimited,
-  resetRateLimit,
+  peekRateLimit,
   tooManyAttemptsMessage,
 } from "@/server/rate-limit";
 
@@ -38,14 +36,13 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     };
   }
 
-  // Hiz siniri: hem e-posta hem IP bazinda. E-posta bazli sinir tek hesaba yonelik
-  // sifre denemesini, IP bazli sinir cok sayida hesabi tarayan saldiriyi yavaslatir.
+  // Hiz siniri hem e-posta hem IP bazindadir ve Auth.js authorize() icinde SAYILIR
+  // (src/lib/auth.ts); burada yalnizca on kontrol yapilir ki kullaniciya kalan sure soylensin.
   const ip = await actionClientIp();
   const keys = [`login:email:${parsed.data.email}`, `login:ip:${ip}`];
   for (const key of keys) {
-    const limit = checkRateLimit(key, LOGIN_RULE);
+    const limit = peekRateLimit(key, LOGIN_RULE);
     if (!limit.ok) {
-      logRateLimited("login", key);
       return {
         error: tooManyAttemptsMessage(limit.retryAfterSeconds),
         values: { email: raw.email },
@@ -61,6 +58,13 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     });
     return {};
   } catch (err) {
+    if (err instanceof CredentialsSignin && err.code === "rate_limited") {
+      // On kontrol ile authorize arasinda sinir doldu (es zamanli denemeler).
+      return {
+        error: tooManyAttemptsMessage(LOGIN_RULE.windowMs / 1000),
+        values: { email: raw.email },
+      };
+    }
     if (err instanceof AuthError) {
       // CredentialsSignin = kimlik bilgisi hatali; digerleri sistem hatasidir
       // (ör. veritabanina ulasilamiyor), kullaniciyi yaniltmamak icin ayrilir.
@@ -74,8 +78,6 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
       };
     }
     // signIn basarili olunca redirect() firlatir; bunu yukariya iletmeliyiz.
-    // Basarili giris sayaclari sifirlar, dogru sifreyi giren kullanici cezalandirilmaz.
-    for (const key of keys) resetRateLimit(key);
     throw err;
   }
 }
