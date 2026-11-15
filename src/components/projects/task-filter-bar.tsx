@@ -6,6 +6,7 @@ import { STATUS_LABELS, STATUS_ORDER } from "@/lib/labels";
 import { TASK_SORTS } from "@/lib/task-filters";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
+import { FilterPopover } from "./filter-popover";
 
 export function TaskFilterBar({
   members,
@@ -31,7 +32,9 @@ export function TaskFilterBar({
   }
 
   const get = (key: string) => searchParams.get(key) ?? "";
-  const hasFilters = ["q", "status", "assignee", "tag", "from", "to"].some((key) => get(key));
+  // Arama gorunur kaldigi icin sayiya girmez; "Filtrele" dugmesi yalnizca paneldekileri sayar.
+  const activeCount = ["status", "assignee", "tag", "from", "to"].filter((key) => get(key)).length;
+  const hasFilters = activeCount > 0 || get("q") !== "";
 
   return (
     <div
@@ -41,48 +44,50 @@ export function TaskFilterBar({
         <SearchInput value={get("q")} onChange={(value) => update("q", value)} />
       </Field>
 
-      <Field label="Durum">
-        <Select value={get("status")} onChange={(e) => update("status", e.target.value)}>
-          <option value="">Tümü</option>
-          {STATUS_ORDER.map((status) => (
-            <option key={status} value={status}>
-              {STATUS_LABELS[status]}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      <FilterPopover count={activeCount}>
+        <Field label="Durum">
+          <Select value={get("status")} onChange={(e) => update("status", e.target.value)}>
+            <option value="">Tümü</option>
+            {STATUS_ORDER.map((status) => (
+              <option key={status} value={status}>
+                {STATUS_LABELS[status]}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
-      <Field label="Atanan">
-        <Select value={get("assignee")} onChange={(e) => update("assignee", e.target.value)}>
-          <option value="">Herkes</option>
-          <option value="me">Bana atanan</option>
-          <option value="none">Atanmamış</option>
-          {members.map((member) => (
-            <option key={member.id} value={member.id}>
-              {member.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
+        <Field label="Atanan">
+          <Select value={get("assignee")} onChange={(e) => update("assignee", e.target.value)}>
+            <option value="">Herkes</option>
+            <option value="me">Bana atanan</option>
+            <option value="none">Atanmamış</option>
+            {members.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
-      <Field label="Etiket">
-        <Select value={get("tag")} onChange={(e) => update("tag", e.target.value)}>
-          <option value="">Tümü</option>
-          {tags.map((tag) => (
-            <option key={tag.id} value={tag.id}>
-              {tag.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
+        <Field label="Etiket">
+          <Select value={get("tag")} onChange={(e) => update("tag", e.target.value)}>
+            <option value="">Tümü</option>
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>
+                {tag.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
-      <Field label="Bitiş (başlangıç)">
-        <Input type="date" value={get("from")} onChange={(e) => update("from", e.target.value)} />
-      </Field>
+        <Field label="Bitiş (başlangıç)">
+          <Input type="date" value={get("from")} onChange={(e) => update("from", e.target.value)} />
+        </Field>
 
-      <Field label="Bitiş (son)">
-        <Input type="date" value={get("to")} onChange={(e) => update("to", e.target.value)} />
-      </Field>
+        <Field label="Bitiş (son)">
+          <Input type="date" value={get("to")} onChange={(e) => update("to", e.target.value)} />
+        </Field>
+      </FilterPopover>
 
       <Field label="Sıralama">
         <Select

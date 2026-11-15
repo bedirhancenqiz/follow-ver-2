@@ -61,28 +61,13 @@ export function TaskQuickFields({
           <label className="mb-1.5 block text-xs text-[color-mix(in_srgb,var(--color-text)_70%,transparent)]">
             Durum
           </label>
-          <div className="flex flex-col gap-0.5">
+          <Select name="status" defaultValue={current.status} onChange={autoSubmit}>
             {STATUS_ORDER.map((status) => (
-              <label
-                key={status}
-                className={`font-heading cursor-pointer border border-[var(--color-divider)] px-3 py-2 text-[13px] font-extrabold ${
-                  current.status === status
-                    ? "bg-[var(--color-accent)] text-[var(--color-bg)]"
-                    : "hover:border-[var(--color-accent)]"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="status"
-                  value={status}
-                  defaultChecked={current.status === status}
-                  onChange={autoSubmit}
-                  className="sr-only"
-                />
+              <option key={status} value={status}>
                 {STATUS_LABELS[status]}
-              </label>
+              </option>
             ))}
-          </div>
+          </Select>
         </div>
 
         <div className="field">

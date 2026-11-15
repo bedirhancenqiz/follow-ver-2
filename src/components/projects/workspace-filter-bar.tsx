@@ -5,8 +5,9 @@ import { useEffect, useState, useTransition } from "react";
 import { PRIORITY_LABELS, PRIORITY_ORDER } from "@/lib/labels";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
+import { FilterPopover } from "./filter-popover";
 
-/** SPEC.md §5.3 filtre cubugu: Ara, Proje, Atanan, Oncelik, Filtreleri temizle. */
+/** Filtre cubugu: Ara gorunur; Proje, Atanan, Oncelik "Filtrele" panelinde; Filtreleri temizle. */
 export function WorkspaceFilterBar({
   projects,
   members,
@@ -30,7 +31,8 @@ export function WorkspaceFilterBar({
   }
 
   const get = (key: string) => searchParams.get(key) ?? "";
-  const hasFilters = ["q", "project", "assignee", "priority"].some((key) => get(key));
+  const activeCount = ["project", "assignee", "priority"].filter((key) => get(key)).length;
+  const hasFilters = activeCount > 0 || get("q") !== "";
 
   return (
     <div
@@ -40,40 +42,42 @@ export function WorkspaceFilterBar({
         <SearchInput value={get("q")} onChange={(value) => update("q", value)} />
       </Field>
 
-      <Field label="Proje">
-        <Select value={get("project")} onChange={(e) => update("project", e.target.value)}>
-          <option value="">Tüm projeler</option>
-          {projects.map((project) => (
-            <option key={project.id} value={project.id}>
-              {project.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      <FilterPopover count={activeCount}>
+        <Field label="Proje">
+          <Select value={get("project")} onChange={(e) => update("project", e.target.value)}>
+            <option value="">Tüm projeler</option>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
-      <Field label="Atanan">
-        <Select value={get("assignee")} onChange={(e) => update("assignee", e.target.value)}>
-          <option value="">Herkes</option>
-          <option value="me">Bana atanan</option>
-          <option value="none">Atanmamış</option>
-          {members.map((member) => (
-            <option key={member.id} value={member.id}>
-              {member.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
+        <Field label="Atanan">
+          <Select value={get("assignee")} onChange={(e) => update("assignee", e.target.value)}>
+            <option value="">Herkes</option>
+            <option value="me">Bana atanan</option>
+            <option value="none">Atanmamış</option>
+            {members.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
 
-      <Field label="Öncelik">
-        <Select value={get("priority")} onChange={(e) => update("priority", e.target.value)}>
-          <option value="">Tümü</option>
-          {PRIORITY_ORDER.map((priority) => (
-            <option key={priority} value={priority}>
-              {PRIORITY_LABELS[priority]}
-            </option>
-          ))}
-        </Select>
-      </Field>
+        <Field label="Öncelik">
+          <Select value={get("priority")} onChange={(e) => update("priority", e.target.value)}>
+            <option value="">Tümü</option>
+            {PRIORITY_ORDER.map((priority) => (
+              <option key={priority} value={priority}>
+                {PRIORITY_LABELS[priority]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </FilterPopover>
 
       {hasFilters && (
         <Button

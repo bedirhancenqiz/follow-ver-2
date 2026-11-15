@@ -31,7 +31,6 @@ const base = {
   month: 8,
   showDone: true,
   onlyUrgent: false,
-  urgentMode: "koyu" as const,
   owner: null,
   todayMs: toMs("2026-09-02"),
 };

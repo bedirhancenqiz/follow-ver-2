@@ -13,9 +13,7 @@ import {
   CalendarIcon,
   PanelIcon,
   ProjectsIcon,
-  ReportsIcon,
   TasksIcon,
-  TeamIcon,
   UsersIcon,
 } from "@/components/layout/nav-icons";
 
@@ -45,21 +43,18 @@ type NavItem = {
 const starts = (prefix: string) => (pathname: string) =>
   pathname === prefix || pathname.startsWith(prefix + "/");
 
+/** "Genel bakış" Panel, Ekip ve Raporlar sayfalarını kapsar; aralarında OverviewTabs ile gezilir. */
+const isOverview = (pathname: string) =>
+  pathname === "/" || starts("/team")(pathname) || starts("/admin/reports")(pathname);
+
 const MAIN_NAV: NavItem[] = [
-  { href: "/", label: "Panel", icon: <PanelIcon />, match: (p) => p === "/" },
+  { href: "/", label: "Genel bakış", icon: <PanelIcon />, match: isOverview },
   { href: "/tasks", label: "Görevler", icon: <TasksIcon />, match: starts("/tasks") },
   { href: "/calendar", label: "Takvim", icon: <CalendarIcon />, match: starts("/calendar") },
-  { href: "/team", label: "Ekip", icon: <TeamIcon />, match: starts("/team") },
   { href: "/projects", label: "Projeler", icon: <ProjectsIcon />, match: starts("/projects") },
 ];
 
 const ADMIN_NAV: NavItem[] = [
-  {
-    href: "/admin/reports",
-    label: "Raporlar",
-    icon: <ReportsIcon />,
-    match: starts("/admin/reports"),
-  },
   {
     href: "/admin/users",
     label: "Kullanıcılar",

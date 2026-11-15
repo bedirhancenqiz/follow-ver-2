@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { loadMemberProjectIds } from "@/server/queries/dashboard";
 import { loadTeamWorkload } from "@/server/queries/team";
 import { Avatar } from "@/components/ui/avatar";
+import { OverviewTabs } from "@/components/layout/overview-tabs";
 
 export const metadata: Metadata = { title: "Ekip — Follow" };
 
@@ -25,6 +26,7 @@ export default async function TeamPage() {
 
   return (
     <div className="flex flex-col">
+      <OverviewTabs current="team" isAdmin={isAdmin} />
       <header className="border-b-2 border-[var(--color-divider)] pb-4">
         <div className="text-[11px] tracking-[0.1em] text-[var(--color-accent)] uppercase">
           Yük dağılımı

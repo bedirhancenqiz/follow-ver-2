@@ -14,6 +14,7 @@ import {
 import { loadRecentActivityForUser } from "@/server/queries/activity";
 import { ActivityFeed } from "@/components/projects/activity-feed";
 import { TaskMiniList } from "@/components/projects/task-mini-list";
+import { OverviewTabs } from "@/components/layout/overview-tabs";
 
 const RECENT_ACTIVITY_LIMIT = 15;
 
@@ -44,6 +45,7 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col">
+      <OverviewTabs current="panel" isAdmin={isAdmin} />
       <header className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--color-divider)] pb-6">
         <div>
           <div className="text-[11px] tracking-[0.1em] text-[var(--color-accent)] uppercase">

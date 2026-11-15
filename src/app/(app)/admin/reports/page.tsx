@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/dal";
 import { STATUS_LABELS, STATUS_ORDER } from "@/lib/labels";
 import { formatShortDate } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
+import { OverviewTabs } from "@/components/layout/overview-tabs";
 import { loadProjectReport, loadWeeklyCompletedCounts } from "@/server/queries/dashboard";
 
 export const metadata = { title: "Raporlar — Follow" };
@@ -33,6 +34,7 @@ export default async function ReportsPage() {
 
   return (
     <div className="flex flex-col">
+      <OverviewTabs current="reports" isAdmin={true} />
       <header className="border-b-2 border-[var(--color-divider)] pb-4">
         <div className="text-[11px] tracking-[0.1em] text-[var(--color-accent)] uppercase">
           Son 6 hafta

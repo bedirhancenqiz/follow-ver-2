@@ -1,7 +1,6 @@
 // Takvim (aylık Gantt) — SPEC.md §5.1, reference/src/logic.js'den birebir taşındı.
 // Saf fonksiyonlar: DB/istek bağımlılığı yok, istemci veya sunucuda kullanılabilir.
 import type { TaskPriority, TaskStatus } from "@/generated/prisma/client";
-import { initials } from "./format";
 
 export const DAY_MS = 86400000;
 
@@ -20,8 +19,6 @@ export const AYLAR = [
   "Aralık",
 ];
 export const WEEKDAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-
-export type UrgentMode = "koyu" | "desen" | "rozet";
 
 export type CalendarOwner = {
   id: string;
@@ -75,7 +72,6 @@ export type Bar = {
   projectId: string;
   code: string;
   title: string;
-  badge: boolean;
   lead: string;
   tail: string;
   tip: string;
@@ -84,7 +80,6 @@ export type Bar = {
     gridRow: number;
     margin: string;
     borderLeftColor: string;
-    boxShadow: string;
     background: string;
     color: string;
     opacity: number;
@@ -93,15 +88,12 @@ export type Bar = {
 };
 
 /**
- * Takvimde bir çubuğun görünümü.
- * urgentMode: 'koyu' (acil = kişi renginin dolu koyu tonu)
- *             'desen' (acil = çapraz çizgi deseni + 2px çerçeve + ⚠)
- *             'rozet' (acil = siyah "ACİL" etiketi + 1px çerçeve)
+ * Takvimde bir çubuğun görünümü. Acil işler kişi renginin dolu koyu tonuyla çizilir.
  */
 export function barLook(
   t: CalendarTask,
   seg: BarSeg,
-  opts: { urgentMode: UrgentMode; owner: string | null; todayMs: number },
+  opts: { owner: string | null; todayMs: number },
 ): Bar {
   const c = t.assignee;
   const base = c?.colorBase ?? "var(--color-neutral-500)";
@@ -111,34 +103,20 @@ export function barLook(
   let bg: string = tint;
   let fg = base;
   let edge = base;
-  let shadow = "none";
   let weight = 600;
-  let badge = false;
-  let lead = seg.left ? "◂" : "";
+  const lead = seg.left ? "◂" : "";
 
-  if (urgent && opts.urgentMode === "koyu") {
+  if (urgent) {
     bg = base;
     // SPEC.md §5.1: aydinlikta #fff, karanlikta #111 — ikisi de color-bg'ye esdeger.
     fg = "var(--color-bg)";
     edge = "var(--color-text)";
     weight = 800;
   }
-  if (urgent && opts.urgentMode === "desen") {
-    bg = `repeating-linear-gradient(135deg, color-mix(in srgb, ${base} 18%, transparent) 0 6px, transparent 6px 12px), ${tint}`;
-    shadow = `inset 0 0 0 2px ${base}`;
-    weight = 800;
-    lead += "⚠";
-  }
-  if (urgent && opts.urgentMode === "rozet") {
-    badge = !seg.left;
-    shadow = "inset 0 0 0 1px var(--color-text)";
-    weight = 800;
-  }
 
   let opacity = done ? 0.5 : 1;
   if (opts.owner && opts.owner !== c?.id) opacity = 0.15;
 
-  const assigneeTail = c ? initials(c.name) : "?";
   const tip = c
     ? `${t.code} · ${t.title}\n${c.name} <${c.email}>`
     : `${t.code} · ${t.title}\nAtanmamış`;
@@ -148,16 +126,14 @@ export function barLook(
     projectId: t.projectId,
     code: t.code,
     title: t.title,
-    badge,
     lead,
-    tail: (isOverdueCal(t, opts.todayMs) ? "⏰ " : "") + (seg.right ? "▸" : assigneeTail),
+    tail: (isOverdueCal(t, opts.todayMs) ? "⏰ " : "") + (seg.right ? "▸" : ""),
     tip,
     style: {
       gridColumn: `${seg.col} / span ${seg.span}`,
       gridRow: seg.row,
       margin: `0 ${seg.right ? 0 : 3}px 0 ${seg.left ? 0 : 3}px`,
       borderLeftColor: edge,
-      boxShadow: shadow,
       background: bg,
       color: fg,
       opacity,
@@ -191,7 +167,6 @@ export function buildMonth(
     month: number;
     showDone: boolean;
     onlyUrgent: boolean;
-    urgentMode: UrgentMode;
     owner: string | null;
     todayMs: number;
   },
@@ -254,7 +229,7 @@ export function buildMonth(
           left: x.a < ws,
           right: x.b > we,
         },
-        { urgentMode: opts.urgentMode, owner: opts.owner, todayMs: opts.todayMs },
+        { owner: opts.owner, todayMs: opts.todayMs },
       );
     });
     weeks.push({ key: ws, days, bars });

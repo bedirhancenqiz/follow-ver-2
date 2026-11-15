@@ -125,9 +125,11 @@ function Column({
           <Card key={task.id} task={task} dragging={task.id === activeId} />
         ))}
       </ul>
-      <div className="text-muted border-t border-dashed border-[var(--color-divider)] py-2 text-xs">
-        Kartı buraya sürükle
-      </div>
+      {tasks.length === 0 && (
+        <div className="text-muted border-t border-dashed border-[var(--color-divider)] py-2 text-xs">
+          Kartı buraya sürükle
+        </div>
+      )}
     </section>
   );
 }
@@ -157,20 +159,22 @@ function Card({ task, dragging }: { task: WorkspaceTaskCard; dragging: boolean }
             <span className="text-[11px] tracking-wide text-[var(--color-accent-700)]">
               {task.project.key}-{task.number}
             </span>
-            <Badge tone={PRIORITY_TONES[task.priority]}>{PRIORITY_LABELS[task.priority]}</Badge>
+            {task.priority === "URGENT" && (
+              <Badge tone={PRIORITY_TONES.URGENT}>{PRIORITY_LABELS.URGENT}</Badge>
+            )}
           </div>
           <p className="font-heading text-sm leading-tight font-extrabold">{task.title}</p>
           <p className="text-muted text-xs">{task.project.name}</p>
           <div className="flex items-center justify-between gap-2">
             {task.assignee ? (
-              <span className="flex min-w-0 items-center gap-1.5">
+              <span title={task.assignee.name} className="flex shrink-0">
                 <Avatar
                   name={task.assignee.name}
                   src={task.assignee.avatar}
                   size={22}
                   variant="soft"
                 />
-                <span className="truncate text-xs">{task.assignee.name.split(" ")[0]}</span>
+                <span className="sr-only">{task.assignee.name}</span>
               </span>
             ) : (
               <span />

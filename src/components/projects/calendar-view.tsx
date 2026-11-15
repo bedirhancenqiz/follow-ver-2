@@ -2,20 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  AYLAR,
-  WEEKDAYS,
-  buildMonth,
-  type CalendarOwner,
-  type CalendarTask,
-  type UrgentMode,
-} from "@/lib/calendar";
-
-const URGENT_MODES: { value: UrgentMode; label: string }[] = [
-  { value: "koyu", label: "Koyu ton" },
-  { value: "desen", label: "Desen + işaret" },
-  { value: "rozet", label: "ACİL rozeti" },
-];
+import { AYLAR, WEEKDAYS, buildMonth, type CalendarOwner, type CalendarTask } from "@/lib/calendar";
+import { CalendarAgenda } from "./calendar-agenda";
 
 export function CalendarView({
   tasks,
@@ -30,14 +18,13 @@ export function CalendarView({
   month: number;
   todayMs: number;
 }) {
-  const [urgentMode, setUrgentMode] = useState<UrgentMode>("koyu");
   const [onlyUrgent, setOnlyUrgent] = useState(false);
   const [showDone, setShowDone] = useState(true);
   const [owner, setOwner] = useState<string | null>(null);
 
   const monthView = useMemo(
-    () => buildMonth(tasks, { year, month, showDone, onlyUrgent, urgentMode, owner, todayMs }),
-    [tasks, year, month, showDone, onlyUrgent, urgentMode, owner, todayMs],
+    () => buildMonth(tasks, { year, month, showDone, onlyUrgent, owner, todayMs }),
+    [tasks, year, month, showDone, onlyUrgent, owner, todayMs],
   );
 
   const urgentCount = monthView.monthTasks.filter((t) => t.priority === "URGENT").length;
@@ -86,27 +73,6 @@ export function CalendarView({
       </header>
 
       <div className="flex flex-wrap items-end gap-4 border-b border-[var(--color-divider)] py-3">
-        <div className="field">
-          <label className="mb-1.5 block text-xs text-[color-mix(in_srgb,var(--color-text)_70%,transparent)]">
-            Acil işlerin gösterimi
-          </label>
-          <div className="seg inline-flex border border-[var(--color-divider)]">
-            {URGENT_MODES.map((mode, index) => (
-              <button
-                key={mode.value}
-                type="button"
-                onClick={() => setUrgentMode(mode.value)}
-                className={`px-3 py-1.5 text-[13px] ${index > 0 ? "border-l border-[var(--color-divider)]" : ""} ${
-                  urgentMode === mode.value
-                    ? "bg-[var(--color-accent)] text-[var(--color-bg)]"
-                    : "hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
-                }`}
-              >
-                {mode.label}
-              </button>
-            ))}
-          </div>
-        </div>
         <label className="flex cursor-pointer items-center gap-2 pb-2 text-[13px]">
           <input
             type="checkbox"
@@ -126,8 +92,10 @@ export function CalendarView({
         <span className="text-muted ml-auto pb-2 text-xs">{summary}</span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b-2 border-[var(--color-divider)] py-3">
-        <span className="text-muted mr-2 text-[11px] tracking-[0.09em] uppercase">Mail sahibi</span>
+      <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto border-b-2 border-[var(--color-divider)] py-2.5">
+        <span className="text-muted mr-1.5 shrink-0 text-[11px] tracking-[0.09em] whitespace-nowrap uppercase">
+          Mail sahibi
+        </span>
         {owners.map((o) => {
           const selected = owner === o.id;
           return (
@@ -136,19 +104,17 @@ export function CalendarView({
               type="button"
               aria-pressed={selected}
               onClick={() => setOwner((current) => (current === o.id ? null : o.id))}
+              title={`${o.name} <${o.email}>`}
               style={selected ? { borderColor: o.colorBase, background: o.colorTint } : undefined}
-              className="flex items-center gap-2 border border-[var(--color-divider)] px-2.5 py-1.5 text-left"
+              className="flex shrink-0 items-center gap-1.5 border border-[var(--color-divider)] px-2 py-1 text-left whitespace-nowrap"
             >
               <span
                 aria-hidden
-                className="h-3.5 w-3.5 shrink-0"
+                className="h-2.5 w-2.5 shrink-0"
                 style={{ background: o.colorBase }}
               />
-              <span className="flex flex-col leading-tight">
-                <span className="text-[13px] font-semibold">{o.name}</span>
-                <span className="text-muted text-[11px]">{o.email}</span>
-              </span>
-              <span className="font-heading ml-1 text-xs font-extrabold">
+              <span className="text-xs leading-tight font-semibold">{o.name}</span>
+              <span className="font-heading text-[11px] font-extrabold">
                 {monthView.monthTasks.filter((t) => t.assignee?.id === o.id).length}
               </span>
             </button>
@@ -156,7 +122,18 @@ export function CalendarView({
         })}
       </div>
 
-      <div className="overflow-x-auto">
+      <CalendarAgenda
+        className="min-[901px]:hidden"
+        tasks={tasks}
+        year={year}
+        month={month}
+        showDone={showDone}
+        onlyUrgent={onlyUrgent}
+        owner={owner}
+        todayMs={todayMs}
+      />
+
+      <div className="overflow-x-auto max-[900px]:hidden">
         <div className="min-w-[760px]">
           <div className="grid grid-cols-7 border-b-2 border-[var(--color-divider)]">
             {WEEKDAYS.map((w) => (
@@ -207,11 +184,6 @@ export function CalendarView({
                     style={bar.style}
                     className="flex min-w-0 items-center gap-1.5 overflow-hidden border-0 border-l-[3px] px-2 text-xs whitespace-nowrap hover:brightness-95"
                   >
-                    {bar.badge && (
-                      <span className="font-heading shrink-0 bg-[var(--color-text)] px-1 text-[10px] font-extrabold text-[var(--color-bg)]">
-                        ACİL
-                      </span>
-                    )}
                     <span className="font-heading shrink-0 font-extrabold">{bar.lead}</span>
                     <span
                       className="min-w-0 flex-1 overflow-hidden text-ellipsis"
@@ -230,7 +202,7 @@ export function CalendarView({
         </div>
       </div>
 
-      <div className="text-muted flex flex-wrap gap-x-6 gap-y-1.5 py-4 text-xs">
+      <div className="text-muted flex flex-wrap gap-x-6 gap-y-1.5 py-4 text-xs max-[900px]:hidden">
         <span>Çubuk = başlangıç gününden termin gününe kadar</span>
         <span>◂ ▸ iş önceki / sonraki haftaya taşıyor</span>
         <span>Üstü çizili, soluk = tamamlandı</span>
