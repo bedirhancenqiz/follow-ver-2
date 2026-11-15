@@ -61,6 +61,12 @@ const ADMIN_NAV: NavItem[] = [
     match: starts("/admin/reports"),
   },
   {
+    href: "/admin/teams",
+    label: "Birimler",
+    icon: <TeamIcon />,
+    match: starts("/admin/teams"),
+  },
+  {
     href: "/admin/users",
     label: "Kullanıcılar",
     icon: <UsersIcon />,

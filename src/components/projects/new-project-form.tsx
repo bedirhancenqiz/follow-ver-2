@@ -5,6 +5,7 @@ import { createProjectAction, type ProjectState } from "@/server/actions/project
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
+import { DueReminderSelect } from "./due-reminder-select";
 
 export function NewProjectForm() {
   const [open, setOpen] = useState(false);
@@ -37,6 +38,7 @@ export function NewProjectForm() {
         <Label htmlFor="description">Açıklama</Label>
         <Textarea id="description" name="description" rows={2} />
       </div>
+      <DueReminderSelect id="due-reminder" />
       {state.error && <Alert kind="error">{state.error}</Alert>}
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>

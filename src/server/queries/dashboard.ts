@@ -61,7 +61,8 @@ export type MyTasks = {
 export async function loadMyTasks(userId: string): Promise<MyTasks> {
   const tasks = await prisma.task.findMany({
     where: {
-      assigneeId: userId,
+      // Bana atanan + kimseye atanmamis ama uyesi oldugum birime verilmis isler.
+      OR: [{ assigneeId: userId }, { assigneeId: null, team: { members: { some: { userId } } } }],
       status: { in: OPEN_STATUSES },
       project: { isArchived: false, members: { some: { userId } } },
     },
@@ -193,7 +194,12 @@ export async function loadPanelHighlights(
     where: {
       projectId: { in: projectIds },
       status: { in: OPEN_STATUSES },
-      OR: [{ assigneeId: userId }, { priority: "URGENT" }, { dueDate: { lte: soon } }],
+      OR: [
+        { assigneeId: userId },
+        { assigneeId: null, team: { members: { some: { userId } } } },
+        { priority: "URGENT" },
+        { dueDate: { lte: soon } },
+      ],
     },
     orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "asc" }],
     take: 6,

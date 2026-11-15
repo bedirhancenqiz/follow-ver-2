@@ -88,6 +88,8 @@ export type ProjectSummary = {
   name: string;
   description: string | null;
   isArchived: boolean;
+  /** Vade hatirlatmasi vadeden kac gun once gider (0 = gonderilmez). */
+  dueReminderDays: number;
 };
 
 export type ProjectAccess = {
@@ -112,7 +114,14 @@ export const getProjectAccess = cache(async (projectId: string): Promise<Project
     where: { projectId_userId: { projectId, userId: user.id } },
     include: {
       project: {
-        select: { id: true, key: true, name: true, description: true, isArchived: true },
+        select: {
+          id: true,
+          key: true,
+          name: true,
+          description: true,
+          isArchived: true,
+          dueReminderDays: true,
+        },
       },
     },
   });

@@ -9,10 +9,10 @@ import { Input, Select } from "@/components/ui/input";
 
 export function TaskFilterBar({
   members,
-  tags,
+  teams,
 }: {
   members: { id: string; name: string }[];
-  tags: { id: string; name: string }[];
+  teams: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -31,7 +31,7 @@ export function TaskFilterBar({
   }
 
   const get = (key: string) => searchParams.get(key) ?? "";
-  const hasFilters = ["q", "status", "assignee", "tag", "from", "to"].some((key) => get(key));
+  const hasFilters = ["q", "status", "assignee", "team", "from", "to"].some((key) => get(key));
 
   return (
     <div
@@ -65,15 +65,8 @@ export function TaskFilterBar({
         </Select>
       </Field>
 
-      <Field label="Etiket">
-        <Select value={get("tag")} onChange={(e) => update("tag", e.target.value)}>
-          <option value="">Tümü</option>
-          {tags.map((tag) => (
-            <option key={tag.id} value={tag.id}>
-              {tag.name}
-            </option>
-          ))}
-        </Select>
+      <Field label="Birim">
+        <TeamSelect teams={teams} value={get("team")} onChange={(value) => update("team", value)} />
       </Field>
 
       <Field label="Bitiş (başlangıç)">
@@ -162,5 +155,29 @@ function Field({
       </span>
       {children}
     </label>
+  );
+}
+
+/** Birim filtresi: proje ve projeler-arasi gorev listeleri ortak kullanir. */
+export function TeamSelect({
+  teams,
+  value,
+  onChange,
+}: {
+  teams: { id: string; name: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Select value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Tümü</option>
+      <option value="mine">Birimlerim</option>
+      <option value="none">Birimsiz</option>
+      {teams.map((team) => (
+        <option key={team.id} value={team.id}>
+          {team.name}
+        </option>
+      ))}
+    </Select>
   );
 }

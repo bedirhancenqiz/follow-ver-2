@@ -5,14 +5,17 @@ import { useEffect, useState, useTransition } from "react";
 import { PRIORITY_LABELS, PRIORITY_ORDER } from "@/lib/labels";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
+import { TeamSelect } from "./task-filter-bar";
 
 /** SPEC.md §5.3 filtre cubugu: Ara, Proje, Atanan, Oncelik, Filtreleri temizle. */
 export function WorkspaceFilterBar({
   projects,
   members,
+  teams,
 }: {
   projects: { id: string; key: string; name: string }[];
   members: { id: string; name: string }[];
+  teams: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -30,7 +33,7 @@ export function WorkspaceFilterBar({
   }
 
   const get = (key: string) => searchParams.get(key) ?? "";
-  const hasFilters = ["q", "project", "assignee", "priority"].some((key) => get(key));
+  const hasFilters = ["q", "project", "assignee", "team", "priority"].some((key) => get(key));
 
   return (
     <div
@@ -62,6 +65,10 @@ export function WorkspaceFilterBar({
             </option>
           ))}
         </Select>
+      </Field>
+
+      <Field label="Birim">
+        <TeamSelect teams={teams} value={get("team")} onChange={(value) => update("team", value)} />
       </Field>
 
       <Field label="Öncelik">

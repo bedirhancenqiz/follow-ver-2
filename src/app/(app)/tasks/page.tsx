@@ -7,6 +7,7 @@ import { parseView, VIEW_COOKIE } from "@/lib/view-preference";
 import type { SearchParams } from "@/lib/task-filters";
 import { loadMemberProjectIds } from "@/server/queries/dashboard";
 import { loadMemberProjectsBasic } from "@/server/queries/projects";
+import { loadTeamOptions } from "@/server/queries/teams";
 import {
   loadWorkspaceMembers,
   loadWorkspaceTasks,
@@ -35,10 +36,11 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     parseView(rawSearchParams.view) ?? parseView(cookieStore.get(VIEW_COOKIE)?.value) ?? "board";
 
   const projectIds = await loadMemberProjectIds(user.id);
-  const [tasksRaw, members, projects] = await Promise.all([
+  const [tasksRaw, members, projects, teams] = await Promise.all([
     loadWorkspaceTasks(user.id, projectIds, filters),
     loadWorkspaceMembers(projectIds),
     loadMemberProjectsBasic(user.id),
+    loadTeamOptions(),
   ]);
 
   const tasks: WorkspaceTaskCard[] = tasksRaw.map((task) => ({
@@ -52,6 +54,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     assignee: task.assignee
       ? { name: task.assignee.name, avatar: avatarUrl(task.assignee.avatarPath) }
       : null,
+    team: task.team,
   }));
 
   const activeFilterLabels = [
@@ -62,6 +65,11 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         ? "Atanmamış"
         : (members.find((m) => m.id === filters.assignee)?.name ?? null),
     filters.priority ? PRIORITY_LABELS[filters.priority] : null,
+    filters.team === "mine"
+      ? "Birimlerim"
+      : filters.team === "none"
+        ? "Birimsiz"
+        : (teams.find((t) => t.id === filters.team)?.name ?? null),
   ].filter((label): label is string => Boolean(label));
   const kicker =
     (activeFilterLabels.length ? `${activeFilterLabels.join(" · ")} — ` : "") +
@@ -86,7 +94,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         </div>
       </header>
 
-      <WorkspaceFilterBar projects={projects} members={members} />
+      <WorkspaceFilterBar projects={projects} members={members} teams={teams} />
 
       <div className="pt-4">
         {view === "board" ? (

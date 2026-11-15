@@ -45,11 +45,17 @@ harici CDN/SaaS kullanılmaz, Next.js ve Prisma'nın sürüm/telemetri sorgular�
 
 ## 2. Dosyaları sunucuya alın
 
+Teslim paketi (`follow-teslim-<tarih>.tar.gz`) ile:
+
 ```bash
 sudo mkdir -p /opt/follow && sudo chown "$USER" /opt/follow
-git clone <depo-adresi> /opt/follow
+tar -xzf follow-teslim-<tarih>.tar.gz -C /opt/follow
 cd /opt/follow/follow
 ```
+
+Paketin bütünlüğü yanındaki `.sha256` dosyasıyla doğrulanır: `sha256sum -c follow-teslim-<tarih>.tar.gz.sha256`.
+
+Depoya erişiminiz varsa paket yerine `git clone <depo-adresi> /opt/follow` da kullanılabilir.
 
 ---
 
@@ -214,9 +220,13 @@ docker compose -f docker-compose.prod.yml up -d nginx app
 ```bash
 cd /opt/follow/follow
 ./scripts/backup.sh                                    # önce yedek alın
-git pull
+git pull                                               # veya yeni teslim paketini açın (aşağıya bakın)
 docker compose -f docker-compose.prod.yml up -d --build
 ```
+
+Teslim paketiyle güncellerken paketi aynı klasörün üzerine açın:
+`tar -xzf follow-teslim-<tarih>.tar.gz -C /opt/follow`. Paket `.env` dosyasını ve
+`docker/nginx/certs/` klasörünü içermez, bu yüzden ayarlarınız ve sertifikanız korunur.
 
 Bekleyen veritabanı migration'ları konteyner açılışında otomatik uygulanır;
 ayrıca komut çalıştırmanız gerekmez. Kullanılmayan eski imajları temizlemek için:

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { TaskPriority, TaskStatus } from "@/generated/prisma/client";
 import { PRIORITY_LABELS, PRIORITY_ORDER, STATUS_LABELS, STATUS_ORDER } from "@/lib/labels";
 import { createTaskAction, updateTaskAction, type TaskState } from "@/server/actions/tasks";
@@ -14,6 +14,7 @@ export type TaskFormValues = {
   title: string;
   description: string;
   assigneeId: string;
+  teamId: string;
   status: TaskStatus;
   priority: TaskPriority;
   startDate: string;
@@ -25,6 +26,7 @@ export const EMPTY_TASK: TaskFormValues = {
   title: "",
   description: "",
   assigneeId: "",
+  teamId: "",
   status: "TODO",
   priority: "MEDIUM",
   startDate: "",
@@ -35,24 +37,29 @@ export const EMPTY_TASK: TaskFormValues = {
 export function TaskForm({
   projectId,
   members,
-  tags,
+  teams,
   mode,
   values = EMPTY_TASK,
   onCancel,
+  onSaved,
   idPrefix,
 }: {
   projectId: string;
   members: { id: string; name: string }[];
-  tags: { id: string; name: string; color: string }[];
+  teams: { id: string; name: string; color: string }[];
   mode: "create" | "edit";
   values?: TaskFormValues;
   onCancel?: () => void;
+  /** Basarili kayittan sonra (ör. pencereyi kapatip kucuk bildirim gostermek icin). */
+  onSaved?: (message: string) => void;
   idPrefix: string;
 }) {
-  const [state, action, pending] = useActionState<TaskState, FormData>(
-    mode === "create" ? createTaskAction : updateTaskAction,
-    {},
-  );
+  // Geri cagri action icinde yapilir (effect'te setState React Compiler kuralina takilir).
+  const [state, action, pending] = useActionState<TaskState, FormData>(async (prev, formData) => {
+    const result = await (mode === "create" ? createTaskAction : updateTaskAction)(prev, formData);
+    if (result.ok && onSaved) onSaved(result.message ?? "Kaydedildi.");
+    return result;
+  }, {});
 
   // React 19 form'u aksiyondan sonra sifirlar. Hata halinde sunucudan donen ham degerler,
   // basarili olusturmada bos degerler kullanilir; stamp alanlari yeniden kurar.
@@ -63,6 +70,7 @@ export function TaskForm({
         title: echo.title,
         description: echo.description,
         assigneeId: echo.assigneeId,
+        teamId: echo.teamId,
         status: echo.status as TaskStatus,
         priority: echo.priority as TaskPriority,
         startDate: echo.startDate,
@@ -97,21 +105,33 @@ export function TaskForm({
             rows={4}
             maxLength={10000}
             defaultValue={current.description}
-            placeholder="@ ile kişi etiketleyin; Atanan boşsa görev ilk etiketlenen kişiye atanır"
+            placeholder="@ ile kişi etiketleyin; Atanan ve Birim boşsa görev ilk etiketlenen kişiye atanır"
           />
           <p className="text-muted mt-1 text-xs">
             Markdown desteklenir: **kalın**, *italik*, `kod`, - liste, [bağlantı](adres)
           </p>
         </div>
 
-        <div className="grid gap-3 min-[901px]:grid-cols-2">
+        {/* Proje etiketleri formda gosterilmez (atama birimle yapilir); duzenlemede mevcut
+            etiketler kaybolmasin diye aynen geri gonderilir (updateTaskAction etiketleri
+            silip yeniden yazar). */}
+        {current.tagIds.map((id) => (
+          <input key={id} type="hidden" name="tagIds" value={id} />
+        ))}
+
+        <AssignmentFields
+          idPrefix={idPrefix}
+          members={members}
+          teams={teams}
+          initialTeamId={current.teamId}
+          initialAssigneeId={current.assigneeId}
+        >
           <div>
-            <Label htmlFor={`${idPrefix}-assignee`}>Atanan</Label>
-            <Select id={`${idPrefix}-assignee`} name="assigneeId" defaultValue={current.assigneeId}>
-              <option value="">Atanmamış</option>
-              {members.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
+            <Label htmlFor={`${idPrefix}-status`}>Durum</Label>
+            <Select id={`${idPrefix}-status`} name="status" defaultValue={current.status}>
+              {STATUS_ORDER.map((status) => (
+                <option key={status} value={status}>
+                  {STATUS_LABELS[status]}
                 </option>
               ))}
             </Select>
@@ -135,16 +155,6 @@ export function TaskForm({
             />
           </div>
           <div>
-            <Label htmlFor={`${idPrefix}-status`}>Durum</Label>
-            <Select id={`${idPrefix}-status`} name="status" defaultValue={current.status}>
-              {STATUS_ORDER.map((status) => (
-                <option key={status} value={status}>
-                  {STATUS_LABELS[status]}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
             <Label htmlFor={`${idPrefix}-priority`}>Öncelik</Label>
             <Select id={`${idPrefix}-priority`} name="priority" defaultValue={current.priority}>
               {PRIORITY_ORDER.map((priority) => (
@@ -154,32 +164,7 @@ export function TaskForm({
               ))}
             </Select>
           </div>
-        </div>
-
-        {tags.length > 0 && (
-          <fieldset>
-            <legend className="mb-1.5 text-xs text-[color-mix(in_srgb,var(--color-text)_70%,transparent)]">
-              Etiketler
-            </legend>
-            <div className="flex flex-wrap gap-2">
-              {tags.map((tag) => (
-                <label
-                  key={tag.id}
-                  className="flex cursor-pointer items-center gap-1.5 border border-[var(--color-divider)] px-2 py-1 text-xs hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
-                >
-                  <input
-                    type="checkbox"
-                    name="tagIds"
-                    value={tag.id}
-                    defaultChecked={current.tagIds.includes(tag.id)}
-                  />
-                  <span className="h-2 w-2" style={{ backgroundColor: tag.color }} />
-                  {tag.name}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
+        </AssignmentFields>
       </div>
 
       {state.error && <Alert kind="error">{state.error}</Alert>}
@@ -196,5 +181,105 @@ export function TaskForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Atama: once birim (aciklamanin hemen altinda, rozet olarak), sonra kisi. Birim secilince gorev
+ * birimin tamamina gider ve "Atanan" pasife duser (secili kisi gonderilmez). Ayni rozete tekrar
+ * tiklamak secimi kaldirir. Durum, form her yanitta `key` ile yeniden kuruldugu icin burada tutulur.
+ */
+function AssignmentFields({
+  idPrefix,
+  members,
+  teams,
+  initialTeamId,
+  initialAssigneeId,
+  children,
+}: {
+  idPrefix: string;
+  members: { id: string; name: string }[];
+  teams: { id: string; name: string; color: string }[];
+  initialTeamId: string;
+  initialAssigneeId: string;
+  children: React.ReactNode;
+}) {
+  const [teamId, setTeamId] = useState(initialTeamId);
+  const team = teams.find((t) => t.id === teamId);
+
+  return (
+    <>
+      <fieldset>
+        <legend className="mb-1.5 text-xs text-[color-mix(in_srgb,var(--color-text)_70%,transparent)]">
+          Birim
+        </legend>
+        <input type="hidden" name="teamId" value={teamId} />
+        {teams.length === 0 ? (
+          <p className="text-muted text-xs">
+            Henüz birim yok. Yönetici &quot;Birimler&quot; sayfasından ekleyebilir.
+          </p>
+        ) : (
+          <div role="group" aria-label="Birim" className="flex flex-wrap gap-2">
+            {teams.map((option) => {
+              const selected = option.id === teamId;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setTeamId(selected ? "" : option.id)}
+                  className={`flex items-center gap-1.5 border px-2.5 py-1 text-xs font-semibold ${
+                    selected
+                      ? "text-[var(--color-text)]"
+                      : "border-[var(--color-divider)] hover:border-[color-mix(in_srgb,var(--color-text)_45%,transparent)]"
+                  }`}
+                  style={
+                    selected
+                      ? {
+                          borderColor: option.color,
+                          backgroundColor: `color-mix(in srgb, ${option.color} 18%, transparent)`,
+                        }
+                      : undefined
+                  }
+                >
+                  <span className="h-2 w-2 shrink-0" style={{ backgroundColor: option.color }} />
+                  {option.name}
+                  {selected && <span aria-hidden>✓</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {team && (
+          <p className="text-muted mt-1.5 text-xs">
+            Görev {team.name} biriminin tamamına atanır; birimin bu projedeki üyeleri bildirim alır.
+          </p>
+        )}
+      </fieldset>
+
+      <div className="grid gap-3 min-[901px]:grid-cols-2">
+        <div>
+          <Label htmlFor={`${idPrefix}-assignee`}>Atanan</Label>
+          <Select
+            id={`${idPrefix}-assignee`}
+            name="assigneeId"
+            defaultValue={initialAssigneeId}
+            disabled={Boolean(team)}
+            title={
+              team ? "Görev birime atandı; kişi seçmek için birim seçimini kaldırın." : undefined
+            }
+            className="disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <option value="">{team ? `${team.name} birimi` : "Atanmamış"}</option>
+            {members.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+        {children}
+      </div>
+    </>
   );
 }

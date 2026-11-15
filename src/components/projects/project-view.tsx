@@ -9,7 +9,6 @@ import { ViewToggle } from "./view-toggle";
 import { ProjectHeader } from "./project-header";
 import { ProjectRealtime } from "./project-realtime";
 import { MembersCard } from "./members-card";
-import { TagsCard } from "./tags-card";
 import { NewTaskForm } from "./new-task-form";
 import { TaskFilterBar } from "./task-filter-bar";
 import { TaskList, type ListRow } from "./task-list";
@@ -60,14 +59,14 @@ export function ProjectView({
                 <NewTaskForm
                   projectId={project.id}
                   members={memberOptions}
-                  tags={board.tags}
+                  teams={board.teams}
                   openByDefault={openNewTask}
                 />
               )}
             </div>
           </div>
 
-          <TaskFilterBar members={memberOptions} tags={board.tags} />
+          <TaskFilterBar members={memberOptions} teams={board.teams} />
 
           {view === "board" ? (
             <TaskBoard
@@ -101,7 +100,6 @@ export function ProjectView({
             isOwner={isOwner}
             addableUsers={addableUsers}
           />
-          <TagsCard projectId={project.id} tags={board.tags} isOwner={isOwner} />
         </div>
       </div>
     </div>
@@ -125,7 +123,7 @@ function toColumns(tasks: BoardData["tasks"]): BoardColumns {
       assignee: task.assignee
         ? { name: task.assignee.name, avatar: avatarUrl(task.assignee.avatarPath) }
         : null,
-      tags: task.tags.map(({ tag }) => ({ id: tag.id, name: tag.name, color: tag.color })),
+      team: task.team,
     };
     columns[task.status].push(card);
   }
@@ -145,7 +143,7 @@ function toListRows(tasks: BoardData["tasks"]): ListRow[] {
     assignee: task.assignee
       ? { name: task.assignee.name, avatar: avatarUrl(task.assignee.avatarPath) }
       : null,
-    tags: task.tags.map(({ tag }) => ({ id: tag.id, name: tag.name, color: tag.color })),
+    team: task.team,
   }));
 }
 

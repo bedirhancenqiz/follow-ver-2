@@ -19,6 +19,7 @@ import { BOARD_STATUSES, type BoardStatus } from "@/lib/view-preference";
 import { setTaskStatusAction } from "@/server/actions/tasks";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { TeamChip } from "@/components/ui/team-chip";
 
 const PRIORITY_BAR: Record<TaskPriority, string> = {
   LOW: "var(--color-neutral-300)",
@@ -37,6 +38,7 @@ export type WorkspaceTaskCard = {
   dueDate: Date | null;
   project: { id: string; key: string; name: string };
   assignee: { name: string; avatar: string | null } | null;
+  team: { id: string; name: string; color: string } | null;
 };
 
 /**
@@ -161,6 +163,11 @@ function Card({ task, dragging }: { task: WorkspaceTaskCard; dragging: boolean }
           </div>
           <p className="font-heading text-sm leading-tight font-extrabold">{task.title}</p>
           <p className="text-muted text-xs">{task.project.name}</p>
+          {task.team && (
+            <span>
+              <TeamChip name={task.team.name} color={task.team.color} />
+            </span>
+          )}
           <div className="flex items-center justify-between gap-2">
             {task.assignee ? (
               <span className="flex min-w-0 items-center gap-1.5">

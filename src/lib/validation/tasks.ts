@@ -35,6 +35,8 @@ export const createTaskSchema = z.object({
   title: titleSchema,
   description: descriptionSchema,
   assigneeId: optionalIdSchema,
+  /** Birim (bos = birimsiz). Kisi yerine ya da kisiyle birlikte atanabilir. */
+  teamId: optionalIdSchema,
   status: taskStatusSchema,
   priority: taskPrioritySchema,
   startDate: startDateSchema,

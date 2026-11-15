@@ -10,6 +10,7 @@ const task: MailTask = {
   statusLabel: "Yapılacak",
   priorityLabel: "Yüksek",
   assigneeName: "Ali",
+  teamName: "Satış Ekibi",
   startDate: null,
   dueDate: new Date(Date.UTC(2026, 10, 20)),
   tags: ["müşteri"],

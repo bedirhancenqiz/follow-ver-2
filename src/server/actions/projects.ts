@@ -9,9 +9,9 @@ import { removeAttachmentFiles, storedNamesOfProject } from "@/server/attachment
 import { evictFromProject } from "@/server/realtime";
 import {
   createProjectSchema,
+  dueReminderLabel,
   projectMemberSchema,
   projectRoleSchema,
-  tagSchema,
   updateProjectSchema,
 } from "@/lib/validation/projects";
 
@@ -44,9 +44,10 @@ export async function createProjectAction(
     key: formData.get("key") ?? "",
     name: formData.get("name") ?? "",
     description: formData.get("description") ?? "",
+    dueReminderDays: formData.get("dueReminderDays") ?? "",
   });
   if (!parsed.success) return { error: issue(parsed.error) };
-  const { key, name, description } = parsed.data;
+  const { key, name, description, dueReminderDays } = parsed.data;
 
   if (await prisma.project.findUnique({ where: { key } })) {
     return { error: `"${key}" kodu başka bir projede kullanılıyor.` };
@@ -57,6 +58,7 @@ export async function createProjectAction(
       key,
       name,
       description,
+      dueReminderDays,
       createdById: admin.id,
       members: { create: { userId: admin.id, role: "OWNER" } },
     },
@@ -81,9 +83,10 @@ export async function updateProjectAction(
     projectId: formData.get("projectId") ?? "",
     name: formData.get("name") ?? "",
     description: formData.get("description") ?? "",
+    dueReminderDays: formData.get("dueReminderDays") ?? "",
   });
   if (!parsed.success) return { error: issue(parsed.error) };
-  const { projectId, name, description } = parsed.data;
+  const { projectId, name, description, dueReminderDays } = parsed.data;
 
   let actorId: string;
   try {
@@ -95,9 +98,12 @@ export async function updateProjectAction(
 
   const before = await prisma.project.findUnique({
     where: { id: projectId },
-    select: { name: true, description: true },
+    select: { name: true, description: true, dueReminderDays: true },
   });
-  await prisma.project.update({ where: { id: projectId }, data: { name, description } });
+  await prisma.project.update({
+    where: { id: projectId },
+    data: { name, description, dueReminderDays },
+  });
 
   const entries: ActivityEntry[] = [];
   const nameChange = fieldChange("name", before?.name, name);
@@ -109,6 +115,14 @@ export async function updateProjectAction(
       projectId,
       meta: { field: "description" },
     });
+  }
+  const reminderChange = fieldChange(
+    "dueReminderDays",
+    before ? dueReminderLabel(before.dueReminderDays) : null,
+    dueReminderLabel(dueReminderDays),
+  );
+  if (reminderChange) {
+    entries.push({ actorId, action: "PROJECT_UPDATED", projectId, meta: reminderChange });
   }
   await logActivity(entries);
 
@@ -226,55 +240,5 @@ export async function setProjectMemberRoleAction(
     where: { projectId_userId: { projectId, userId } },
     data: { role },
   });
-  revalidateProject(projectId);
-}
-
-// ---------- Etiketler ----------
-
-export async function createTagAction(
-  _prev: ProjectState,
-  formData: FormData,
-): Promise<ProjectState> {
-  const parsed = tagSchema.safeParse({
-    projectId: formData.get("projectId") ?? "",
-    name: formData.get("name") ?? "",
-    color: formData.get("color") ?? "#71717a",
-  });
-  if (!parsed.success) return { error: issue(parsed.error) };
-  const { projectId, name, color } = parsed.data;
-
-  let actorId: string;
-  try {
-    const access = await assertProjectOwner(projectId);
-    actorId = access.user.id;
-  } catch (err) {
-    return { error: accessMessage(err) };
-  }
-
-  const existing = await prisma.tag.findUnique({ where: { projectId_name: { projectId, name } } });
-  if (existing) return { error: `"${name}" etiketi zaten var.` };
-
-  await prisma.tag.create({ data: { projectId, name, color } });
-  await logActivity({ actorId, action: "TAG_ADDED", projectId, meta: { subject: name } });
-  revalidateProject(projectId);
-  return { ok: true, message: `"${name}" etiketi eklendi.` };
-}
-
-export async function deleteTagAction(projectId: string, tagId: string): Promise<void> {
-  const { user } = await assertProjectOwner(projectId);
-  // Etiket yalnizca bu projeye aitse silinir.
-  const tag = await prisma.tag.findFirst({
-    where: { id: tagId, projectId },
-    select: { name: true },
-  });
-  await prisma.tag.deleteMany({ where: { id: tagId, projectId } });
-  if (tag) {
-    await logActivity({
-      actorId: user.id,
-      action: "TAG_REMOVED",
-      projectId,
-      meta: { subject: tag.name },
-    });
-  }
   revalidateProject(projectId);
 }

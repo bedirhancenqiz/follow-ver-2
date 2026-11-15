@@ -16,10 +16,12 @@ import type { TaskFormValues } from "./task-form";
 export function TaskQuickFields({
   projectId,
   members,
+  teams,
   values,
 }: {
   projectId: string;
   members: { id: string; name: string }[];
+  teams: { id: string; name: string; color: string }[];
   values: TaskFormValues;
 }) {
   const [state, action, pending] = useActionState<TaskState, FormData>(updateTaskAction, {});
@@ -34,6 +36,7 @@ export function TaskQuickFields({
         title: echo.title,
         description: echo.description,
         assigneeId: echo.assigneeId,
+        teamId: echo.teamId,
         status: echo.status as TaskStatus,
         priority: echo.priority as TaskPriority,
         startDate: echo.startDate,
@@ -107,6 +110,20 @@ export function TaskQuickFields({
             {members.map((member) => (
               <option key={member.id} value={member.id}>
                 {member.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        <div className="field">
+          <label className="mb-1.5 block text-xs text-[color-mix(in_srgb,var(--color-text)_70%,transparent)]">
+            Birim
+          </label>
+          <Select name="teamId" defaultValue={current.teamId} onChange={autoSubmit}>
+            <option value="">Birim yok</option>
+            {teams.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.name}
               </option>
             ))}
           </Select>

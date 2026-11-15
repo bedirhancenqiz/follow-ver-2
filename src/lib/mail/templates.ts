@@ -116,6 +116,7 @@ export type MailTask = {
   statusLabel: string;
   priorityLabel: string;
   assigneeName: string | null;
+  teamName: string | null;
   startDate: Date | null;
   dueDate: Date | null;
   tags: string[];
@@ -138,6 +139,7 @@ function taskCardHtml(task: MailTask): string {
     ["Durum", task.statusLabel],
     ["Öncelik", task.priorityLabel],
     ["Atanan", task.assigneeName ?? "Atanmamış"],
+    ...(task.teamName ? ([["Birim", task.teamName]] as [string, string][]) : []),
     ["Başlangıç", day(task.startDate)],
     ["Termin", day(task.dueDate)],
   ];
@@ -165,6 +167,7 @@ function taskCardText(task: MailTask): string {
     `Durum: ${task.statusLabel}`,
     `Öncelik: ${task.priorityLabel}`,
     `Atanan: ${task.assigneeName ?? "Atanmamış"}`,
+    ...(task.teamName ? [`Birim: ${task.teamName}`] : []),
     `Başlangıç: ${day(task.startDate)}`,
     `Termin: ${day(task.dueDate)}`,
   ];
@@ -181,23 +184,30 @@ function noteHtml(note: string): string {
     : "";
 }
 
-/** Gorev atandiginda atanan kisiye: gorevin tam icerigi (8B). */
+/**
+ * Gorev atandiginda: kisiye atamada atanan kisiye, birime atamada (teamName verilir) birimin
+ * her uyesine gider. Gorevin tam icerigini tasir (8B).
+ */
 export function taskAssignedMail(opts: {
   to: string;
   name: string;
   assignerName: string;
+  teamName?: string;
   task: MailTask;
 }): MailMessage {
-  const { task } = opts;
+  const { task, teamName } = opts;
   const link = appUrl(task.path);
+  const whom = teamName ? `${teamName} birimine` : "size";
   return {
     to: opts.to,
-    subject: `Size görev atandı: ${task.ref} ${task.title}`,
-    text: `Merhaba ${opts.name},\n\n${opts.assignerName}, "${task.projectName}" projesinde size bir görev atadı.\n\n${taskCardText(task)}`,
+    subject: teamName
+      ? `${teamName} birimine görev atandı: ${task.ref} ${task.title}`
+      : `Size görev atandı: ${task.ref} ${task.title}`,
+    text: `Merhaba ${opts.name},\n\n${opts.assignerName}, "${task.projectName}" projesinde ${whom} bir görev atadı.\n\n${taskCardText(task)}`,
     html: layout(
-      "Size görev atandı",
+      teamName ? `${teamName} birimine görev atandı` : "Size görev atandı",
       `<p>Merhaba ${escapeHtml(opts.name)},</p>
-<p>${escapeHtml(opts.assignerName)}, <b>${escapeHtml(task.projectName)}</b> projesinde size bir görev atadı.</p>
+<p>${escapeHtml(opts.assignerName)}, <b>${escapeHtml(task.projectName)}</b> projesinde ${escapeHtml(whom)} bir görev atadı.</p>
 ${taskCardHtml(task)}
 <p><a href="${link}" style="${BTN_STYLE}">Görevi aç</a></p>`,
     ),
@@ -287,16 +297,26 @@ export function taskDueReminderMail(opts: {
   path: string;
   dueDate: Date;
   priorityLabel: string;
+  /** "dueSoon" icin vadeye kalan gun (varsayilan 1 = yarin). */
+  daysLeft?: number;
 }): MailMessage {
   const link = appUrl(opts.path);
+  const daysLeft = opts.daysLeft ?? 1;
   // Vade gun hassasiyetinde, UTC gece yarisinda saklanir.
   const due = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "UTC" }).format(
     opts.dueDate,
   );
-  const heading = opts.kind === "dueSoon" ? "Görevin vadesi yarın" : "Görevin vadesi geçti";
+  const heading =
+    opts.kind === "overdue"
+      ? "Görevin vadesi geçti"
+      : daysLeft === 1
+        ? "Görevin vadesi yarın"
+        : `Görevin vadesine ${daysLeft} gün kaldı`;
   const lead =
     opts.kind === "dueSoon"
-      ? `Size atanan görevin bitiş tarihi yarın (${due}).`
+      ? daysLeft === 1
+        ? `Size atanan görevin bitiş tarihi yarın (${due}).`
+        : `Size atanan görevin bitiş tarihine ${daysLeft} gün kaldı (${due}).`
       : `Size atanan görevin bitiş tarihi geçti (${due}) ve görev hâlâ açık.`;
   return {
     to: opts.to,

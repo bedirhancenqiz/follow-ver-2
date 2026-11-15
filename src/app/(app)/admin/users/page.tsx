@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/dal";
 import { appUrl } from "@/lib/mail";
 import {
   cancelInvitationAction,
+  deleteUserAction,
   resendInvitationAction,
   setUserActiveAction,
   setUserRoleAction,
@@ -12,6 +13,7 @@ import { InviteForm } from "@/components/admin/invite-form";
 import { CreateUserForm } from "@/components/admin/create-user-form";
 import { ResetPasswordForm } from "@/components/admin/reset-password-form";
 import { Button } from "@/components/ui/button";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Badge } from "@/components/ui/badge";
 import {
   PageHeader,
@@ -31,6 +33,7 @@ export default async function AdminUsersPage() {
 
   const [users, invitations] = await Promise.all([
     prisma.user.findMany({
+      where: { deletedAt: null },
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
       select: {
         id: true,
@@ -125,6 +128,13 @@ export default async function AdminUsersPage() {
                             </Button>
                           </form>
                           <ResetPasswordForm userId={u.id} />
+                          <form action={deleteUserAction.bind(null, u.id)}>
+                            <ConfirmSubmit
+                              message={`${u.name} kalıcı olarak silinecek: giriş yapamaz, tüm proje ve birim üyelikleri kaldırılır, üzerindeki görevler "Atanmamış" olur. Yazdığı yorum ve mesajlar adıyla kalır. Bu işlem geri alınamaz. Onaylıyor musunuz?`}
+                            >
+                              Sil
+                            </ConfirmSubmit>
+                          </form>
                         </div>
                       )}
                     </td>

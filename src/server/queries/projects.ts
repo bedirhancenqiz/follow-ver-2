@@ -73,7 +73,7 @@ export async function loadProjectBoard(
       ? [{ position: "asc" as const }, { number: "asc" as const }]
       : taskOrderBy(filters.sort);
 
-  const [members, tags, tasks, totalTasks] = await Promise.all([
+  const [members, teams, tasks, totalTasks] = await Promise.all([
     prisma.projectMember.findMany({
       where: { projectId },
       include: {
@@ -81,26 +81,30 @@ export async function loadProjectBoard(
       },
       orderBy: [{ role: "asc" }, { user: { name: "asc" } }],
     }),
-    prisma.tag.findMany({ where: { projectId }, orderBy: { name: "asc" } }),
+    // Birimler sistem genelidir (yonetici tanimlar); gorev formu ve filtre icin.
+    prisma.team.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, color: true },
+    }),
     prisma.task.findMany({
       where,
       orderBy,
       include: {
         assignee: { select: { id: true, name: true, avatarPath: true } },
-        tags: { include: { tag: true } },
+        team: { select: { id: true, name: true, color: true } },
       },
       take: 200,
     }),
     prisma.task.count({ where: { projectId } }),
   ]);
 
-  return { members, tags, tasks, totalTasks };
+  return { members, teams, tasks, totalTasks };
 }
 
 export type BoardData = Awaited<ReturnType<typeof loadProjectBoard>>;
 export type BoardTask = BoardData["tasks"][number];
 export type BoardMember = BoardData["members"][number];
-export type BoardTag = BoardData["tags"][number];
+export type BoardTeam = BoardData["teams"][number];
 
 const ATTACHMENT_SELECT = {
   select: {
@@ -121,6 +125,7 @@ export async function loadTask(projectId: string, taskId: string) {
     where: { id: taskId, projectId },
     include: {
       assignee: { select: { id: true, name: true, avatarPath: true } },
+      team: { select: { id: true, name: true, color: true } },
       createdBy: { select: { id: true, name: true } },
       tags: { include: { tag: true } },
       attachments: ATTACHMENT_SELECT,

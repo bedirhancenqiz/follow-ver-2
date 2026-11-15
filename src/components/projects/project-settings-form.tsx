@@ -5,15 +5,18 @@ import { updateProjectAction, type ProjectState } from "@/server/actions/project
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
+import { DueReminderSelect } from "./due-reminder-select";
 
 export function ProjectSettingsForm({
   projectId,
   name,
   description,
+  dueReminderDays,
 }: {
   projectId: string;
   name: string;
   description: string | null;
+  dueReminderDays: number;
 }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<ProjectState, FormData>(updateProjectAction, {});
@@ -45,6 +48,7 @@ export function ProjectSettingsForm({
           defaultValue={description ?? ""}
         />
       </div>
+      <DueReminderSelect id="project-due-reminder" defaultValue={dueReminderDays} />
       {state.error && <Alert kind="error">{state.error}</Alert>}
       {state.ok && state.message && <Alert kind="success">{state.message}</Alert>}
       <div className="flex gap-2">

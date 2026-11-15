@@ -19,36 +19,42 @@ export const projectDescriptionSchema = z
   .max(2000, "Açıklama en fazla 2000 karakter olabilir.")
   .transform((v) => (v.trim() ? v.trim() : null));
 
+/** Vade hatirlatmasinin vadeden kac gun once gidecegi; 0 = gonderilmez. */
+export const DUE_REMINDER_OPTIONS = [0, 1, 2, 3, 5, 7, 14] as const;
+export const DUE_REMINDER_MAX_DAYS = 14;
+
+export function dueReminderLabel(days: number): string {
+  if (days === 0) return "Gönderme";
+  return `Vadeden ${days} gün önce`;
+}
+
+/** Form alani bos gelirse (eski istemci) varsayilan 1 gun. */
+export const dueReminderDaysSchema = z
+  .string()
+  .transform((v) => (v.trim() === "" ? 1 : Number(v)))
+  .refine(
+    (v) => (DUE_REMINDER_OPTIONS as readonly number[]).includes(v),
+    "Geçersiz hatırlatma süresi.",
+  );
+
 export const projectRoleSchema = z.enum(["OWNER", "MEMBER"]);
 
 export const createProjectSchema = z.object({
   key: projectKeySchema,
   name: projectNameSchema,
   description: projectDescriptionSchema,
+  dueReminderDays: dueReminderDaysSchema,
 });
 
 export const updateProjectSchema = z.object({
   projectId: z.string().min(1),
   name: projectNameSchema,
   description: projectDescriptionSchema,
+  dueReminderDays: dueReminderDaysSchema,
 });
 
 export const projectMemberSchema = z.object({
   projectId: z.string().min(1),
   userId: z.string().min(1, "Kullanıcı seçin."),
   role: projectRoleSchema,
-});
-
-export const tagSchema = z.object({
-  projectId: z.string().min(1),
-  name: z
-    .string()
-    .trim()
-    .min(1, "Etiket adı gerekli.")
-    .max(30, "Etiket adı en fazla 30 karakter olabilir."),
-  color: z
-    .string()
-    .trim()
-    .regex(/^#[0-9a-fA-F]{6}$/, "Renk #rrggbb biçiminde olmalı.")
-    .transform((v) => v.toLowerCase()),
 });

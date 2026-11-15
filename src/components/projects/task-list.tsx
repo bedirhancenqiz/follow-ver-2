@@ -12,9 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { BulkActionBar } from "@/components/ui/bulk-action-bar";
 import { Checkbox, SELECTED_ROW_CLASS } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/input";
+import { TeamChip } from "@/components/ui/team-chip";
 import { SMTP_NOT_CONFIGURED } from "@/lib/validation/task-email";
 import { TaskEmailDialog } from "./task-email-dialog";
-import { TagChip } from "./tag-chip";
 
 // Istemci bileseni src/lib/uploads.ts import etmemeli (node:fs cekiyor, Turbopack build'i
 // kirar — bkz. CLAUDE.md "bilinmesi gereken tuzaklar"); avatar adresi sunucuda cozulur.
@@ -26,7 +26,7 @@ export type ListRow = {
   priority: TaskPriority;
   dueDate: Date | null;
   assignee: { name: string; avatar: string | null } | null;
-  tags: { id: string; name: string; color: string }[];
+  team: { id: string; name: string; color: string } | null;
 };
 
 export function TaskList({
@@ -156,13 +156,6 @@ export function TaskList({
                   >
                     {task.title}
                   </Link>
-                  {task.tags.length > 0 && (
-                    <span className="ml-2 inline-flex flex-wrap gap-1 align-middle">
-                      {task.tags.map((tag) => (
-                        <TagChip key={tag.id} name={tag.name} color={tag.color} />
-                      ))}
-                    </span>
-                  )}
                 </td>
                 <td className="px-2 py-2">
                   <Select
@@ -185,6 +178,11 @@ export function TaskList({
                   </Badge>
                 </td>
                 <td className="px-2 py-2 text-[13px]">
+                  {task.team && (
+                    <span className="mb-1 block">
+                      <TeamChip name={task.team.name} color={task.team.color} />
+                    </span>
+                  )}
                   {task.assignee ? (
                     <span className="flex items-center gap-2">
                       <Avatar
@@ -195,7 +193,7 @@ export function TaskList({
                       />
                       <span className="truncate">{task.assignee.name}</span>
                     </span>
-                  ) : (
+                  ) : task.team ? null : (
                     <span className="text-muted">Atanmamış</span>
                   )}
                 </td>

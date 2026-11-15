@@ -4,17 +4,17 @@ import { PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS, STATUS_TONES } from "@/
 import { isMailConfigured } from "@/lib/mail";
 import { Markdown } from "@/lib/markdown";
 import { avatarUrl } from "@/lib/uploads";
-import type { BoardMember, BoardTag, TaskDetail } from "@/server/queries/projects";
+import type { BoardMember, BoardTeam, TaskDetail } from "@/server/queries/projects";
 import { deleteTaskAction } from "@/server/actions/tasks";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { TeamChip } from "@/components/ui/team-chip";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import type { ActivityRow } from "@/server/queries/activity";
 import { ActivityFeed } from "./activity-feed";
 import { AttachmentList } from "./attachment-list";
 import { CommentForm } from "./comment-form";
 import { CommentList } from "./comment-list";
-import { TagChip } from "./tag-chip";
 import { TaskEditForm } from "./task-edit-form";
 import { TaskEmailButton } from "./task-email-dialog";
 import { TaskFilesForm } from "./task-files-form";
@@ -26,7 +26,7 @@ export function TaskPanel({
   task,
   activity,
   members,
-  tags,
+  teams,
   backHref,
   canEdit,
   canDelete,
@@ -39,7 +39,7 @@ export function TaskPanel({
   task: TaskDetail;
   activity: ActivityRow[];
   members: BoardMember[];
-  tags: BoardTag[];
+  teams: BoardTeam[];
   backHref: string;
   canEdit: boolean;
   canDelete: boolean;
@@ -70,6 +70,12 @@ export function TaskPanel({
 
       <h2 className="font-heading mt-1 text-xl font-extrabold">{task.title}</h2>
 
+      {task.team && (
+        <div className="mt-2">
+          <TeamChip name={task.team.name} color={task.team.color} />
+        </div>
+      )}
+
       <div className="mt-4">
         {task.description ? (
           <Markdown text={task.description} projectId={projectId} />
@@ -78,24 +84,18 @@ export function TaskPanel({
         )}
       </div>
 
-      {task.tags.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {task.tags.map(({ tag }) => (
-            <TagChip key={tag.id} name={tag.name} color={tag.color} />
-          ))}
-        </div>
-      )}
-
       <div className="mt-4 border-t border-[var(--color-divider)] pt-4">
         {canEdit ? (
           <TaskQuickFields
             projectId={projectId}
             members={memberOptions}
+            teams={teams}
             values={{
               taskId: task.id,
               title: task.title,
               description: task.description ?? "",
               assigneeId: task.assigneeId ?? "",
+              teamId: task.teamId ?? "",
               status: task.status,
               priority: task.priority,
               startDate: dueDateInputValue(task.startDate),
@@ -124,6 +124,13 @@ export function TaskPanel({
                 </span>
               ) : (
                 <span className="text-muted">Atanmamış</span>
+              )}
+            </Row>
+            <Row label="Birim">
+              {task.team ? (
+                <TeamChip name={task.team.name} color={task.team.color} />
+              ) : (
+                <span className="text-muted">—</span>
               )}
             </Row>
             <Row label="Bitiş">
@@ -158,12 +165,13 @@ export function TaskPanel({
           <TaskEditForm
             projectId={projectId}
             members={memberOptions}
-            tags={tags}
+            teams={teams}
             values={{
               taskId: task.id,
               title: task.title,
               description: task.description ?? "",
               assigneeId: task.assigneeId ?? "",
+              teamId: task.teamId ?? "",
               status: task.status,
               priority: task.priority,
               startDate: dueDateInputValue(task.startDate),

@@ -26,6 +26,11 @@ const ROOTS = [
   "pg",
   "socket.io",
   "bcryptjs",
+  // server.ts zamanlayiciyi baslatir: scheduler -> due-reminders / notification-digest ->
+  // e-posta (nodemailer) ve dogrulama sabitleri (zod). Eksik olunca uretim acilista patliyordu.
+  "nodemailer",
+  "zod",
+  "next-auth",
 ];
 
 /**

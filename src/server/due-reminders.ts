@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { PRIORITY_LABELS } from "@/lib/labels";
 import { taskDueReminderMail, type DueReminderKind } from "@/lib/mail/templates";
 import { calendarDay } from "@/lib/format";
+import { DUE_REMINDER_MAX_DAYS } from "@/lib/validation/projects";
 import { createNotifications } from "@/server/notifications";
 import { queueEmail } from "@/server/notification-preferences";
 
@@ -57,7 +58,7 @@ async function claim(kind: DueReminderKind, task: Candidate): Promise<boolean> {
   return count === 1;
 }
 
-async function remind(kind: DueReminderKind, task: Candidate): Promise<void> {
+async function remind(kind: DueReminderKind, task: Candidate, daysLeft = 1): Promise<void> {
   const assignee = task.assignee!;
   const taskRef = `${task.project.key}-${task.number}`;
   const path = `/projects/${task.projectId}/tasks/${task.id}`;
@@ -67,9 +68,11 @@ async function remind(kind: DueReminderKind, task: Candidate): Promise<void> {
       userId: assignee.id,
       type: kind === "dueSoon" ? "DUE_SOON" : "TASK_OVERDUE",
       title:
-        kind === "dueSoon"
-          ? `${taskRef} görevinin vadesi yarın`
-          : `${taskRef} görevinin vadesi geçti`,
+        kind === "overdue"
+          ? `${taskRef} görevinin vadesi geçti`
+          : daysLeft === 1
+            ? `${taskRef} görevinin vadesi yarın`
+            : `${taskRef} görevinin vadesine ${daysLeft} gün kaldı`,
       body: task.title,
       link: path,
       actorId: null,
@@ -94,30 +97,38 @@ async function remind(kind: DueReminderKind, task: Candidate): Promise<void> {
         path,
         dueDate: task.dueDate!,
         priorityLabel: PRIORITY_LABELS[task.priority],
+        daysLeft,
       }),
   );
 }
 
 /**
- * Bir tur: yarin bitecek gorevler icin "vadesi yarın", vadesi gecmis acik gorevler icin
- * "vadesi geçti" (her vade icin bir kez). Zamanlayici bunu periyodik cagirir; tekrar
- * cagrilmasi guvenlidir.
+ * Bir tur: vadesine projenin hatirlatma suresi (`Project.dueReminderDays`, 0 = kapali) kadar
+ * veya daha az gun kalmis gorevler icin "vadesi yaklasiyor", vadesi gecmis acik gorevler icin
+ * "vadesi geçti" (her vade icin bir kez). Sure icinde acilan veya sunucu kapaliyken esigi gecen
+ * gorev de ilk turda hatirlatilir. Zamanlayici bunu periyodik cagirir; tekrar cagrilmasi guvenlidir.
  */
 export async function runDueReminders(
   now = new Date(),
 ): Promise<{ dueSoon: number; overdue: number }> {
   const today = calendarDay(now);
   const tomorrow = new Date(today.getTime() + DAY_MS);
+  const soonUntil = new Date(today.getTime() + DUE_REMINDER_MAX_DAYS * DAY_MS);
   const overdueFrom = new Date(today.getTime() - OVERDUE_WINDOW_DAYS * DAY_MS);
 
-  const [dueSoon, overdueInWindow] = await Promise.all([
+  const [soonInWindow, overdueInWindow] = await Promise.all([
+    // Pencere en uzun secenek kadardir; projenin kendi suresi ve "gonderildi mi" bellekte suzulur.
     prisma.task.findMany({
       where: {
         ...OPEN_ASSIGNED,
-        dueDate: tomorrow,
-        OR: [{ dueSoonNotifiedFor: null }, { dueSoonNotifiedFor: { not: tomorrow } }],
+        project: { isArchived: false, dueReminderDays: { gt: 0 } },
+        dueDate: { gte: tomorrow, lte: soonUntil },
       },
-      select: CANDIDATE_SELECT,
+      select: {
+        ...CANDIDATE_SELECT,
+        dueSoonNotifiedFor: true,
+        project: { select: { key: true, name: true, dueReminderDays: true } },
+      },
     }),
     // Pencere kucuk (OVERDUE_WINDOW_DAYS); "bu vade icin gonderildi mi" ayrimi bellekte yapilir.
     prisma.task.findMany({
@@ -125,6 +136,13 @@ export async function runDueReminders(
       select: { ...CANDIDATE_SELECT, overdueNotifiedFor: true },
     }),
   ]);
+  const daysLeftOf = (task: { dueDate: Date | null }) =>
+    Math.round((task.dueDate!.getTime() - today.getTime()) / DAY_MS);
+  const dueSoon = soonInWindow.filter(
+    (task) =>
+      daysLeftOf(task) <= task.project.dueReminderDays &&
+      task.dueSoonNotifiedFor?.getTime() !== task.dueDate?.getTime(),
+  );
   const overdue = overdueInWindow.filter(
     (task) => task.overdueNotifiedFor?.getTime() !== task.dueDate?.getTime(),
   );
@@ -133,7 +151,7 @@ export async function runDueReminders(
   let sentOverdue = 0;
   for (const task of dueSoon) {
     if (await claim("dueSoon", task)) {
-      await remind("dueSoon", task);
+      await remind("dueSoon", task, daysLeftOf(task));
       sentDueSoon += 1;
     }
   }

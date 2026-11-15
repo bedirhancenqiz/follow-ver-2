@@ -20,17 +20,23 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ show }}>
       {children}
-      <div className="fixed right-4 bottom-4 z-50 flex flex-col gap-2">
+      <div className="fixed right-4 bottom-4 z-[60] flex flex-col items-end gap-2">
         {toasts.map((toast) => (
           <div
             key={toast.id}
             role="status"
-            className={`border px-4 py-2.5 text-sm shadow-[var(--shadow-md)] ${
+            className={`toast-in flex max-w-sm items-center gap-2.5 border border-l-[3px] px-4 py-2.5 text-sm font-semibold shadow-[var(--shadow-md)] ${
               toast.kind === "error"
                 ? "border-[var(--color-accent)] bg-[var(--color-accent-100)] text-[var(--color-accent-700)]"
-                : "border-[var(--color-divider)] bg-[var(--color-bg)]"
+                : "border-[var(--color-divider)] border-l-[var(--color-accent)] bg-[var(--color-bg)]"
             }`}
           >
+            <span
+              aria-hidden
+              className="flex h-5 w-5 shrink-0 items-center justify-center bg-[var(--color-accent)] text-xs text-[var(--color-bg)]"
+            >
+              {toast.kind === "error" ? "!" : "✓"}
+            </span>
             {toast.message}
           </div>
         ))}

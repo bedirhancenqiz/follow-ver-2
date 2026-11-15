@@ -75,7 +75,9 @@ Yerel PostgreSQL: `docker compose up -d postgres` (127.0.0.1:5432).
 - `design/` ve `docs/follow-handoff/` dışarıdan gelen referanstır: Prettier, ESLint ve tsc
   dışında tutulur, biçimlendirilmez.
 - **Docker yoksa** `npx prisma dev -d -n <ad>` yerel bir PostgreSQL açar (çıktıdaki adres
-  `DATABASE_URL` olur); `npm run db:deploy && npm run db:seed` ile uygulama çalıştırılıp
+  `DATABASE_URL` olur). Bu sunucu (PGlite) aynı anda **tek bağlantıyı** güvenle kaldırır:
+  `.env`'de `DATABASE_POOL_MAX=1` olmalı, yoksa paralel sorgular "Server has closed the
+  connection" / `ConnectionClosed` ile düşer; `npm run db:deploy && npm run db:seed` ile uygulama çalıştırılıp
   elle doğrulanabilir. İş bitince `npx prisma dev stop <ad>`.
 
 ## Mimari
@@ -225,8 +227,18 @@ Yeni sayfalar `src/components/ui/page-header.tsx`'teki `PageHeader` (üst satır
 - Roller ADMIN / MEMBER. Davet 72 saat ve tek kullanımlık; şifre sıfırlama token'ı 1 saat,
   tek kullanımlık ve veritabanında SHA-256 özeti olarak saklanır
 - Yeni kayıt olan kullanıcı hiçbir projeye üye yapılmaz; kullanıcı yalnızca üyesi olduğu
-  projeleri görür (üye olmayana 404). Proje oluşturma ADMIN'de; üye/etiket yönetimi, arşivleme
+  projeleri görür (üye olmayana 404). Proje oluşturma ADMIN'de; üye yönetimi, arşivleme
   ve proje silme OWNER'da; görev ekleme/düzenleme tüm üyelerde; görevi oluşturan veya OWNER siler
+- **Birimler (`Team`, arayüzde "Birim"):** sistem geneli, yalnızca ADMIN yönetir (`/admin/teams`,
+  `src/server/actions/teams.ts`). Görev kişiye, birime ya da ikisine birden atanabilir
+  (`Task.teamId`). Birime atamada `notifyTeam()` (`src/server/notifications.ts`) birimin **aktif
+  ve projeye üye** kişilerine bildirim + e-posta gönderir; birim üyeliği proje erişimi vermez.
+  Birim seçiliyse açıklamadaki `@mention` otomatik atama yapmaz. Filtre değerleri
+  `team=mine|none|<id>` (`teamWhere`, `src/lib/task-filters.ts`); Panel'deki "bana atanan",
+  birimlerime verilmiş ve kimseye atanmamış işleri de içerir. Proje etiketleri (`Tag`)
+  arayüzden kaldırıldı (kart, filtre, rozet, ekleme/silme action'ı yok); tablolar DB'de durur
+  ve formlar mevcut `tagIds`'i gizli input olarak geri gönderir, çünkü `updateTaskAction`
+  etiketleri silip yeniden yazar
 - Görev filtreleri ve sıralama URL query'sinde; liste/pano tercihi `follow_view` cookie'sinde,
   varsayılan görünüm **Pano** (arayüzde "Kanban" değil "Pano" denir, URL değeri `view=board`)
 - Kanban sütun sırası `Task.position` alanındadır; sürükle-bırak iyimser, hata olursa geri alınır.
@@ -237,7 +249,7 @@ Yeni sayfalar `src/components/ui/page-header.tsx`'teki `PageHeader` (üst satır
   `updateTaskAction`). **Terminsiz görev takvimde görünmez**; iptal edilenler takvimde ve sayımlarda
   yoktur (Raporlar'daki durum dağılımı hariç)
 - Görev detayında Durum/Öncelik/Atanan/Başlangıç/Termin her değişiklikte anında kaydedilir
-  (`task-quick-fields.tsx`, ayrı "Kaydet" yok); başlık/açıklama/etiket "Düzenle" akışında kalır.
+  (`task-quick-fields.tsx`, ayrı "Kaydet" yok); başlık/açıklama "Düzenle" akışında kalır.
   Liste satırındaki durum seçimi de anında kaydeder. Arşivli projede panel salt-okunur rozetlere düşer
 - Yorumu yalnızca sahibi veya ADMIN düzenler/siler; ek dosyayı yükleyen, yorum sahibi,
   proje sahibi veya ADMIN siler. Arşivlenmiş projede hiçbir yazma işlemi yapılamaz
@@ -277,6 +289,17 @@ Yeni sayfalar `src/components/ui/page-header.tsx`'teki `PageHeader` (üst satır
 - Görev veya proje silinirken ek dosyalar da diskten silinir: satırlar cascade ile gittiği için
   adlar silmeden **önce** toplanır (`storedNamesOfTask` / `storedNamesOfProject`,
   `src/server/attachments.ts`). Cascade ile ek silen yeni bir yol eklerseniz aynısını yapın
+- **Vade hatırlatma süresi projeye göredir** (`Project.dueReminderDays`, varsayılan 1, 0 = vadeden
+  önce gönderme; seçenekler `DUE_REMINDER_OPTIONS`, `src/lib/validation/projects.ts`). Yeni proje
+  formunda ve proje "Düzenle" formunda seçilir (`due-reminder-select.tsx`). `runDueReminders`
+  vadesine en çok o kadar gün kalmış görevleri hatırlatır (her vade için bir kez); "gecikti"
+  uyarısı bu ayardan bağımsızdır
+- **Kullanıcı silme yumuşaktır** (`deleteUserAction`, `User.deletedAt`): satır kalır çünkü yorum,
+  mesaj, görev ve aktivite FK'ları `Restrict`'tir; e-posta `silindi-<id>@silindi.invalid` yapılır
+  (gerçek adres yeniden kullanılabilir), üyelikler/bildirimler silinir, görevleri atanmamış olur,
+  tek sahibi olduğu projeler silen yöneticiye geçer. Silinmiş hesap `isActive=false` olduğu için
+  mevcut tüm `isActive` filtreleri onu zaten dışlar; **tüm kullanıcıları listeleyen yeni bir sorgu
+  `deletedAt: null` süzmelidir** (`admin/users/page.tsx`)
 - Projeden çıkarılan üyenin soketi odadan atılır (`evictFromProject`), pasife alınan veya şifresi
   değişen kullanıcının soketi kapatılır (`disconnectUser`)
 
@@ -295,6 +318,12 @@ Yeni sayfalar `src/components/ui/page-header.tsx`'teki `PageHeader` (üst satır
   de buna dahildir: `avatarUrl()` sunucuda (sayfa / `project-view.tsx`) çağrılır ve istemciye hazır
   kart tipi verilir (`BoardCard`, `ListRow`, `WorkspaceTaskCard`). Faz 3'te `task-list.tsx` bunu
   ihlal edip proje sayfasını tamamen kırmıştı.
+- **Form başarısında yan etki (pencereyi kapatma, toast) `useActionState`'e verilen sarmalayıcı
+  action içinde yapılır** (`task-form.tsx` `onSaved`, `team-forms.tsx`); effect içinde setState
+  React Compiler kuralına takılır.
+- **Test fixture istemcisinin havuzu `max: 2`'dir** (`tests/setup/fixtures.ts`): `prisma dev`
+  test veritabanının bağlantı sınırı 10'dur; iki havuz birlikte bunu aşarsa testler
+  "Connection terminated unexpectedly" ile düşer.
 - **`"use server"` dosyaları yalnızca async fonksiyon export edebilir:** sabit veya nesne
   export edilirse derleme değil çalışma zamanı hatası alınır (tsc yakalamaz). İstemcinin de
   göreceği sabitler `src/lib/validation/*` altına konur (ör. `SMTP_NOT_CONFIGURED`).
@@ -370,6 +399,7 @@ src/server/queries/dashboard.ts Panel istatistikleri, loadMemberProjectIds, kiş
 src/server/queries/workspace.ts Projeler-arası /tasks görevleri + filtre ayrıştırma
 src/server/queries/calendar.ts  Takvim sahipleri (renk ataması) + ay penceresindeki görevler
 src/server/queries/team.ts      Ekip ekranı: kişi başı durum dağılımı
+src/server/queries/teams.ts     Birim seçenekleri, "birimlerim", yönetici birim listesi
 src/server/queries/notifications.ts Zil verisi (son 20 + okunmamış sayısı)
 src/components/layout/    AppShell (sol menü / mobil şerit), tema düğmesi, bildirim zili, menü simgeleri
 src/components/ui/        Ortak parçalar: Button, Input, Badge, Avatar, Alert, Modal, Chip, Checkbox,
@@ -405,7 +435,7 @@ src/app/(app)/             Oturum gerektiren sayfalar: / (Panel), tasks, calenda
                            profile, projects, projects/[id]/{chat,activity},
                            projects/[id]/tasks/[taskId]
 src/app/api/               auth, health, avatars/[file], files/[id]
-src/components/projects/   Proje ekranı: liste, kanban, yan panel, yorumlar, üye/etiket kartları
+src/components/projects/   Proje ekranı: liste, kanban, yan panel, yorumlar, üye kartı
 prisma/                    şema, migration'lar, seed
 docker/                    entrypoint + nginx (templates/, proxy.inc, 10-follow-config.envsh)
 docker-compose.prod.yml    Üretim yığını (app + postgres + nginx, port yayınlamaz)
