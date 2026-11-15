@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, clearMailbox, login, mailBody, unique, waitForMail } from "./helpers";
+import {
+  ADMIN,
+  clearMailbox,
+  login,
+  mailBody,
+  openFirstProject,
+  openNewTaskDialog,
+  unique,
+  waitForMail,
+} from "./helpers";
 
 /**
  * Kritik akış 6: görevin e-posta ile iletilmesi (Mailpit ile).
@@ -13,22 +22,19 @@ test("görev atandığında atanan kişiye e-posta gider", async ({ page }) => {
   await clearMailbox();
   await login(page, ADMIN.email, ADMIN.password);
 
-  await page.goto("/projects");
-  await page.getByRole("link", { name: /proje/i }).first().click();
+  await openFirstProject(page);
 
   // Atanacak kişiyi seç: admin kendi kendine atarsa e-posta gönderilmez (ürün kararı).
-  const assignee = page.getByLabel(/atanan/i).first();
+  const dialog = await openNewTaskDialog(page);
+  const assignee = dialog.getByLabel("Atanan");
   const options = await assignee.locator("option").allTextContents();
   const other = options.find((o) => o.trim() && !/atanmamış/i.test(o) && !/admin/i.test(o));
   test.skip(!other, "Projede admin dışında atanabilecek üye yok");
 
   const title = unique("E-postalı görev");
-  await page.getByLabel("Başlık").fill(title);
+  await dialog.getByLabel("Başlık").fill(title);
   await assignee.selectOption({ label: other! });
-  await page
-    .getByRole("button", { name: /ekle|oluştur/i })
-    .first()
-    .click();
+  await dialog.getByRole("button", { name: "Görevi oluştur" }).click();
   await expect(page.getByText(title)).toBeVisible();
 
   // Mailpit'e düşen atama e-postası görevin içeriğini taşımalı.
@@ -42,19 +48,13 @@ test("görev atandığında atanan kişiye e-posta gider", async ({ page }) => {
 test("kendine atamada e-posta gönderilmez", async ({ page }) => {
   await clearMailbox();
   await login(page, ADMIN.email, ADMIN.password);
-  await page.goto("/projects");
-  await page.getByRole("link", { name: /proje/i }).first().click();
+  await openFirstProject(page);
 
   const title = unique("Kendime görev");
-  await page.getByLabel("Başlık").fill(title);
-  await page
-    .getByLabel(/atanan/i)
-    .first()
-    .selectOption({ label: /admin/i as unknown as string });
-  await page
-    .getByRole("button", { name: /ekle|oluştur/i })
-    .first()
-    .click();
+  const dialog = await openNewTaskDialog(page);
+  await dialog.getByLabel("Başlık").fill(title);
+  await dialog.getByLabel("Atanan").selectOption({ label: /admin/i as unknown as string });
+  await dialog.getByRole("button", { name: "Görevi oluştur" }).click();
   await expect(page.getByText(title)).toBeVisible();
 
   await expect(waitForMail(ADMIN.email, 4000)).rejects.toThrow();
@@ -68,8 +68,7 @@ const RECIPIENT = process.env.E2E_FORWARD_EMAIL ?? "e2e-alici@sirket.local";
 const NO_SMTP = process.env.E2E_NO_SMTP === "1";
 
 async function openFirstProjectList(page: import("@playwright/test").Page) {
-  await page.goto("/projects");
-  await page.getByRole("link", { name: /proje/i }).first().click();
+  await openFirstProject(page);
   await page.waitForURL(/\/projects\/[^/?]+/);
   const url = new URL(page.url());
   url.searchParams.set("view", "list");

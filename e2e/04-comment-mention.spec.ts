@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, login, unique } from "./helpers";
+import { ADMIN, login, openFirstProject, unique } from "./helpers";
 
 /** Kritik akış 4: yorum + mention. */
 
 test("göreve yorum yazılır, mention edilen kişi bildirim alır", async ({ page }) => {
   await login(page, ADMIN.email, ADMIN.password);
 
-  await page.goto("/projects");
-  await page.getByRole("link", { name: /proje/i }).first().click();
+  await openFirstProject(page);
   await page.locator("[data-task-link]").first().click();
   await expect(page).toHaveURL(/\/tasks\//);
 
@@ -33,8 +32,7 @@ test("göreve yorum yazılır, mention edilen kişi bildirim alır", async ({ pa
 
 test("yorumu yalnızca sahibi düzenleyebilir", async ({ page }) => {
   await login(page, ADMIN.email, ADMIN.password);
-  await page.goto("/projects");
-  await page.getByRole("link", { name: /proje/i }).first().click();
+  await openFirstProject(page);
   await page.locator("[data-task-link]").first().click();
 
   const body = unique("Düzenlenecek yorum");

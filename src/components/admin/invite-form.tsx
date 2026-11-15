@@ -5,8 +5,10 @@ import { inviteUserAction, type ActionState } from "@/server/actions/users";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
+import type { TeamOption } from "@/server/queries/teams";
+import { TeamPicker } from "./team-picker";
 
-export function InviteForm() {
+export function InviteForm({ teams }: { teams: TeamOption[] }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(inviteUserAction, {});
   return (
     <form action={action} className="space-y-3">
@@ -27,6 +29,7 @@ export function InviteForm() {
           <option value="ADMIN">Yönetici</option>
         </Select>
       </div>
+      <TeamPicker teams={teams} />
       {state.error && <Alert kind="error">{state.error}</Alert>}
       {state.ok && state.message && <Alert kind="success">{state.message}</Alert>}
       <Button type="submit" disabled={pending}>

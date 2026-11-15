@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** Mailpit API adresi (docker-compose.test.yml). */
 const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:8025";
@@ -19,6 +19,24 @@ export async function login(page: Page, email: string, password: string): Promis
 export async function logout(page: Page): Promise<void> {
   await page.goto("/logout");
   await expect(page).toHaveURL(/\/login/);
+}
+
+/**
+ * Proje listesindeki ilk projeyi açar. Sol menüdeki "Projeler" bağlantısı da /proje/i ile
+ * eşleştiği için bağlantı ana içerikte ve adresine göre aranır.
+ */
+export async function openFirstProject(page: Page): Promise<void> {
+  await page.goto("/projects");
+  await page.locator('main a[href^="/projects/"]').first().click();
+  await expect(page).toHaveURL(/\/projects\/[^/]+$/);
+}
+
+/** Proje ekranındaki "Yeni görev" penceresini açar; form alanları bu pencerenin içindedir. */
+export async function openNewTaskDialog(page: Page): Promise<Locator> {
+  await page.locator("main").getByRole("button", { name: "Yeni görev" }).click();
+  const dialog = page.getByRole("dialog", { name: "Yeni görev" });
+  await expect(dialog).toBeVisible();
+  return dialog;
 }
 
 // ---------- Mailpit ----------

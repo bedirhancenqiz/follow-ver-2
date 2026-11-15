@@ -5,6 +5,8 @@ import { createUserAction, type ActionState } from "@/server/actions/users";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
+import type { TeamOption } from "@/server/queries/teams";
+import { TeamPicker } from "./team-picker";
 
 const ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function randomPassword(len = 12) {
@@ -13,7 +15,7 @@ function randomPassword(len = 12) {
   return Array.from(arr, (b) => ALPHABET[b % ALPHABET.length]).join("");
 }
 
-export function CreateUserForm() {
+export function CreateUserForm({ teams }: { teams: TeamOption[] }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createUserAction, {});
   const [password, setPassword] = useState("");
 
@@ -34,6 +36,7 @@ export function CreateUserForm() {
           <option value="ADMIN">Yönetici</option>
         </Select>
       </div>
+      <TeamPicker teams={teams} />
       <div>
         <Label htmlFor="cu-password">Geçici şifre</Label>
         <div className="flex gap-2">

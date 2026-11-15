@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/dal";
-import { deleteTeamAction, removeTeamMemberAction } from "@/server/actions/teams";
+import Link from "next/link";
+import { deleteTeamAction } from "@/server/actions/teams";
 import { loadTeamsForAdmin } from "@/server/queries/teams";
-import { AddTeamMemberForm, CreateTeamForm, EditTeamForm } from "@/components/admin/team-forms";
+import { CreateTeamForm, EditTeamForm } from "@/components/admin/team-forms";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { PageHeader, Section } from "@/components/ui/page-header";
 import { TeamChip } from "@/components/ui/team-chip";
@@ -13,7 +14,7 @@ const PALETTE = ["#1e40af", "#9a3412", "#6b21a8", "#115e59", "#9d174d", "#3f6212
 
 export default async function AdminTeamsPage() {
   await requireAdmin();
-  const { teams, users } = await loadTeamsForAdmin();
+  const teams = await loadTeamsForAdmin();
 
   return (
     <div className="flex flex-col gap-8">
@@ -22,6 +23,13 @@ export default async function AdminTeamsPage() {
         title="Birimler"
         description="Birimler görevlerin atandığı ekiplerdir. Görev birime atandığında birimdeki ve o projeye üye olan herkes bildirim alır."
       />
+      <p className="text-muted -mt-4 text-sm">
+        Burada yalnızca birimler oluşturulur ve düzenlenir. Kimin hangi birimde olduğu{" "}
+        <Link href="/admin/users" className="text-[var(--color-accent)] hover:underline">
+          Kullanıcılar
+        </Link>{" "}
+        sayfasından belirlenir.
+      </p>
 
       <div className="grid gap-8 min-[901px]:grid-cols-[minmax(0,1fr)_340px]">
         <Section title="Birimler" count={teams.length} className="order-2 min-[901px]:order-1">
@@ -32,8 +40,6 @@ export default async function AdminTeamsPage() {
           ) : (
             <ul className="flex flex-col">
               {teams.map((team) => {
-                const memberIds = new Set(team.members.map((m) => m.user.id));
-                const candidates = users.filter((user) => !memberIds.has(user.id));
                 return (
                   <li
                     key={team.id}
@@ -62,37 +68,22 @@ export default async function AdminTeamsPage() {
                       </div>
                     </div>
 
-                    <div className="flex flex-col gap-3">
-                      {team.members.length === 0 ? (
-                        <p className="text-muted text-sm">Birimde kimse yok.</p>
-                      ) : (
-                        <ul className="flex flex-wrap gap-1.5">
-                          {team.members.map(({ user }) => (
-                            <li
-                              key={user.id}
-                              className={`flex items-center gap-1 border border-[var(--color-divider)] py-0.5 pr-0.5 pl-2 text-xs ${
-                                user.isActive ? "" : "text-muted line-through"
-                              }`}
-                            >
-                              {user.name}
-                              <form action={removeTeamMemberAction.bind(null, team.id, user.id)}>
-                                <button
-                                  type="submit"
-                                  aria-label={`${user.name} birimden çıkar`}
-                                  title="Birimden çıkar"
-                                  className="flex h-5 w-5 items-center justify-center hover:bg-[var(--color-accent-100)] hover:text-[var(--color-accent)]"
-                                >
-                                  ×
-                                </button>
-                              </form>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      <div className="max-w-sm">
-                        <AddTeamMemberForm teamId={team.id} candidates={candidates} />
-                      </div>
-                    </div>
+                    {team.members.length === 0 ? (
+                      <p className="text-muted text-sm">Birimde kimse yok.</p>
+                    ) : (
+                      <ul className="flex flex-wrap gap-1.5">
+                        {team.members.map(({ user }) => (
+                          <li
+                            key={user.id}
+                            className={`border border-[var(--color-divider)] px-2 py-0.5 text-xs ${
+                              user.isActive ? "" : "text-muted line-through"
+                            }`}
+                          >
+                            {user.name}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 );
               })}

@@ -12,6 +12,7 @@ import {
 } from "@/server/rate-limit";
 import { signIn } from "@/lib/auth";
 import { acceptInvitationSchema } from "@/lib/validation/users";
+import { syncUserTeams } from "@/server/teams";
 
 export type AcceptState = { error?: string };
 
@@ -25,7 +26,13 @@ export async function getPendingInvitation(token: string) {
     await prisma.invitation.update({ where: { id: inv.id }, data: { status: "EXPIRED" } });
     return null;
   }
-  return { id: inv.id, email: inv.email, role: inv.role, expiresAt: inv.expiresAt };
+  return {
+    id: inv.id,
+    email: inv.email,
+    role: inv.role,
+    teamIds: inv.teamIds,
+    expiresAt: inv.expiresAt,
+  };
 }
 
 export async function acceptInvitationAction(
@@ -60,14 +67,18 @@ export async function acceptInvitationAction(
   const passwordHash = await hash(password, 12);
   try {
     // Davet tek kullanimliktir: yalnizca PENDING durumdayken tuketilebilir, boylece ayni
-    // baglantiyla ikinci bir hesap acilamaz. Yeni kullanici hicbir projeye uye yapilmaz.
+    // baglantiyla ikinci bir hesap acilamaz. Yeni kullanici hicbir projeye uye yapilmaz;
+    // yoneticinin davette sectigi birimlere eklenir (o arada silinen birim atlanir).
     await prisma.$transaction(async (tx) => {
       const consumed = await tx.invitation.updateMany({
         where: { id: inv.id, status: "PENDING" },
         data: { status: "ACCEPTED", acceptedAt: new Date() },
       });
       if (consumed.count === 0) throw new Error(INVITATION_CONSUMED);
-      await tx.user.create({ data: { email: inv.email, name, passwordHash, role: inv.role } });
+      const user = await tx.user.create({
+        data: { email: inv.email, name, passwordHash, role: inv.role },
+      });
+      await syncUserTeams(user.id, inv.teamIds, tx);
     });
   } catch (err) {
     if (err instanceof Error && err.message === INVITATION_CONSUMED) {

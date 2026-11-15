@@ -1,15 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import {
-  addTeamMemberAction,
-  createTeamAction,
-  updateTeamAction,
-  type TeamState,
-} from "@/server/actions/teams";
+import { createTeamAction, updateTeamAction, type TeamState } from "@/server/actions/teams";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input, Label, Select } from "@/components/ui/input";
+import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 
 /** Onerilen birim renkleri (takvimdeki kisi renkleriyle ayni aile, SPEC.md §3.3). */
@@ -141,42 +136,6 @@ export function EditTeamForm({
           Vazgeç
         </Button>
       </div>
-    </form>
-  );
-}
-
-export function AddTeamMemberForm({
-  teamId,
-  candidates,
-}: {
-  teamId: string;
-  candidates: { id: string; name: string }[];
-}) {
-  const [state, action, pending] = useActionState<TeamState, FormData>(addTeamMemberAction, {});
-
-  if (candidates.length === 0) {
-    return <p className="text-muted text-xs">Eklenebilecek başka aktif kullanıcı yok.</p>;
-  }
-
-  return (
-    <form action={action} key={state.stamp ?? 0} className="flex flex-col gap-2">
-      <input type="hidden" name="teamId" value={teamId} />
-      <div className="flex gap-2">
-        <Select name="userId" aria-label="Birime eklenecek kişi" defaultValue="" required>
-          <option value="" disabled>
-            Kişi seçin
-          </option>
-          {candidates.map((user) => (
-            <option key={user.id} value={user.id}>
-              {user.name}
-            </option>
-          ))}
-        </Select>
-        <Button type="submit" size="sm" disabled={pending}>
-          Ekle
-        </Button>
-      </div>
-      {state.error && <Alert kind="error">{state.error}</Alert>}
     </form>
   );
 }

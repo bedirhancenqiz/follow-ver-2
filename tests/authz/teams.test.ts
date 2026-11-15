@@ -1,21 +1,38 @@
 import { actAs } from "../setup/app-env";
-import { afterAll, beforeEach, describe as vitestDescribe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe as vitestDescribe, expect, it, vi } from "vitest";
+
+// invitation.ts yalnizca AuthError sinifi icin next-auth'u import eder; paket vitest altinda
+// "next/server" cozemedigi icin yuklenemez. signIn zaten app-env'de sahtedir.
+vi.mock("next-auth", () => ({ AuthError: class AuthError extends Error {} }));
 
 // Gercek PostgreSQL ister; yoksa sessizce atlanir.
 const describe = vitestDescribe.skipIf(!process.env.TEST_DATABASE_URL);
 import { db, resetDb, seedWorld, type Seeded } from "../setup/fixtures";
-import { createTeamAction, addTeamMemberAction } from "@/server/actions/teams";
+import { createTeamAction } from "@/server/actions/teams";
+import { createUserAction, inviteUserAction, setUserTeamsAction } from "@/server/actions/users";
+import { acceptInvitationAction } from "@/server/actions/invitation";
 import { createTaskAction } from "@/server/actions/tasks";
 
-/** Birimler (docs/YETKI-MATRISI.md bolum 8): yalnizca ADMIN yonetir; birime atama bildirimi. */
+/**
+ * Birimler (docs/YETKI-MATRISI.md bolum 8): yalnizca ADMIN yonetir; birim uyeligi kullanici
+ * tarafindan (Kullanicilar ekrani, olusturma ve davet) belirlenir; birime atama bildirimi.
+ */
 
 let world: Seeded;
 
-const form = (entries: Record<string, string>) => {
+const form = (entries: Record<string, string | string[]>) => {
   const fd = new FormData();
-  for (const [key, value] of Object.entries(entries)) fd.set(key, value);
+  for (const [key, value] of Object.entries(entries)) {
+    if (Array.isArray(value)) value.forEach((item) => fd.append(key, item));
+    else fd.set(key, value);
+  }
   return fd;
 };
+
+const teamsOf = async (userId: string) =>
+  (await db.teamMember.findMany({ where: { userId }, select: { teamId: true } }))
+    .map((row) => row.teamId)
+    .sort();
 
 beforeEach(async () => {
   await resetDb();
@@ -35,19 +52,88 @@ describe("birim yönetimi", () => {
     expect(await db.team.count()).toBe(0);
   });
 
-  it("ADMIN birim oluşturur ve üye ekler", async () => {
+  it("ADMIN birim oluşturur", async () => {
     actAs(world.users.admin.id);
     const created = await createTeamAction(
       {},
       form({ name: "Yazılım", color: "#1e40af", description: "" }),
     );
     expect(created.ok).toBe(true);
-    const team = await db.team.findUniqueOrThrow({ where: { name: "Yazılım" } });
-    const added = await addTeamMemberAction(
+    expect(await db.team.count({ where: { name: "Yazılım" } })).toBe(1);
+  });
+});
+
+describe("kullanıcıyı birime atama", () => {
+  it("MEMBER başkasının birimlerini değiştiremez", async () => {
+    const team = await db.team.create({ data: { name: "Destek" } });
+    actAs(world.users.alice.id);
+    await expect(
+      setUserTeamsAction({}, form({ userId: world.users.bob.id, teamIds: [team.id] })),
+    ).rejects.toMatchObject({ to: "/" });
+    expect(await teamsOf(world.users.bob.id)).toEqual([]);
+  });
+
+  it("ADMIN birimleri verilen listeyle eşitler; var olmayan birim yok sayılır", async () => {
+    const [a, b] = await Promise.all([
+      db.team.create({ data: { name: "Destek" } }),
+      db.team.create({ data: { name: "Satış" } }),
+    ]);
+    actAs(world.users.admin.id);
+    const first = await setUserTeamsAction(
       {},
-      form({ teamId: team.id, userId: world.users.bob.id }),
+      form({ userId: world.users.bob.id, teamIds: [a.id, "yok"] }),
     );
-    expect(added.ok).toBe(true);
+    expect(first.ok).toBe(true);
+    expect(await teamsOf(world.users.bob.id)).toEqual([a.id]);
+
+    await setUserTeamsAction({}, form({ userId: world.users.bob.id, teamIds: [b.id] }));
+    expect(await teamsOf(world.users.bob.id)).toEqual([b.id]);
+
+    await setUserTeamsAction({}, form({ userId: world.users.bob.id }));
+    expect(await teamsOf(world.users.bob.id)).toEqual([]);
+  });
+
+  it("doğrudan oluşturulan kullanıcı seçilen birimlere eklenir", async () => {
+    const team = await db.team.create({ data: { name: "Destek" } });
+    actAs(world.users.admin.id);
+    const state = await createUserAction(
+      {},
+      form({
+        name: "Yeni Kişi",
+        email: "yeni@test.local",
+        role: "MEMBER",
+        password: "Parola-123456",
+        teamIds: [team.id],
+      }),
+    );
+    expect(state.ok).toBe(true);
+    const user = await db.user.findUniqueOrThrow({ where: { email: "yeni@test.local" } });
+    expect(await teamsOf(user.id)).toEqual([team.id]);
+  });
+
+  it("davetli kayıt olunca davetteki birimlere eklenir; silinen birim atlanır", async () => {
+    const [kept, removed] = await Promise.all([
+      db.team.create({ data: { name: "Destek" } }),
+      db.team.create({ data: { name: "Satış" } }),
+    ]);
+    actAs(world.users.admin.id);
+    const invited = await inviteUserAction(
+      {},
+      form({ email: "davetli@test.local", role: "MEMBER", teamIds: [kept.id, removed.id] }),
+    );
+    expect(invited.ok).toBe(true);
+    const invitation = await db.invitation.findFirstOrThrow({
+      where: { email: "davetli@test.local" },
+    });
+    expect([...invitation.teamIds].sort()).toEqual([kept.id, removed.id].sort());
+
+    await db.team.delete({ where: { id: removed.id } });
+    await acceptInvitationAction(
+      {},
+      form({ token: invitation.token, name: "Davetli Kişi", password: "Parola-123456" }),
+    );
+    const user = await db.user.findUniqueOrThrow({ where: { email: "davetli@test.local" } });
+    expect(await teamsOf(user.id)).toEqual([kept.id]);
   });
 });
 

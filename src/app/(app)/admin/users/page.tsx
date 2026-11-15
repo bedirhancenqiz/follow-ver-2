@@ -12,6 +12,8 @@ import {
 import { InviteForm } from "@/components/admin/invite-form";
 import { CreateUserForm } from "@/components/admin/create-user-form";
 import { ResetPasswordForm } from "@/components/admin/reset-password-form";
+import { UserTeamsForm } from "@/components/admin/user-teams-form";
+import { loadTeamOptions } from "@/server/queries/teams";
 import { Button } from "@/components/ui/button";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +33,7 @@ const dateFmt = new Intl.DateTimeFormat("tr-TR", { dateStyle: "short", timeStyle
 export default async function AdminUsersPage() {
   const admin = await requireAdmin();
 
-  const [users, invitations] = await Promise.all([
+  const [users, invitations, teams] = await Promise.all([
     prisma.user.findMany({
       where: { deletedAt: null },
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
@@ -43,6 +45,7 @@ export default async function AdminUsersPage() {
         isActive: true,
         createdAt: true,
         lastSeenAt: true,
+        teamMemberships: { select: { teamId: true } },
       },
     }),
     prisma.invitation.findMany({
@@ -50,22 +53,24 @@ export default async function AdminUsersPage() {
       orderBy: { createdAt: "desc" },
       include: { invitedBy: { select: { name: true } } },
     }),
+    loadTeamOptions(),
   ]);
+  const teamName = new Map(teams.map((team) => [team.id, team.name]));
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         kicker="Yönetim"
         title="Kullanıcılar"
-        description="Ekip üyelerini davet edin, oluşturun ve yönetin."
+        description="Ekip üyelerini davet edin, oluşturun, birimlere atayın ve yönetin."
       />
 
       <div className="grid gap-8 min-[901px]:grid-cols-2">
         <Section title="E-posta ile davet et">
-          <InviteForm />
+          <InviteForm teams={teams} />
         </Section>
         <Section title="Doğrudan oluştur">
-          <CreateUserForm />
+          <CreateUserForm teams={teams} />
         </Section>
       </div>
 
@@ -77,6 +82,7 @@ export default async function AdminUsersPage() {
                 <th className={TABLE_TH}>Ad</th>
                 <th className={TABLE_TH}>E-posta</th>
                 <th className={TABLE_TH}>Rol</th>
+                <th className={TABLE_TH}>Birimler</th>
                 <th className={TABLE_TH}>Durum</th>
                 <th className={TABLE_TH}>Kayıt</th>
                 <th className={`${TABLE_TH} text-right`}>İşlemler</th>
@@ -95,6 +101,14 @@ export default async function AdminUsersPage() {
                       <Badge tone={u.role === "ADMIN" ? "amber" : "zinc"}>
                         {u.role === "ADMIN" ? "Yönetici" : "Üye"}
                       </Badge>
+                    </td>
+                    <td className={TABLE_TD}>
+                      <UserTeamsForm
+                        userId={u.id}
+                        userName={u.name}
+                        teams={teams}
+                        teamIds={u.teamMemberships.map((m) => m.teamId)}
+                      />
                     </td>
                     <td className={TABLE_TD}>
                       <Badge tone={u.isActive ? "green" : "red"}>
@@ -156,6 +170,7 @@ export default async function AdminUsersPage() {
                 <tr className={TABLE_HEAD_ROW}>
                   <th className={TABLE_TH}>E-posta</th>
                   <th className={TABLE_TH}>Rol</th>
+                  <th className={TABLE_TH}>Birimler</th>
                   <th className={TABLE_TH}>Davet eden</th>
                   <th className={TABLE_TH}>Son geçerlilik</th>
                   <th className={TABLE_TH}>Bağlantı</th>
@@ -167,6 +182,12 @@ export default async function AdminUsersPage() {
                   <tr key={inv.id} className={TABLE_ROW}>
                     <td className={TABLE_TD}>{inv.email}</td>
                     <td className={TABLE_TD}>{inv.role === "ADMIN" ? "Yönetici" : "Üye"}</td>
+                    <td className={TABLE_TD}>
+                      {inv.teamIds
+                        .map((id) => teamName.get(id))
+                        .filter(Boolean)
+                        .join(", ") || <span className="text-muted">—</span>}
+                    </td>
                     <td className={TABLE_TD}>{inv.invitedBy.name}</td>
                     <td className={`${TABLE_TD} whitespace-nowrap tabular-nums`}>
                       {dateFmt.format(inv.expiresAt)}

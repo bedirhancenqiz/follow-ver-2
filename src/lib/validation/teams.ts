@@ -19,8 +19,3 @@ export const teamSchema = z.object({
 });
 
 export const updateTeamSchema = teamSchema.extend({ teamId: z.string().min(1) });
-
-export const teamMemberSchema = z.object({
-  teamId: z.string().min(1),
-  userId: z.string().min(1, "Kişi seçin."),
-});

@@ -128,6 +128,8 @@ model Invitation {
   token       String           @unique
   role        Role             @default(MEMBER)
   status      InvitationStatus @default(PENDING)
+  // Kayit olunca eklenecegi birimler (Team.id). Silinen birim kabulde atlanir.
+  teamIds     String[]         @default([])
   invitedById String
   invitedBy   User             @relation(fields: [invitedById], references: [id])
   expiresAt   DateTime

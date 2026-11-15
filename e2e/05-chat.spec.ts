@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, login, unique } from "./helpers";
+import { ADMIN, login, openFirstProject, unique } from "./helpers";
 
 /** Kritik akış 5: sohbet mesajı. */
 
 test("projeye mesaj gönderilir ve listede görünür", async ({ page }) => {
   await login(page, ADMIN.email, ADMIN.password);
 
-  await page.goto("/projects");
-  await page.getByRole("link", { name: /proje/i }).first().click();
+  await openFirstProject(page);
   await page.getByRole("link", { name: /sohbet/i }).click();
   await expect(page).toHaveURL(/\/chat$/);
 
@@ -24,8 +23,7 @@ test("projeye mesaj gönderilir ve listede görünür", async ({ page }) => {
 
 test("mesajdan görev oluşturulur", async ({ page }) => {
   await login(page, ADMIN.email, ADMIN.password);
-  await page.goto("/projects");
-  await page.getByRole("link", { name: /proje/i }).first().click();
+  await openFirstProject(page);
   await page.getByRole("link", { name: /sohbet/i }).click();
 
   const message = unique("Göreve dönüşecek mesaj");

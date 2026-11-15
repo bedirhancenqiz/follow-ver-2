@@ -19,9 +19,9 @@ export async function loadMyTeamIds(userId: string): Promise<string[]> {
   return rows.map((row) => row.teamId);
 }
 
-/** Yonetici "Birimler" ekrani: birimler, uyeleri ve acik gorev sayilari. */
+/** Yonetici "Birimler" ekrani: birimler, uyeleri (salt okunur) ve acik gorev sayilari. */
 export async function loadTeamsForAdmin() {
-  const [teams, openCounts, users] = await Promise.all([
+  const [teams, openCounts] = await Promise.all([
     prisma.team.findMany({
       orderBy: { name: "asc" },
       include: {
@@ -36,15 +36,7 @@ export async function loadTeamsForAdmin() {
       where: { teamId: { not: null }, status: { in: ["TODO", "IN_PROGRESS", "IN_REVIEW"] } },
       _count: { _all: true },
     }),
-    prisma.user.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true },
-    }),
   ]);
   const open = new Map(openCounts.map((row) => [row.teamId, row._count._all]));
-  return {
-    teams: teams.map((team) => ({ ...team, openTasks: open.get(team.id) ?? 0 })),
-    users,
-  };
+  return teams.map((team) => ({ ...team, openTasks: open.get(team.id) ?? 0 }));
 }

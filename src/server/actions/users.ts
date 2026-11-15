@@ -20,7 +20,9 @@ import {
   inviteUserSchema,
   resetPasswordSchema,
   roleSchema,
+  userTeamsSchema,
 } from "@/lib/validation/users";
+import { existingTeamIds, syncUserTeams } from "@/server/teams";
 
 export type ActionState = { ok?: boolean; error?: string; message?: string };
 
@@ -41,9 +43,12 @@ export async function inviteUserAction(
   const parsed = inviteUserSchema.safeParse({
     email: formData.get("email"),
     role: formData.get("role"),
+    teamIds: formData.getAll("teamIds").map(String),
   });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const { email, role } = parsed.data;
+  // Davetli kayit olunca bu birimlere eklenir (invitation.ts); silinmis birim ayiklanir.
+  const teamIds = await existingTeamIds(parsed.data.teamIds);
 
   // E-posta bombardimani olmasin diye yonetici basina saatlik sinir.
   const limit = checkRateLimit(`invite:${admin.id}`, INVITE_RULE);
@@ -64,11 +69,11 @@ export async function inviteUserAction(
   if (pending) {
     await prisma.invitation.update({
       where: { id: pending.id },
-      data: { token, role, expiresAt, invitedById: admin.id },
+      data: { token, role, teamIds, expiresAt, invitedById: admin.id },
     });
   } else {
     await prisma.invitation.create({
-      data: { email, role, token, expiresAt, invitedById: admin.id },
+      data: { email, role, teamIds, token, expiresAt, invitedById: admin.id },
     });
   }
 
@@ -120,15 +125,20 @@ export async function createUserAction(
     role: formData.get("role"),
     password: formData.get("password"),
     sendMail: formData.get("sendMail") === "on",
+    teamIds: formData.getAll("teamIds").map(String),
   });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
-  const { name, email, role, password, sendMail: notify } = parsed.data;
+  const { name, email, role, password, sendMail: notify, teamIds } = parsed.data;
 
   if (await prisma.user.findUnique({ where: { email } })) {
     return { error: "Bu e-posta ile kayıtlı bir kullanıcı zaten var." };
   }
 
-  await prisma.user.create({ data: { name, email, role, passwordHash: await hash(password, 12) } });
+  const passwordHash = await hash(password, 12);
+  await prisma.$transaction(async (tx) => {
+    const user = await tx.user.create({ data: { name, email, role, passwordHash } });
+    await syncUserTeams(user.id, teamIds, tx);
+  });
   await prisma.invitation.updateMany({
     where: { email, status: "PENDING" },
     data: { status: "ACCEPTED", acceptedAt: new Date() },
@@ -179,6 +189,33 @@ export async function setUserActiveAction(userId: string, isActive: boolean): Pr
   // HTTP oturumu bir sonraki istekte duser (dal.ts); acik soket ise hemen kapatilir.
   if (!isActive) disconnectUser(userId);
   revalidatePath(USERS_PATH);
+}
+
+/**
+ * Kullanicinin birimlerini verilen listeyle esitler. Birim uyeligi yalnizca buradan (ve
+ * kullanici olusturma/davet akisindan) yonetilir; "Birimler" ekrani uyelik degistirmez.
+ */
+export async function setUserTeamsAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await requireAdmin();
+  const parsed = userTeamsSchema.safeParse({
+    userId: formData.get("userId"),
+    teamIds: formData.getAll("teamIds").map(String),
+  });
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+
+  const user = await prisma.user.findUnique({
+    where: { id: parsed.data.userId },
+    select: { id: true, name: true, deletedAt: true },
+  });
+  if (!user || user.deletedAt) return { error: "Kullanıcı bulunamadı." };
+
+  await prisma.$transaction((tx) => syncUserTeams(user.id, parsed.data.teamIds, tx));
+  revalidatePath(USERS_PATH);
+  revalidatePath("/admin/teams");
+  return { ok: true, message: `${user.name} için birimler güncellendi.` };
 }
 
 export async function resetPasswordAction(

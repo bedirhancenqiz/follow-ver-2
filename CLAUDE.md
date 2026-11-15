@@ -229,8 +229,12 @@ Yeni sayfalar `src/components/ui/page-header.tsx`'teki `PageHeader` (üst satır
 - Yeni kayıt olan kullanıcı hiçbir projeye üye yapılmaz; kullanıcı yalnızca üyesi olduğu
   projeleri görür (üye olmayana 404). Proje oluşturma ADMIN'de; üye yönetimi, arşivleme
   ve proje silme OWNER'da; görev ekleme/düzenleme tüm üyelerde; görevi oluşturan veya OWNER siler
-- **Birimler (`Team`, arayüzde "Birim"):** sistem geneli, yalnızca ADMIN yönetir (`/admin/teams`,
-  `src/server/actions/teams.ts`). Görev kişiye, birime ya da ikisine birden atanabilir
+- **Birimler (`Team`, arayüzde "Birim"):** sistem geneli, yalnızca ADMIN yönetir. `/admin/teams`
+  (`src/server/actions/teams.ts`) yalnızca birim oluşturur/düzenler/siler; **birim üyeliği
+  `/admin/users` sayfasından** verilir: davet ve doğrudan oluşturma formlarında birim seçilir,
+  mevcut kullanıcının birimleri satırından düzenlenir (`setUserTeamsAction`,
+  `src/server/actions/users.ts`). Üyelik yazan her yer `syncUserTeams()` (`src/server/teams.ts`)
+  kullanır; davetteki seçim `Invitation.teamIds`'te durur ve kabulde eklenir. Görev kişiye, birime ya da ikisine birden atanabilir
   (`Task.teamId`). Birime atamada `notifyTeam()` (`src/server/notifications.ts`) birimin **aktif
   ve projeye üye** kişilerine bildirim + e-posta gönderir; birim üyeliği proje erişimi vermez.
   Birim seçiliyse açıklamadaki `@mention` otomatik atama yapmaz. Filtre değerleri
@@ -387,6 +391,7 @@ server.ts                  custom HTTP server (IP guard + Next handler + Socket.
 src/proxy.ts               Next proxy: IP kontrolü (403) + iyimser oturum kontrolü
 src/server/                IP/CIDR yardımcıları, IP guard, ek dosya kaydetme
 src/server/tasks.ts        createTaskWithNextNumber (sıralı görev no + kanban position)
+src/server/teams.ts        existingTeamIds + syncUserTeams (birim üyeliğinin tek yazım yeri)
 src/server/notifications.ts createNotifications + atama/mention/durum tetikleyicileri
 src/server/activity.ts     logActivity + fieldChange (aktivite kaydının tek girişi)
 src/server/due-reminders.ts Vade hatırlatma turu (yarın biten / gecikmiş, idempotent)

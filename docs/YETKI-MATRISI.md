@@ -97,18 +97,18 @@ Tablolar veritabanında durur, mevcut etiketler görev düzenlemesinde korunur.
 
 ## 8. Yönetim
 
-| İşlem                           | ADMIN | MEMBER |
-| ------------------------------- | ----- | ------ |
-| Kullanıcı listesi               | ✓     | ✗      |
-| Kullanıcı oluşturma             | ✓     | ✗      |
-| Davet gönderme                  | ✓     | ✗      |
-| Rol değiştirme                  | ✓     | ✗      |
-| Kullanıcıyı pasife alma         | ✓     | ✗      |
-| Kullanıcı silme                 | ✓     | ✗      |
-| Şifre sıfırlama (başkası)       | ✓     | ✗      |
-| Raporlar                        | ✓     | ✗      |
-| Birim oluşturma/düzenleme/silme | ✓     | ✗      |
-| Birime üye ekleme/çıkarma       | ✓     | ✗      |
+| İşlem                            | ADMIN | MEMBER |
+| -------------------------------- | ----- | ------ |
+| Kullanıcı listesi                | ✓     | ✗      |
+| Kullanıcı oluşturma              | ✓     | ✗      |
+| Davet gönderme                   | ✓     | ✗      |
+| Rol değiştirme                   | ✓     | ✗      |
+| Kullanıcıyı pasife alma          | ✓     | ✗      |
+| Kullanıcı silme                  | ✓     | ✗      |
+| Şifre sıfırlama (başkası)        | ✓     | ✗      |
+| Raporlar                         | ✓     | ✗      |
+| Birim oluşturma/düzenleme/silme  | ✓     | ✗      |
+| Kullanıcıyı birime atama/çıkarma | ✓     | ✗      |
 
 ### Kullanıcı silme
 
@@ -123,9 +123,13 @@ Testler: `tests/authz/user-delete.test.ts`.
 
 ### Birimler
 
-Birim (`Team`) sistem genelidir ve yalnızca ADMIN tarafından yönetilir (`/admin/teams`).
+Birim (`Team`) sistem genelidir ve yalnızca ADMIN tarafından yönetilir. `/admin/teams` yalnızca
+birim oluşturma/düzenleme/silme içindir; **kimin hangi birimde olduğu `/admin/users` sayfasından**
+belirlenir: davet ve doğrudan oluşturma formlarında birim seçilir, mevcut kullanıcının birimleri
+satırından düzenlenir (`setUserTeamsAction`). Davette seçilen birimler `Invitation.teamIds`
+içinde saklanır ve davetli kayıt olunca eklenir; o arada silinen birim atlanır.
 Birim **adları** herkese görünür (görev formu ve filtrelerde seçilir); **üye listesi** yalnızca
-yönetici ekranındadır.
+yönetici ekranlarındadır.
 
 | İşlem                              | Kural                                                                |
 | ---------------------------------- | -------------------------------------------------------------------- |

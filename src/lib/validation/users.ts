@@ -17,9 +17,13 @@ export const nameSchema = z
 
 export const roleSchema = z.enum(["ADMIN", "MEMBER"]);
 
+/** Formdaki birim onay kutulari (name="teamIds"); var olmayan id'ler sunucuda ayiklanir. */
+export const teamIdsSchema = z.array(z.string().min(1)).max(100);
+
 export const inviteUserSchema = z.object({
   email: emailSchema,
   role: roleSchema,
+  teamIds: teamIdsSchema,
 });
 
 export const createUserSchema = z.object({
@@ -28,6 +32,12 @@ export const createUserSchema = z.object({
   role: roleSchema,
   password: passwordSchema,
   sendMail: z.boolean(),
+  teamIds: teamIdsSchema,
+});
+
+export const userTeamsSchema = z.object({
+  userId: z.string().min(1),
+  teamIds: teamIdsSchema,
 });
 
 export const acceptInvitationSchema = z.object({
