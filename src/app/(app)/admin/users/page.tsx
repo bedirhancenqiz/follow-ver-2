@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/dal";
 import { appUrl } from "@/lib/mail";
 import {
   cancelInvitationAction,
+  deleteUserAction,
   resendInvitationAction,
   setUserActiveAction,
   setUserRoleAction,
@@ -12,7 +13,16 @@ import { InviteForm } from "@/components/admin/invite-form";
 import { CreateUserForm } from "@/components/admin/create-user-form";
 import { ResetPasswordForm } from "@/components/admin/reset-password-form";
 import { Button } from "@/components/ui/button";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Badge } from "@/components/ui/badge";
+import {
+  PageHeader,
+  Section,
+  TABLE_HEAD_ROW,
+  TABLE_ROW,
+  TABLE_TD,
+  TABLE_TH,
+} from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Kullanıcılar — Follow" };
 
@@ -23,6 +33,7 @@ export default async function AdminUsersPage() {
 
   const [users, invitations] = await Promise.all([
     prisma.user.findMany({
+      where: { deletedAt: null },
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
       select: {
         id: true,
@@ -42,62 +53,58 @@ export default async function AdminUsersPage() {
   ]);
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold text-zinc-900">Kullanıcılar</h1>
-        <p className="mt-1 text-sm text-zinc-600">
-          Ekip üyelerini davet edin, oluşturun ve yönetin.
-        </p>
-      </div>
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        kicker="Yönetim"
+        title="Kullanıcılar"
+        description="Ekip üyelerini davet edin, oluşturun ve yönetin."
+      />
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="rounded-xl border border-zinc-200 bg-white p-5">
-          <h2 className="mb-3 font-medium text-zinc-900">E-posta ile davet et</h2>
+      <div className="grid gap-8 min-[901px]:grid-cols-2">
+        <Section title="E-posta ile davet et">
           <InviteForm />
-        </section>
-        <section className="rounded-xl border border-zinc-200 bg-white p-5">
-          <h2 className="mb-3 font-medium text-zinc-900">Doğrudan oluştur</h2>
+        </Section>
+        <Section title="Doğrudan oluştur">
           <CreateUserForm />
-        </section>
+        </Section>
       </div>
 
-      <section className="rounded-xl border border-zinc-200 bg-white">
-        <h2 className="border-b border-zinc-200 px-5 py-3 font-medium text-zinc-900">
-          Üyeler <span className="text-sm font-normal text-zinc-500">({users.length})</span>
-        </h2>
+      <Section title="Üyeler" count={users.length}>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-zinc-50 text-left text-xs text-zinc-500 uppercase">
-              <tr>
-                <th className="px-5 py-2">Ad</th>
-                <th className="px-5 py-2">E-posta</th>
-                <th className="px-5 py-2">Rol</th>
-                <th className="px-5 py-2">Durum</th>
-                <th className="px-5 py-2">Kayıt</th>
-                <th className="px-5 py-2 text-right">İşlemler</th>
+          <table className="w-full min-w-3xl text-sm">
+            <thead>
+              <tr className={TABLE_HEAD_ROW}>
+                <th className={TABLE_TH}>Ad</th>
+                <th className={TABLE_TH}>E-posta</th>
+                <th className={TABLE_TH}>Rol</th>
+                <th className={TABLE_TH}>Durum</th>
+                <th className={TABLE_TH}>Kayıt</th>
+                <th className={`${TABLE_TH} text-right`}>İşlemler</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100">
+            <tbody>
               {users.map((u) => {
                 const isSelf = u.id === admin.id;
                 return (
-                  <tr key={u.id} className={u.isActive ? "" : "text-zinc-400"}>
-                    <td className="px-5 py-2 font-medium">
-                      {u.name} {isSelf && <span className="text-xs text-zinc-400">(siz)</span>}
+                  <tr key={u.id} className={`${TABLE_ROW} ${u.isActive ? "" : "text-muted"}`}>
+                    <td className={`${TABLE_TD} font-semibold`}>
+                      {u.name} {isSelf && <span className="text-muted text-xs">(siz)</span>}
                     </td>
-                    <td className="px-5 py-2">{u.email}</td>
-                    <td className="px-5 py-2">
+                    <td className={TABLE_TD}>{u.email}</td>
+                    <td className={TABLE_TD}>
                       <Badge tone={u.role === "ADMIN" ? "amber" : "zinc"}>
                         {u.role === "ADMIN" ? "Yönetici" : "Üye"}
                       </Badge>
                     </td>
-                    <td className="px-5 py-2">
+                    <td className={TABLE_TD}>
                       <Badge tone={u.isActive ? "green" : "red"}>
                         {u.isActive ? "Aktif" : "Pasif"}
                       </Badge>
                     </td>
-                    <td className="px-5 py-2 whitespace-nowrap">{dateFmt.format(u.createdAt)}</td>
-                    <td className="px-5 py-2">
+                    <td className={`${TABLE_TD} whitespace-nowrap tabular-nums`}>
+                      {dateFmt.format(u.createdAt)}
+                    </td>
+                    <td className={TABLE_TD}>
                       {!isSelf && (
                         <div className="flex flex-wrap items-center justify-end gap-1">
                           <form
@@ -121,6 +128,13 @@ export default async function AdminUsersPage() {
                             </Button>
                           </form>
                           <ResetPasswordForm userId={u.id} />
+                          <form action={deleteUserAction.bind(null, u.id)}>
+                            <ConfirmSubmit
+                              message={`${u.name} kalıcı olarak silinecek: giriş yapamaz, tüm proje ve birim üyelikleri kaldırılır, üzerindeki görevler "Atanmamış" olur. Yazdığı yorum ve mesajlar adıyla kalır. Bu işlem geri alınamaz. Onaylıyor musunuz?`}
+                            >
+                              Sil
+                            </ConfirmSubmit>
+                          </form>
                         </div>
                       )}
                     </td>
@@ -130,41 +144,39 @@ export default async function AdminUsersPage() {
             </tbody>
           </table>
         </div>
-      </section>
+      </Section>
 
-      <section className="rounded-xl border border-zinc-200 bg-white">
-        <h2 className="border-b border-zinc-200 px-5 py-3 font-medium text-zinc-900">
-          Bekleyen davetler{" "}
-          <span className="text-sm font-normal text-zinc-500">({invitations.length})</span>
-        </h2>
+      <Section title="Bekleyen davetler" count={invitations.length}>
         {invitations.length === 0 ? (
-          <p className="px-5 py-4 text-sm text-zinc-500">Bekleyen davet yok.</p>
+          <p className="text-muted py-4 text-sm">Bekleyen davet yok.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-zinc-50 text-left text-xs text-zinc-500 uppercase">
-                <tr>
-                  <th className="px-5 py-2">E-posta</th>
-                  <th className="px-5 py-2">Rol</th>
-                  <th className="px-5 py-2">Davet eden</th>
-                  <th className="px-5 py-2">Son geçerlilik</th>
-                  <th className="px-5 py-2">Bağlantı</th>
-                  <th className="px-5 py-2 text-right">İşlemler</th>
+            <table className="w-full min-w-3xl text-sm">
+              <thead>
+                <tr className={TABLE_HEAD_ROW}>
+                  <th className={TABLE_TH}>E-posta</th>
+                  <th className={TABLE_TH}>Rol</th>
+                  <th className={TABLE_TH}>Davet eden</th>
+                  <th className={TABLE_TH}>Son geçerlilik</th>
+                  <th className={TABLE_TH}>Bağlantı</th>
+                  <th className={`${TABLE_TH} text-right`}>İşlemler</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100">
+              <tbody>
                 {invitations.map((inv) => (
-                  <tr key={inv.id}>
-                    <td className="px-5 py-2">{inv.email}</td>
-                    <td className="px-5 py-2">{inv.role === "ADMIN" ? "Yönetici" : "Üye"}</td>
-                    <td className="px-5 py-2">{inv.invitedBy.name}</td>
-                    <td className="px-5 py-2 whitespace-nowrap">{dateFmt.format(inv.expiresAt)}</td>
-                    <td className="px-5 py-2">
-                      <code className="text-xs break-all text-zinc-600 select-all">
+                  <tr key={inv.id} className={TABLE_ROW}>
+                    <td className={TABLE_TD}>{inv.email}</td>
+                    <td className={TABLE_TD}>{inv.role === "ADMIN" ? "Yönetici" : "Üye"}</td>
+                    <td className={TABLE_TD}>{inv.invitedBy.name}</td>
+                    <td className={`${TABLE_TD} whitespace-nowrap tabular-nums`}>
+                      {dateFmt.format(inv.expiresAt)}
+                    </td>
+                    <td className={TABLE_TD}>
+                      <code className="text-muted text-xs break-all select-all">
                         {appUrl(`/invite/${inv.token}`)}
                       </code>
                     </td>
-                    <td className="px-5 py-2">
+                    <td className={TABLE_TD}>
                       <div className="flex justify-end gap-1">
                         <form action={resendInvitationAction.bind(null, inv.id)}>
                           <Button type="submit" variant="ghost" size="sm">
@@ -184,7 +196,7 @@ export default async function AdminUsersPage() {
             </table>
           </div>
         )}
-      </section>
+      </Section>
     </div>
   );
 }

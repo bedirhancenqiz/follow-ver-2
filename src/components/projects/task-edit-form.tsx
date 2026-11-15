@@ -7,12 +7,12 @@ import { TaskForm, type TaskFormValues } from "./task-form";
 export function TaskEditForm({
   projectId,
   members,
-  tags,
+  teams,
   values,
 }: {
   projectId: string;
   members: { id: string; name: string }[];
-  tags: { id: string; name: string; color: string }[];
+  teams: { id: string; name: string; color: string }[];
   values: TaskFormValues;
 }) {
   const [open, setOpen] = useState(false);
@@ -26,12 +26,12 @@ export function TaskEditForm({
   }
 
   return (
-    <div className="border-t border-zinc-100 pt-4">
+    <div className="border-t border-[var(--color-divider)] pt-4">
       <TaskForm
         idPrefix={`task-${values.taskId}`}
         projectId={projectId}
         members={members}
-        tags={tags}
+        teams={teams}
         mode="edit"
         values={values}
         onCancel={() => setOpen(false)}

@@ -59,8 +59,29 @@ export function emitMessage(projectId: string, messageId: string, authorId: stri
   io.to(projectRoom(projectId)).emit(MESSAGE_EVENT, { projectId, messageId, authorId });
 }
 
-/** Oturum cookie'sinden kullanici id'si. Guvenli cookie oneki iki ihtimal icin de denenir. */
-async function userIdFromHandshake(req: IncomingMessage): Promise<string | null> {
+/** Kullanicinin tum soketlerini kapatir (hesap pasife alindi veya sifresi degisti). */
+export function disconnectUser(userId: string): void {
+  getIo()?.in(userRoom(userId)).disconnectSockets(true);
+}
+
+/**
+ * Projeden cikarilan uyenin acik soketlerini proje odasindan atar. Aksi halde yeniden
+ * baglanana kadar projenin olaylarini (ve "yazıyor" bilgisini) almaya devam ederdi.
+ */
+export async function evictFromProject(projectId: string, userId: string): Promise<void> {
+  const io = getIo();
+  if (!io) return;
+  const sockets = await io.in(userRoom(userId)).fetchSockets();
+  for (const socket of sockets) {
+    (socket.data as Partial<SocketData>).projectIds?.delete(projectId);
+    socket.leave(projectRoom(projectId));
+  }
+}
+
+type HandshakeIdentity = { id: string; sessionVersion: number };
+
+/** Oturum cookie'sinden kullanici kimligi. Guvenli cookie oneki iki ihtimal icin de denenir. */
+async function identityFromHandshake(req: IncomingMessage): Promise<HandshakeIdentity | null> {
   const secret = process.env.AUTH_SECRET;
   if (!secret) return null;
 
@@ -72,7 +93,9 @@ async function userIdFromHandshake(req: IncomingMessage): Promise<string | null>
   for (const secureCookie of [false, true]) {
     const token = await getToken({ req: { headers }, secret, secureCookie }).catch(() => null);
     const id = token?.id;
-    if (typeof id === "string" && id) return id;
+    if (typeof id === "string" && id) {
+      return { id, sessionVersion: typeof token?.sv === "number" ? token.sv : 0 };
+    }
   }
   return null;
 }
@@ -95,15 +118,18 @@ export function initRealtime(
 
   io.use(async (socket, next) => {
     try {
-      const userId = await userIdFromHandshake(socket.request);
-      if (!userId) return next(new Error("unauthorized"));
+      const identity = await identityFromHandshake(socket.request);
+      if (!identity) return next(new Error("unauthorized"));
+      const userId = identity.id;
 
       // Cookie tek basina yetmez: pasife alinan hesap baglanamaz.
       const user = await prisma.user.findUnique({
         where: { id: userId },
-        select: { id: true, name: true, isActive: true },
+        select: { id: true, name: true, isActive: true, sessionVersion: true },
       });
       if (!user?.isActive) return next(new Error("unauthorized"));
+      // Sifre degistikten sonra eski oturumun cookie'siyle baglanilamaz (bkz. src/lib/dal.ts).
+      if (user.sessionVersion !== identity.sessionVersion) return next(new Error("unauthorized"));
 
       const memberships = await prisma.projectMember.findMany({
         where: { userId },

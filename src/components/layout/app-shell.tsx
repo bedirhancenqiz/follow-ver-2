@@ -14,6 +14,7 @@ import {
   PanelIcon,
   ProjectsIcon,
   TasksIcon,
+  TeamIcon,
   UsersIcon,
 } from "@/components/layout/nav-icons";
 
@@ -55,6 +56,12 @@ const MAIN_NAV: NavItem[] = [
 ];
 
 const ADMIN_NAV: NavItem[] = [
+  {
+    href: "/admin/teams",
+    label: "Birimler",
+    icon: <TeamIcon />,
+    match: starts("/admin/teams"),
+  },
   {
     href: "/admin/users",
     label: "Kullanıcılar",

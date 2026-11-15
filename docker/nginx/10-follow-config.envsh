@@ -4,6 +4,7 @@
 #
 # Iki is yapar:
 #  1) ALLOWED_NETWORKS listesini allow/deny satirlarina cevirip NGINX_ALLOW_BLOCK'a koyar
+#  3) HTTPS acikken 80 portunu 443'e yonlendirir (NGINX_HTTP_ACTION)
 #  2) Kullanilacak sablonlari salt-okunur kaynaktan /etc/nginx/templates'e kopyalar
 #     (HTTPS kapaliysa 443 sablonu kopyalanmaz). Kaynak dizin ro mount oldugu icin
 #     dogrudan orada silme yapilmaz; host'taki dosyalar korunur.
@@ -16,10 +17,18 @@ cp "$SRC"/default.conf.template "$DST"/
 
 if [ "${ENABLE_HTTPS:-false}" = "true" ]; then
   cp "$SRC"/https.conf.template "$DST"/
-  echo "nginx: HTTPS acik (sertifika: ${SSL_CERT_FILE:-/etc/nginx/certs/server.crt})"
+  echo "nginx: HTTPS acik (sertifika: ${SSL_CERT_FILE:-/etc/nginx/certs/server.crt}); HTTP istekleri HTTPS'e yonlendirilir"
+  # Host'ta yayinlanan HTTPS portu 443 degilse yonlendirme adresine eklenir.
+  if [ "${HTTPS_PORT:-443}" = "443" ]; then
+    NGINX_HTTP_ACTION='return 308 https://$host$request_uri;'
+  else
+    NGINX_HTTP_ACTION='return 308 https://$host:'"${HTTPS_PORT}"'$request_uri;'
+  fi
 else
   rm -f "$DST"/https.conf.template
+  NGINX_HTTP_ACTION='include /etc/nginx/proxy.inc;'
 fi
+export NGINX_HTTP_ACTION
 
 if [ -z "$ALLOWED_NETWORKS" ]; then
   echo "UYARI: ALLOWED_NETWORKS bos; nginx tum IP'lere acik." >&2

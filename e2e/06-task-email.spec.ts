@@ -4,9 +4,9 @@ import { ADMIN, clearMailbox, login, mailBody, unique, waitForMail } from "./hel
 /**
  * Kritik akış 6: görevin e-posta ile iletilmesi (Mailpit ile).
  *
- * Bugün çalışan yol: görev BİRİNE ATANDIĞINDA atanan kişiye e-posta gider.
- * Görev detayındaki "E-posta olarak gönder" butonu ve listeden toplu gönderim
- * geliştirme sırasının 8B adımıdır ve HENÜZ YOK — o testler test.fixme olarak duruyor.
+ * Atama e-postası, görev detayındaki "E-posta olarak gönder" ve listeden toplu gönderim.
+ * SMTP'siz davranış ayrı koşumda sınanır: uygulama SMTP_HOST olmadan başlatılır ve
+ * E2E_NO_SMTP=1 verilir (o koşumda Mailpit'li testler kendini atlar).
  */
 
 test("görev atandığında atanan kişiye e-posta gider", async ({ page }) => {
@@ -60,16 +60,80 @@ test("kendine atamada e-posta gönderilmez", async ({ page }) => {
   await expect(waitForMail(ADMIN.email, 4000)).rejects.toThrow();
 });
 
-// ---------- Adım 8B tamamlanınca açılacak ----------
+// ---------- Adım 8B: manuel gönderim ----------
 
-test.fixme("görev detayından 'E-posta olarak gönder' ile seçilen üyeye gönderilir", async () => {
-  // Özellik henüz yok (CLAUDE.md geliştirme sırası 8B).
+/** Serbest adres olarak yazılan alıcı (Mailpit her adresi kabul eder). */
+const RECIPIENT = process.env.E2E_FORWARD_EMAIL ?? "e2e-alici@sirket.local";
+/** SMTP'siz kurulumu sınamak için uygulama SMTP_HOST olmadan başlatılıp E2E_NO_SMTP=1 verilir. */
+const NO_SMTP = process.env.E2E_NO_SMTP === "1";
+
+async function openFirstProjectList(page: import("@playwright/test").Page) {
+  await page.goto("/projects");
+  await page.getByRole("link", { name: /proje/i }).first().click();
+  await page.waitForURL(/\/projects\/[^/?]+/);
+  const url = new URL(page.url());
+  url.searchParams.set("view", "list");
+  await page.goto(url.toString());
+}
+
+test("görev detayından 'E-posta olarak gönder' ile gönderilir", async ({ page }) => {
+  test.skip(NO_SMTP, "SMTP kapalı koşum");
+  await clearMailbox();
+  await login(page, ADMIN.email, ADMIN.password);
+  await openFirstProjectList(page);
+
+  const firstTask = page.locator("tbody tr").first().getByRole("link").first();
+  test.skip((await firstTask.count()) === 0, "Projede görev yok");
+  const ref = (await firstTask.textContent())!.trim();
+  await firstTask.click();
+
+  await page.getByRole("button", { name: "E-posta olarak gönder" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Diğer adresler").fill(RECIPIENT);
+  await dialog.getByLabel(/not/i).fill("E2E notu");
+  await dialog.getByRole("button", { name: "Gönder" }).click();
+  await expect(dialog.getByText(/E-posta gönderildi/)).toBeVisible();
+
+  const mail = await waitForMail(RECIPIENT);
+  expect(mail.Subject).toContain(ref);
+  const body = await mailBody(mail.ID);
+  expect(body).toContain("E2E notu");
+  expect(body).toContain(ref);
 });
 
-test.fixme("listeden seçilen görevler tek e-postada tablo halinde gönderilir", async () => {
-  // Özellik henüz yok (CLAUDE.md geliştirme sırası 8B).
+test("listeden seçilen görevler tek e-postada tablo halinde gönderilir", async ({ page }) => {
+  test.skip(NO_SMTP, "SMTP kapalı koşum");
+  await clearMailbox();
+  await login(page, ADMIN.email, ADMIN.password);
+  await openFirstProjectList(page);
+
+  const boxes = page.getByRole("checkbox", { name: /seç$/ });
+  test.skip((await boxes.count()) < 2, "Projede en az iki görev gerekli");
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
+  await expect(page.getByText("2 seçili")).toBeVisible();
+
+  await page.getByRole("button", { name: "E-posta olarak gönder" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Diğer adresler").fill(RECIPIENT);
+  await dialog.getByRole("button", { name: "Gönder" }).click();
+  await expect(dialog.getByText(/E-posta gönderildi/)).toBeVisible();
+
+  const mail = await waitForMail(RECIPIENT);
+  expect(mail.Subject).toMatch(/2 görev/);
+  const body = await mailBody(mail.ID);
+  expect(body).toContain("<table");
 });
 
-test.fixme("SMTP yapılandırılmamışken buton 'SMTP yapılandırılmamış' der", async () => {
-  // Özellik henüz yok (CLAUDE.md geliştirme sırası 8B).
+test("SMTP yapılandırılmamışken buton 'SMTP yapılandırılmamış' der", async ({ page }) => {
+  test.skip(!NO_SMTP, "Yalnızca SMTP_HOST olmadan başlatılan uygulamada (E2E_NO_SMTP=1) koşar");
+  await login(page, ADMIN.email, ADMIN.password);
+  await openFirstProjectList(page);
+  const firstTask = page.locator("tbody tr").first().getByRole("link").first();
+  test.skip((await firstTask.count()) === 0, "Projede görev yok");
+  await firstTask.click();
+
+  const button = page.getByRole("button", { name: /SMTP yapılandırılmamış/ });
+  await expect(button).toBeVisible();
+  await expect(button).toBeDisabled();
 });

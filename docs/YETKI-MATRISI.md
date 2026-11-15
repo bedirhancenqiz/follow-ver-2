@@ -34,7 +34,7 @@ Kısaltmalar: **✓** izinli · **✗** reddedilir · **404** kaynak yokmuş gib
 > Not: Sistem `ADMIN`'i olmak, üyesi olmadığı projeye erişim **vermez**.
 > `getProjectAccess()` üyelik kaydı arar; admin'e ayrıcalık tanımaz.
 
-## 2. Üyelik ve etiket
+## 2. Üyelik
 
 | İşlem               | OWNER                       | MEMBER | Yabancı |
 | ------------------- | --------------------------- | ------ | ------- |
@@ -42,7 +42,9 @@ Kısaltmalar: **✓** izinli · **✗** reddedilir · **404** kaynak yokmuş gib
 | Üye çıkarma         | ✓                           | ✗      | **404** |
 | Üye rolü değiştirme | ✓                           | ✗      | **404** |
 | Son OWNER'ı düşürme | ✗ (en az bir sahip kalmalı) | ✗      | **404** |
-| Etiket ekleme/silme | ✓                           | ✗      | **404** |
+
+Proje etiketleri (`Tag`) arayüzden kaldırıldı; atama birimlerle yapılır (bölüm Birimler).
+Tablolar veritabanında durur, mevcut etiketler görev düzenlemesinde korunur.
 
 ## 3. Görev
 
@@ -52,6 +54,8 @@ Kısaltmalar: **✓** izinli · **✗** reddedilir · **404** kaynak yokmuş gib
 | Oluşturma                      | ✓     | ✓      | —                  | **404** | ✗               |
 | Düzenleme                      | ✓     | ✓      | ✓                  | **404** | ✗               |
 | Durum değiştirme / kanban      | ✓     | ✓      | ✓                  | **404** | ✗               |
+| Başlangıç / termin değiştirme  | ✓     | ✓      | ✓                  | **404** | ✗               |
+| E-posta olarak gönderme        | ✓     | ✓      | ✓                  | **404** | ✓ (okuma)       |
 | Silme                          | ✓     | ✗      | ✓                  | **404** | ✗               |
 | Başka projeye ait id ile işlem | ✗     | ✗      | ✗                  | ✗       | ✗               |
 | Atanan olarak proje dışı kişi  | ✗     | ✗      | ✗                  | —       | ✗               |
@@ -93,26 +97,84 @@ Kısaltmalar: **✓** izinli · **✗** reddedilir · **404** kaynak yokmuş gib
 
 ## 8. Yönetim
 
-| İşlem                     | ADMIN | MEMBER |
-| ------------------------- | ----- | ------ |
-| Kullanıcı listesi         | ✓     | ✗      |
-| Kullanıcı oluşturma       | ✓     | ✗      |
-| Davet gönderme            | ✓     | ✗      |
-| Rol değiştirme            | ✓     | ✗      |
-| Kullanıcıyı pasife alma   | ✓     | ✗      |
-| Şifre sıfırlama (başkası) | ✓     | ✗      |
-| Raporlar                  | ✓     | ✗      |
+| İşlem                           | ADMIN | MEMBER |
+| ------------------------------- | ----- | ------ |
+| Kullanıcı listesi               | ✓     | ✗      |
+| Kullanıcı oluşturma             | ✓     | ✗      |
+| Davet gönderme                  | ✓     | ✗      |
+| Rol değiştirme                  | ✓     | ✗      |
+| Kullanıcıyı pasife alma         | ✓     | ✗      |
+| Kullanıcı silme                 | ✓     | ✗      |
+| Şifre sıfırlama (başkası)       | ✓     | ✗      |
+| Raporlar                        | ✓     | ✗      |
+| Birim oluşturma/düzenleme/silme | ✓     | ✗      |
+| Birime üye ekleme/çıkarma       | ✓     | ✗      |
+
+### Kullanıcı silme
+
+Yönetici kendini ve son aktif yöneticiyi silemez. Silinen hesabın satırı veritabanında kalır
+(`User.deletedAt`), çünkü yorumlar, mesajlar, oluşturduğu görevler ve geçmiş kayıtları ona
+bağlıdır; adı bu kayıtlarda görünmeye devam eder. Hesap kalıcı olarak kapanır: giriş yapamaz,
+hiçbir listede görünmez, yeniden aktifleştirilemez. E-posta adresi serbest kalır (aynı adres
+yeniden davet edilebilir). Proje/birim/kanal üyelikleri ve bildirimleri silinir, üzerindeki
+görevler "Atanmamış" olur. Tek sahibi olduğu projeler silen yöneticiye (OWNER olarak) devredilir.
+
+Testler: `tests/authz/user-delete.test.ts`.
+
+### Birimler
+
+Birim (`Team`) sistem genelidir ve yalnızca ADMIN tarafından yönetilir (`/admin/teams`).
+Birim **adları** herkese görünür (görev formu ve filtrelerde seçilir); **üye listesi** yalnızca
+yönetici ekranındadır.
+
+| İşlem                              | Kural                                                                |
+| ---------------------------------- | -------------------------------------------------------------------- |
+| Göreve birim atama / kaldırma      | Görevi düzenleyebilen her proje üyesi (bölüm 3), arşivli projede ✗   |
+| Birime atanınca bildirim + e-posta | Birimin **aktif ve projeye üye** kişileri; projeye üye olmayan almaz |
+| Birim üyesinin görevi görmesi      | Yalnızca projenin üyesiyse — birim üyeliği proje erişimi **vermez**  |
+| Var olmayan birim id'si            | Reddedilir                                                           |
+
+Testler: `tests/authz/teams.test.ts`.
 
 ## 9. Ağ ve oturum
 
-| Durum                                      | Beklenen                                    |
-| ------------------------------------------ | ------------------------------------------- |
-| İzinli olmayan IP → nginx                  | 403                                         |
-| İzinli olmayan IP → uygulama (`server.ts`) | 403                                         |
-| İzinli olmayan IP → `src/proxy.ts`         | 403                                         |
-| İzinli olmayan IP → socket.io el sıkışma   | 403                                         |
-| Oturumsuz istek                            | `/login`'e yönlenir                         |
-| Pasife alınan kullanıcının açık oturumu    | Bir sonraki istekte `/login?error=disabled` |
+| Durum                                       | Beklenen                                    |
+| ------------------------------------------- | ------------------------------------------- |
+| İzinli olmayan IP → nginx                   | 403                                         |
+| İzinli olmayan IP → uygulama (`server.ts`)  | 403                                         |
+| İzinli olmayan IP → `src/proxy.ts`          | 403                                         |
+| İzinli olmayan IP → socket.io el sıkışma    | 403                                         |
+| Oturumsuz istek                             | `/login`'e yönlenir                         |
+| Pasife alınan kullanıcının açık oturumu     | Bir sonraki istekte `/login?error=disabled` |
+| Şifresi değişen kullanıcının eski oturumu   | Bir sonraki istekte `/login?error=session`  |
+| Pasif / şifresi değişen kullanıcının soketi | Hemen kapatılır                             |
+| Projeden çıkarılan üyenin soketi            | Proje odasından hemen çıkarılır             |
+| Üretimde `ALLOWED_NETWORKS` boş             | Uygulama başlamaz                           |
+
+> **E-posta ile gönderme (8B):** alıcı olarak yalnızca projenin **aktif üyeleri** seçilebilir;
+> serbest adresler `MAIL_ALLOWED_DOMAINS` tanımlıysa o alan adlarıyla sınırlıdır. Toplu gönderimde
+> tüm görevler aynı projeden olmalıdır (başka projenin id'si karıştırılırsa istek reddedilir).
+> Kullanıcı başına saatte 20 gönderim, gönderim başına en fazla 20 alıcı ve 50 görev.
+> Testler: `tests/authz/task-email.test.ts`.
+
+## 10. Proje-üstü sayfalar
+
+`/` (Panel), `/tasks`, `/calendar` ve `/team` tek projeye bağlı değildir. Kapsam
+`loadMemberProjectIds()` ile kurulur: kullanıcının **arşivlenmemiş üyelik projeleri**.
+
+| Sayfa / veri                           | Üye olduğu projeler | Üye olmadığı proje                     |
+| -------------------------------------- | ------------------- | -------------------------------------- |
+| `/tasks` görev listesi / pano          | ✓                   | ✗ (listede yok)                        |
+| `/tasks?project=<id>` filtresi         | ✓ (daraltır)        | ✗ (boş sonuç; kapsamı genişletemez)    |
+| `/tasks` panosunda durum değiştirme    | ✓                   | ✗ (`setTaskStatusAction` → bölüm 3)    |
+| `/calendar` görevleri ve kişi şeridi   | ✓                   | ✗                                      |
+| `/team` yük dağılımı (MEMBER)          | ✓                   | ✗                                      |
+| `/team` yük dağılımı (ADMIN)           | ✓                   | ✓ **yalnızca sayılar** (aşağıdaki not) |
+| Panel istatistikleri ve son hareketler | ✓                   | ✗                                      |
+
+> **ADMIN istisnası:** `/team` ve `/admin/reports` sistem yöneticisine arşivlenmemiş **tüm**
+> projelerin toplu sayılarını (kişi başı / proje başı görev adetleri) gösterir. Görev başlığı,
+> açıklaması, yorumu veya dosyası gösterilmez; içerik için üyelik şartı (bölüm 1) geçerlidir.
 
 ## Uygulama noktaları
 

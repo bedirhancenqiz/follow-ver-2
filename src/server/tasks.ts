@@ -25,6 +25,7 @@ export type NewTaskInput = {
   title: string;
   description: string | null;
   assigneeId: string | null;
+  teamId?: string | null;
   status: TaskStatus;
   priority: TaskPriority;
   startDate: Date | null;
@@ -68,6 +69,7 @@ export async function createTaskWithNextNumber(
         title: input.title,
         description: input.description,
         assigneeId: input.assigneeId,
+        teamId: input.teamId ?? null,
         status: input.status,
         priority: input.priority,
         // Baslangic terminden sonraysa terminle esitlenir (SPEC.md §5.7).

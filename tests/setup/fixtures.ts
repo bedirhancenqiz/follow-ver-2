@@ -8,7 +8,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
  * DATABASE_URL de bu adrese ayarlanir (bkz. tests/setup/app-env.ts).
  */
 const connectionString = process.env.TEST_DATABASE_URL!;
-export const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+// Fixture istemcisinin havuzu kucuk tutulur: uygulamanin kendi havuzuyla birlikte acik baglanti
+// sayisi, baglanti siniri dusuk test veritabanlarini (ör. `prisma dev`, sinir 10) asmasin.
+// Sinir asilinca sunucu baglantiyi keser ve testler "Connection terminated" ile duser.
+export const db = new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 2 }) });
 
 export type Seeded = Awaited<ReturnType<typeof seedWorld>>;
 
@@ -17,7 +20,7 @@ export async function resetDb(): Promise<void> {
   await db.$executeRawUnsafe(`
     TRUNCATE TABLE
       activity_logs, notifications, attachments, channel_messages, channel_members,
-      channels, comments, task_tags, tasks, tags, project_members, projects,
+      channels, comments, task_tags, tasks, tags, team_members, teams, project_members, projects,
       password_reset_tokens, invitations, users
     RESTART IDENTITY CASCADE
   `);

@@ -4,13 +4,19 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { TaskPriority, TaskStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { AccessError, assertProjectMember, assertProjectWritable } from "@/lib/dal";
+import { AccessError, assertProjectWritable } from "@/lib/dal";
 import { STATUS_LABELS } from "@/lib/labels";
 import { parseDueDate } from "@/lib/format";
 import { extractMentionIds } from "@/lib/mentions";
+import { removeAttachmentFiles, storedNamesOfTask } from "@/server/attachments";
 import { emitToProject } from "@/server/realtime";
 import { createTaskWithNextNumber, firstMentionedMember } from "@/server/tasks";
-import { notifyAssignee, notifyMentions, notifyTaskStatusChanged } from "@/server/notifications";
+import {
+  notifyAssignee,
+  notifyMentions,
+  notifyTaskStatusChanged,
+  notifyTeam,
+} from "@/server/notifications";
 import { fieldChange, logActivity, type ActivityEntry } from "@/server/activity";
 import {
   createTaskSchema,
@@ -24,6 +30,7 @@ export type TaskFormEcho = {
   title: string;
   description: string;
   assigneeId: string;
+  teamId: string;
   status: string;
   priority: string;
   startDate: string;
@@ -54,6 +61,7 @@ function echoOf(raw: TaskFormEcho & { projectId: string }): TaskFormEcho {
     title: raw.title,
     description: raw.description,
     assigneeId: raw.assigneeId,
+    teamId: raw.teamId,
     status: raw.status,
     priority: raw.priority,
     startDate: raw.startDate,
@@ -72,6 +80,7 @@ function taskFields(formData: FormData) {
     title: String(formData.get("title") ?? ""),
     description: String(formData.get("description") ?? ""),
     assigneeId: String(formData.get("assigneeId") ?? ""),
+    teamId: String(formData.get("teamId") ?? ""),
     status: String(formData.get("status") ?? "TODO"),
     priority: String(formData.get("priority") ?? "MEDIUM"),
     startDate: String(formData.get("startDate") ?? ""),
@@ -94,6 +103,14 @@ async function assertAssignee(
     throw new AccessError("Atanan kişi bu projenin aktif üyesi değil.");
   }
   return member.user.name;
+}
+
+/** Birim var mi? Aktivite kaydi ve bildirim icin adini dondurur. */
+async function assertTeam(teamId: string | null): Promise<string | null> {
+  if (!teamId) return null;
+  const team = await prisma.team.findUnique({ where: { id: teamId }, select: { name: true } });
+  if (!team) throw new AccessError("Seçilen birim bulunamadı.");
+  return team.name;
 }
 
 /** Yalnizca projeye ait etiketler kabul edilir. */
@@ -127,6 +144,8 @@ function taskUpdateEntries(opts: {
     dueDate: Date | null;
     assigneeId: string | null;
     assignee: { name: string } | null;
+    teamId: string | null;
+    team: { name: string } | null;
   };
   after: {
     title: string;
@@ -135,8 +154,10 @@ function taskUpdateEntries(opts: {
     priority: TaskPriority;
     dueDate: Date | null;
     assigneeId: string | null;
+    teamId: string | null;
   };
   newAssigneeName: string | null;
+  newTeamName: string | null;
 }): ActivityEntry[] {
   const { actorId, projectId, taskId, before, after } = opts;
   const base = { actorId, projectId, taskId };
@@ -163,6 +184,14 @@ function taskUpdateEntries(opts: {
     });
   }
 
+  if (before.teamId !== after.teamId) {
+    entries.push({
+      ...base,
+      action: "TASK_UPDATED",
+      meta: { field: "team", from: before.team?.name ?? null, to: opts.newTeamName },
+    });
+  }
+
   const title = fieldChange("title", before.title, after.title);
   if (title) entries.push({ ...base, action: "TASK_UPDATED", meta: title });
 
@@ -185,6 +214,7 @@ export async function createTaskAction(_prev: TaskState, formData: FormData): Pr
     title,
     description,
     assigneeId,
+    teamId,
     status,
     priority,
     startDate,
@@ -194,12 +224,13 @@ export async function createTaskAction(_prev: TaskState, formData: FormData): Pr
 
   try {
     const { user, project } = await assertProjectWritable(projectId);
-    // Atanan secilmediyse aciklamada ilk etiketlenen uye atanir ("@Ali raporu hazırla").
-    const mentionAssigneeId = assigneeId
-      ? null
-      : await firstMentionedMember(projectId, description);
+    // Atanan ve birim secilmediyse aciklamada ilk etiketlenen uye atanir ("@Ali raporu hazırla").
+    // Birime atanan gorevde etiketleme atama sayilmaz: is bilerek kisiye degil birime verilmistir.
+    const mentionAssigneeId =
+      assigneeId || teamId ? null : await firstMentionedMember(projectId, description);
     const finalAssigneeId = assigneeId ?? mentionAssigneeId;
     const assigneeName = await assertAssignee(projectId, finalAssigneeId);
+    const teamName = await assertTeam(teamId);
     const tags = await projectTagIds(projectId, tagIds);
 
     const task = await createTaskWithNextNumber({
@@ -207,6 +238,7 @@ export async function createTaskAction(_prev: TaskState, formData: FormData): Pr
       title,
       description,
       assigneeId: finalAssigneeId,
+      teamId,
       status,
       priority,
       startDate: startDate ? parseDueDate(startDate) : null,
@@ -232,7 +264,23 @@ export async function createTaskAction(_prev: TaskState, formData: FormData): Pr
       });
     }
 
-    // Atanan kisi zaten atama bildirimi aldi; ona ayrica mention bildirimi yazilmaz.
+    const teamNotified =
+      teamId && teamName
+        ? await notifyTeam({
+            teamId,
+            teamName,
+            actorId: user.id,
+            actorName: user.name,
+            projectId,
+            projectName: project.name,
+            taskId: task.id,
+            taskRef,
+            title,
+            exclude: finalAssigneeId ? [finalAssigneeId] : [],
+          })
+        : [];
+
+    // Atanan kisi ve birim uyeleri zaten atama bildirimi aldi; ayrica mention bildirimi yazilmaz.
     await notifyMentions({
       text: description ?? "",
       actor: user,
@@ -240,7 +288,7 @@ export async function createTaskAction(_prev: TaskState, formData: FormData): Pr
       title: `${user.name} sizi ${taskRef} görevinde etiketledi`,
       link: `/projects/${projectId}/tasks/${task.id}`,
       taskId: task.id,
-      alreadyMentioned: finalAssigneeId ? [finalAssigneeId] : [],
+      alreadyMentioned: [...(finalAssigneeId ? [finalAssigneeId] : []), ...teamNotified],
     });
 
     await logActivity({
@@ -256,7 +304,9 @@ export async function createTaskAction(_prev: TaskState, formData: FormData): Pr
     // Basarida deger dondurulmez: form bos halde yeniden kurulur.
     const message = mentionAssigneeId
       ? `${taskRef} oluşturuldu. Etiketlenen kişiye atandı: ${assigneeName}.`
-      : `${taskRef} oluşturuldu.`;
+      : teamName
+        ? `${taskRef} oluşturuldu ve ${teamName} birimine atandı.`
+        : `${taskRef} oluşturuldu.`;
     return { ok: true, message, stamp: Date.now() };
   } catch (err) {
     return taskFail(accessMessage(err), raw);
@@ -278,6 +328,7 @@ export async function updateTaskAction(_prev: TaskState, formData: FormData): Pr
     title,
     description,
     assigneeId,
+    teamId,
     status,
     priority,
     startDate,
@@ -303,6 +354,8 @@ export async function updateTaskAction(_prev: TaskState, formData: FormData): Pr
         startDate: true,
         dueDate: true,
         assignee: { select: { name: true } },
+        teamId: true,
+        team: { select: { name: true } },
       },
     });
     if (!current || current.projectId !== projectId) {
@@ -310,6 +363,7 @@ export async function updateTaskAction(_prev: TaskState, formData: FormData): Pr
     }
 
     const newAssigneeName = await assertAssignee(projectId, assigneeId);
+    const newTeamName = await assertTeam(teamId);
     const tags = await projectTagIds(projectId, tagIds);
     const due = dueDate ? parseDueDate(dueDate) : null;
     const startRaw = startDate ? parseDueDate(startDate) : null;
@@ -324,6 +378,7 @@ export async function updateTaskAction(_prev: TaskState, formData: FormData): Pr
           title,
           description,
           assigneeId,
+          teamId,
           status,
           priority,
           startDate: start,
@@ -360,6 +415,23 @@ export async function updateTaskAction(_prev: TaskState, formData: FormData): Pr
       });
     }
 
+    // Birim degistiyse yeni birimin (projeye uye) kisileri haber alir.
+    const teamNotified =
+      teamId && newTeamName && teamId !== current.teamId
+        ? await notifyTeam({
+            teamId,
+            teamName: newTeamName,
+            actorId: user.id,
+            actorName: user.name,
+            projectId,
+            projectName: project.name,
+            taskId,
+            taskRef: `${project.key}-${current.number}`,
+            title,
+            exclude: assigneeId ? [assigneeId] : [],
+          })
+        : [];
+
     // Duzenlemede yalnizca aciklamaya YENI eklenen kisiler bildirim alir.
     const assignmentChanged = assigneeId !== null && assigneeId !== current.assigneeId;
     await notifyMentions({
@@ -372,6 +444,7 @@ export async function updateTaskAction(_prev: TaskState, formData: FormData): Pr
       alreadyMentioned: [
         ...extractMentionIds(current.description ?? ""),
         ...(assignmentChanged ? [assigneeId] : []),
+        ...teamNotified,
       ],
     });
 
@@ -381,8 +454,9 @@ export async function updateTaskAction(_prev: TaskState, formData: FormData): Pr
         projectId,
         taskId,
         before: current,
-        after: { title, description, status, priority, dueDate: due, assigneeId },
+        after: { title, description, status, priority, dueDate: due, assigneeId, teamId },
         newAssigneeName,
+        newTeamName,
       }),
     );
 
@@ -456,13 +530,16 @@ export async function deleteTaskAction(taskId: string): Promise<void> {
   });
   if (!task) throw new AccessError("Görev bulunamadı.");
 
-  const { user, isOwner } = await assertProjectMember(task.projectId);
+  // Arsivli projede silme de bir yazma islemidir (docs/YETKI-MATRISI.md bolum 3).
+  const { user, isOwner } = await assertProjectWritable(task.projectId);
   // Gorevi yalnizca olusturan kisi veya proje sahibi silebilir.
   if (!isOwner && task.createdById !== user.id) {
     throw new AccessError("Görevi yalnızca oluşturan kişi veya proje sahibi silebilir.");
   }
 
+  const storedNames = await storedNamesOfTask(taskId);
   await prisma.task.delete({ where: { id: taskId } });
+  await removeAttachmentFiles(storedNames);
 
   // taskId verilmez: gorev silindigi icin kayit da cascade ile silinirdi, referans meta'da kalir.
   await logActivity({

@@ -10,6 +10,8 @@ import {
   tooManyAttemptsMessage,
 } from "@/server/rate-limit";
 import { requireAdmin } from "@/lib/dal";
+import { deleteAvatar } from "@/lib/uploads";
+import { disconnectUser } from "@/server/realtime";
 import { sendMail } from "@/lib/mail";
 import { accountCreatedMail, invitationMail, passwordResetMail } from "@/lib/mail/templates";
 import { generateToken } from "@/lib/password";
@@ -152,10 +154,17 @@ async function assertNotLastActiveAdmin(userId: string) {
   if (others === 0) throw new Error("Sistemde en az bir aktif yönetici kalmalı.");
 }
 
+/** Silinmis hesap yeniden aktiflestirilemez, rolu veya sifresi degistirilemez. */
+async function assertNotDeleted(userId: string) {
+  const row = await prisma.user.findUnique({ where: { id: userId }, select: { deletedAt: true } });
+  if (!row || row.deletedAt) throw new Error("Kullanıcı bulunamadı.");
+}
+
 export async function setUserRoleAction(userId: string, roleRaw: string): Promise<void> {
   const admin = await requireAdmin();
   const role = roleSchema.parse(roleRaw);
   if (userId === admin.id) throw new Error("Kendi rolünüzü değiştiremezsiniz.");
+  await assertNotDeleted(userId);
   if (role === "MEMBER") await assertNotLastActiveAdmin(userId);
   await prisma.user.update({ where: { id: userId }, data: { role } });
   revalidatePath(USERS_PATH);
@@ -164,8 +173,11 @@ export async function setUserRoleAction(userId: string, roleRaw: string): Promis
 export async function setUserActiveAction(userId: string, isActive: boolean): Promise<void> {
   const admin = await requireAdmin();
   if (userId === admin.id) throw new Error("Kendi hesabınızı pasife alamazsınız.");
+  await assertNotDeleted(userId);
   if (!isActive) await assertNotLastActiveAdmin(userId);
   await prisma.user.update({ where: { id: userId }, data: { isActive } });
+  // HTTP oturumu bir sonraki istekte duser (dal.ts); acik soket ise hemen kapatilir.
+  if (!isActive) disconnectUser(userId);
   revalidatePath(USERS_PATH);
 }
 
@@ -181,12 +193,14 @@ export async function resetPasswordAction(
   if (!parsed.success) return { error: firstIssue(parsed.error) };
 
   const user = await prisma.user.findUnique({ where: { id: parsed.data.userId } });
-  if (!user) return { error: "Kullanıcı bulunamadı." };
+  if (!user || user.deletedAt) return { error: "Kullanıcı bulunamadı." };
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { passwordHash: await hash(parsed.data.password, 12) },
+    // sessionVersion artar: kullanicinin eski sifreyle acilmis tum oturumlari duser.
+    data: { passwordHash: await hash(parsed.data.password, 12), sessionVersion: { increment: 1 } },
   });
+  disconnectUser(user.id);
   const notify = formData.get("sendMail") === "on";
   let message = `${user.name} için şifre güncellendi.`;
   if (notify) {
@@ -197,4 +211,71 @@ export async function resetPasswordAction(
   }
   revalidatePath(USERS_PATH);
   return { ok: true, message };
+}
+
+/**
+ * Kullaniciyi siler. Yorumlari, mesajlari, olusturdugu gorevler ve gecmis kayitlari ona bagli
+ * oldugu icin satir silinmez; hesap kalici olarak kapatilir: e-posta bosaltilir (ayni adres
+ * yeniden davet edilebilir), sifre gecersizlesir, tum uyelikleri ve bildirimleri silinir,
+ * uzerindeki gorevler "Atanmamis" olur. Adi eski kayitlarda gorunmeye devam eder.
+ * Tek sahibi oldugu projeler sahipsiz kalmasin diye silen yoneticiye devredilir.
+ */
+export async function deleteUserAction(userId: string): Promise<void> {
+  const admin = await requireAdmin();
+  if (userId === admin.id) throw new Error("Kendi hesabınızı silemezsiniz.");
+
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, role: true, isActive: true, avatarPath: true, deletedAt: true },
+  });
+  if (!target || target.deletedAt) throw new Error("Kullanıcı bulunamadı.");
+  if (target.role === "ADMIN" && target.isActive) await assertNotLastActiveAdmin(userId);
+
+  await prisma.$transaction(async (tx) => {
+    // Baska sahibi olmayan projeler yoneticiye gecer; aksi halde kimse yonetemezdi.
+    const owned = await tx.projectMember.findMany({
+      where: {
+        userId,
+        role: "OWNER",
+        project: { members: { none: { role: "OWNER", userId: { not: userId } } } },
+      },
+      select: { projectId: true },
+    });
+    for (const { projectId } of owned) {
+      await tx.projectMember.upsert({
+        where: { projectId_userId: { projectId, userId: admin.id } },
+        create: { projectId, userId: admin.id, role: "OWNER" },
+        update: { role: "OWNER" },
+      });
+    }
+
+    await tx.projectMember.deleteMany({ where: { userId } });
+    await tx.teamMember.deleteMany({ where: { userId } });
+    await tx.channelMember.deleteMany({ where: { userId } });
+    await tx.notification.deleteMany({ where: { userId } });
+    await tx.notificationPreference.deleteMany({ where: { userId } });
+    await tx.pendingDigestItem.deleteMany({ where: { userId } });
+    await tx.passwordResetToken.deleteMany({ where: { userId } });
+    await tx.task.updateMany({ where: { assigneeId: userId }, data: { assigneeId: null } });
+
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        // Benzersiz ama kullanilamaz adres: gercek e-posta yeni bir hesap icin serbest kalir.
+        email: `silindi-${userId}@silindi.invalid`,
+        // bcrypt ozeti olmadigi icin hicbir sifreyle eslesmez.
+        passwordHash: "!",
+        role: "MEMBER",
+        isActive: false,
+        avatarPath: null,
+        deletedAt: new Date(),
+        sessionVersion: { increment: 1 },
+      },
+    });
+  });
+
+  await deleteAvatar(target.avatarPath);
+  // HTTP oturumu bir sonraki istekte duser (dal.ts); acik soket hemen kapatilir.
+  disconnectUser(userId);
+  revalidatePath("/", "layout");
 }

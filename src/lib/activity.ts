@@ -66,8 +66,10 @@ export const ACTIVITY_ACTION_ORDER: ActivityAction[] = [
 ];
 
 const FIELD_LABELS: Record<string, string> = {
+  team: "birim",
   title: "başlık",
   description: "açıklama",
+  dueReminderDays: "vade hatırlatması",
   status: "durum",
   priority: "öncelik",
   dueDate: "bitiş tarihi",

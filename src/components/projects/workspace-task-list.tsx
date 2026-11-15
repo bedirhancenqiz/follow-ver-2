@@ -9,6 +9,7 @@ import { setTaskStatusAction } from "@/server/actions/tasks";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/input";
+import { TeamChip } from "@/components/ui/team-chip";
 import type { WorkspaceTaskCard } from "./workspace-task-board";
 
 export function WorkspaceTaskList({ tasks }: { tasks: WorkspaceTaskCard[] }) {
@@ -86,6 +87,11 @@ export function WorkspaceTaskList({ tasks }: { tasks: WorkspaceTaskCard[] }) {
                   </Badge>
                 </td>
                 <td className="px-2 py-2 text-[13px]">
+                  {task.team && (
+                    <span className="mb-1 block">
+                      <TeamChip name={task.team.name} color={task.team.color} />
+                    </span>
+                  )}
                   {task.assignee ? (
                     <span className="flex items-center gap-2">
                       <Avatar
@@ -96,7 +102,7 @@ export function WorkspaceTaskList({ tasks }: { tasks: WorkspaceTaskCard[] }) {
                       />
                       <span className="truncate">{task.assignee.name}</span>
                     </span>
-                  ) : (
+                  ) : task.team ? null : (
                     <span className="text-muted">Atanmamış</span>
                   )}
                 </td>

@@ -18,6 +18,14 @@ hâli gösterir.
 | 10  | Oturum süresi                      | ✅ 7 gün           | `src/lib/auth.config.ts`                                      |
 | 11  | Güvenlik header'ları               | ✅ eklendi         | `docker/nginx/security-headers.inc`                           |
 | 12  | Bilinen zafiyetli bağımlılık       | ⚠️ 4 uyarı         | aşağıda                                                       |
+| 13  | Proje-üstü sayfalarda kapsam       | ✅ düzeltildi      | `src/server/queries/workspace.ts`                             |
+| 14  | Giriş hız sınırının atlatılması    | ✅ düzeltildi      | `src/lib/auth.ts` (`authorize`)                               |
+| 15  | Şifre değişince oturum iptali      | ✅ eklendi         | `User.sessionVersion`, `src/lib/dal.ts`                       |
+| 16  | Silinen içeriğin dosyaları         | ✅ düzeltildi      | `src/server/attachments.ts`                                   |
+| 17  | Arşivli projede görev silme        | ✅ düzeltildi      | `src/server/actions/tasks.ts`                                 |
+| 18  | Realtime'da bayat üyelik           | ✅ düzeltildi      | `src/server/realtime.ts`                                      |
+| 19  | Ağ kısıtı boşsa açık çalışma       | ✅ düzeltildi      | `server.ts`                                                   |
+| 20  | İç ağda düz metin trafik           | ⚠️ sizin kararınız | `ENABLE_HTTPS`, `scripts/make-cert.sh`                        |
 
 ---
 
@@ -160,3 +168,98 @@ seviyeye çıkarmasına (hoisting) güveniyordu. Bağımlılık ağacı değişt
 
 Düzeltme: `@auth/core` doğrudan bağımlılık olarak, `next-auth`'un kullandığı sürüme
 (`0.41.3`) sabitlendi.
+
+---
+
+## 13-20. İkinci denetim (tasarım aktarımından sonra)
+
+Tasarım aktarımıyla gelen yeni sayfalar ve mevcut kodun yeniden okunmasıyla bulunanlar.
+
+### 13. Proje-üstü sayfalarda kapsam (yüksek)
+
+`/tasks?project=<id>` filtresi üyelik kapsamını **daraltmak yerine onun yerine geçiyordu**:
+proje id'sini bilen herhangi bir kullanıcı, üyesi olmadığı projenin görev başlıklarını,
+atananlarını ve terminlerini görebiliyordu. Artık filtre yalnızca üyelik listesinin içinden
+seçer; yabancı proje id'si boş sonuç döner.
+
+**Kural:** `/tasks`, `/calendar`, `/team`, Panel sorgularındaki her `where`
+`projectId: { in: projectIds }` kapsamında kalır. **Test:** `tests/authz/workspace.test.ts`.
+
+### 14. Giriş hız sınırının atlatılması (yüksek)
+
+Sınır yalnızca giriş formunun action'ında sayılıyordu. Auth.js'in kendi ucu
+(`POST /api/auth/callback/credentials`) doğrudan çağrılınca sayaç hiç işlemiyor, parola
+denemesi sınırsız yapılabiliyordu. Sayım `authorize()` içine taşındı; hangi yoldan gelirse
+gelsin her deneme sayılır. Form yalnızca ön kontrol yapar (`peekRateLimit`).
+
+Ayrıca oturum içinden şifre değiştirmede mevcut şifre denemesi 15 dakikada 5 ile sınırlandı.
+
+### 15. Şifre değişince oturum iptali (orta)
+
+JWT oturumu 7 gün geçerli ve şifre değişse de düşmüyordu: hesabı ele geçiren biri, kullanıcı
+şifresini değiştirdikten sonra da içeride kalıyordu. `User.sessionVersion` eklendi; giriş
+anındaki değer JWT'ye yazılır, `dal.ts` her istekte veritabanındakiyle karşılaştırır. Şifre
+değiştirme, yönetici sıfırlaması ve bağlantıyla sıfırlama bu sayıyı artırır → hesabın **tüm**
+oturumları (ve açık soketleri) düşer. Kendi şifresini değiştiren kullanıcı da yeniden giriş yapar.
+
+Alan eklenmeden önce üretilmiş token'larda değer yoktur ve 0 sayılır; güncelleme sırasında
+kimsenin oturumu düşmez.
+
+### 16. Silinen içeriğin dosyaları (orta)
+
+Görev veya proje silinince veritabanı satırları cascade ile gidiyor ama ek dosyalar diskte
+kalıyordu: "silindi" sanılan belgeler sunucuda ve yedeklerde yaşamaya devam ediyordu. Artık
+silmeden önce dosya adları toplanır ve silme başarılı olunca dosyalar da kaldırılır.
+
+> Bu düzeltmeden **önce** silinmiş içeriğin dosyaları hâlâ `UPLOAD_DIR/attachments` altında
+> olabilir. Veritabanında karşılığı olmayan dosyaları temizlemek ayrı, tek seferlik bir iştir.
+
+### 17. Arşivli projede görev silme (düşük)
+
+`deleteTaskAction` yalnızca üyeliğe bakıyordu; matristeki "arşivli projede yazma yok" kuralı
+silme için uygulanmıyordu. `assertProjectWritable` ile hizalandı.
+
+### 18. Realtime'da bayat üyelik (düşük)
+
+Soket, bağlandığı andaki üyelik listesini kullanıyordu: projeden çıkarılan veya pasife alınan
+kullanıcı yeniden bağlanana kadar olayları ("şu görev değişti", "X yazıyor") almaya devam
+ediyordu. Olaylar içerik taşımadığı için sızan şey etkinlik bilgisiydi. Artık üyelikten
+çıkarılan soket odadan atılır, pasife alınan / şifresi değişen kullanıcının soketi kapatılır.
+
+### 19. Ağ kısıtı boşsa açık çalışma (orta)
+
+`ALLOWED_NETWORKS` boşken (veya yazım hatasıyla tümü geçersizken) uygulama yalnızca uyarı
+yazıp **herkese açık** çalışıyordu. Üretimde artık başlamayı reddeder. Bilinçli olarak açmak
+için `ALLOW_ALL_NETWORKS=true` gerekir. `AUTH_SECRET` eksikse de başlamaz.
+
+### 20. İç ağda düz metin trafik — açık nokta
+
+Varsayılan kurulum HTTP'dir. Kablosuz ağda aynı ağdaki herkes şifreleri ve oturum cookie'sini
+dinleyebilir; IP kısıtı buna karşı korumaz. `ENABLE_HTTPS=true` yapıldığında 80 portu artık
+HTTPS'e yönlendirir ve oturum cookie'si `Secure` olur. Şirket CA'sı yoksa
+`scripts/make-cert.sh` kendinden imzalı sertifika üretir. **Sertifika sizin ortamınıza bağlı
+olduğu için bu adımı sizin açmanız gerekiyor.**
+
+### Görev e-postası (8B)
+
+Görevin içeriği e-posta ile kurum dışına çıkabilecek tek yoldur. Önlemler:
+
+- Gönderen projenin üyesi olmalı; başka projenin görevi gönderilemez, toplu gönderime araya
+  karıştırılamaz.
+- Üye alıcılar projenin aktif üyeleri arasından seçilir; serbest adresler
+  `MAIL_ALLOWED_DOMAINS` ile şirket alan adlarına sınırlanabilir (**üretimde önerilir**).
+- Her alıcıya ayrı e-posta gider (alıcılar birbirinin adresini görmez).
+- Kullanıcı başına saatte 20 gönderim, gönderim başına en fazla 20 alıcı / 50 görev.
+- Kullanıcı içeriği (başlık, açıklama, not) HTML'de kaçırılır (`tests/unit/task-email-mail.test.ts`).
+- Her gönderim görev geçmişine `TASK_EMAILED` olarak alıcılarıyla düşer.
+
+### Bakıldı, değiştirilmedi
+
+- **Davet token'ı veritabanında düz metin** (sıfırlama token'ı özet olarak saklanıyor). Yönetici
+  ekranı "bağlantıyı kopyala" sunduğu için bilinçli; veritabanını okuyabilen biri bekleyen
+  daveti kullanabilir. Davet 72 saat ve tek kullanımlık.
+- **Hata mesajı farkı:** yabancı bir görev id'siyle işlem "Bu projeye erişiminiz yok", var
+  olmayan id "Görev bulunamadı" döner; id'ler tahmin edilemez (cuid) olduğu için bırakıldı.
+- **CSP'de `'unsafe-eval'`**: üretim derlemesinde büyük olasılıkla gereksiz, ama nginx arkasında
+  denenmeden kaldırılmadı.
+- **Hız sınırı bellek içi**: süreç yeniden başlarsa sayaçlar sıfırlanır (tek süreç varsayımı).

@@ -68,6 +68,8 @@ vi.mock("next/cache", () => ({
 vi.mock("@/server/realtime", () => ({
   emitToProject: vi.fn(),
   emitMessage: vi.fn(),
+  disconnectUser: vi.fn(),
+  evictFromProject: vi.fn(async () => {}),
   emitNotification: vi.fn(),
   getIo: () => null,
 }));

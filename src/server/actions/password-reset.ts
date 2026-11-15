@@ -12,6 +12,7 @@ import {
   tooManyAttemptsMessage,
 } from "@/server/rate-limit";
 import { sendMail } from "@/lib/mail";
+import { disconnectUser } from "@/server/realtime";
 import { passwordResetLinkMail } from "@/lib/mail/templates";
 import { generateToken, hashToken } from "@/lib/password";
 import { forgotPasswordSchema, resetWithTokenSchema } from "@/lib/validation/users";
@@ -118,8 +119,10 @@ export async function resetPasswordWithTokenAction(
 
   await prisma.user.update({
     where: { id: row.userId },
-    data: { passwordHash: await hash(parsed.data.password, 12) },
+    // sessionVersion artar: hesap ele gecirildiyse saldirganin acik oturumu da duser.
+    data: { passwordHash: await hash(parsed.data.password, 12), sessionVersion: { increment: 1 } },
   });
+  disconnectUser(row.userId);
   await prisma.passwordResetToken.updateMany({
     where: { userId: row.userId, usedAt: null },
     data: { usedAt: new Date() },

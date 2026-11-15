@@ -7,6 +7,11 @@ export const metadata: Metadata = { title: "Giriş — Follow" };
 
 const NOTICES: Record<string, { kind: "error" | "success"; text: string }> = {
   disabled: { kind: "error", text: "Hesabınız pasife alındı. Yöneticinizle görüşün." },
+  session: {
+    kind: "error",
+    text: "Oturumunuz sonlandırıldı (şifre değişmiş olabilir). Yeniden giriş yapın.",
+  },
+  password: { kind: "success", text: "Şifreniz güncellendi. Yeni şifrenizle giriş yapın." },
   reset: { kind: "success", text: "Şifreniz güncellendi. Yeni şifrenizle giriş yapabilirsiniz." },
 };
 

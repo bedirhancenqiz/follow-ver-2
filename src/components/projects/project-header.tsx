@@ -41,6 +41,7 @@ export function ProjectHeader({
               projectId={project.id}
               name={project.name}
               description={project.description}
+              dueReminderDays={project.dueReminderDays}
             />
             <form action={setProjectArchivedAction.bind(null, project.id, !project.isArchived)}>
               <Button type="submit" variant="secondary" size="sm">
@@ -49,7 +50,7 @@ export function ProjectHeader({
             </form>
             <form action={deleteProjectAction.bind(null, project.id)}>
               <ConfirmSubmit
-                message={`"${project.name}" projesi, görevleri ve etiketleri kalıcı olarak silinecek. Onaylıyor musunuz?`}
+                message={`"${project.name}" projesi; görevleri, yorumları, dosyaları ve sohbetiyle birlikte kalıcı olarak silinecek. Onaylıyor musunuz?`}
               >
                 Sil
               </ConfirmSubmit>

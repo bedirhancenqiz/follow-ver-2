@@ -4,6 +4,7 @@ import {
   attachmentExtension,
   attachmentMimeType,
 } from "@/lib/attachment-types";
+import { prisma } from "@/lib/prisma";
 import { deleteAttachmentFile, saveAttachment } from "@/lib/uploads";
 import { SIGNATURE_HEAD_BYTES, matchesExtension } from "@/server/file-signature";
 
@@ -72,6 +73,34 @@ export async function saveAttachments(
     throw err;
   }
   return { attachments };
+}
+
+/**
+ * Gorev silinmeden ONCE cagrilir: gorevin kendi ekleri + yorumlarinin ekleri. Veritabani
+ * satirlari cascade ile silinir ama diskteki dosya silinmez; adlar onceden toplanmazsa
+ * dosyalar sonsuza dek diskte kalir (silinen icerigin kopyasi + disk sismesi).
+ */
+export async function storedNamesOfTask(taskId: string): Promise<string[]> {
+  const rows = await prisma.attachment.findMany({
+    where: { OR: [{ taskId }, { comment: { taskId } }] },
+    select: { storedName: true },
+  });
+  return rows.map((row) => row.storedName);
+}
+
+/** Proje silinmeden ONCE cagrilir: gorev, yorum ve sohbet mesaji eklerinin tamami. */
+export async function storedNamesOfProject(projectId: string): Promise<string[]> {
+  const rows = await prisma.attachment.findMany({
+    where: {
+      OR: [
+        { task: { projectId } },
+        { comment: { task: { projectId } } },
+        { message: { channel: { projectId } } },
+      ],
+    },
+    select: { storedName: true },
+  });
+  return rows.map((row) => row.storedName);
 }
 
 export async function removeAttachmentFiles(storedNames: string[]): Promise<void> {

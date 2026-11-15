@@ -15,7 +15,12 @@ RUN apk add --no-cache openssl
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npx prisma generate && npm run build
+# Derleme sirasinda veritabanina baglanilmaz, ama src/lib/prisma.ts adres yoksa import aninda
+# hata verir. Yalnizca bu asamada gecerli, hicbir yere baglanmayan yer tutucu bir adres verilir;
+# calisma zamanindaki gercek adres compose'dan gelir.
+ENV DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
+# public/ depoda yok (statik dosya kullanilmiyor); runner asamasindaki COPY bos klasor ister.
+RUN mkdir -p public && npx prisma generate && npm run build
 
 # ---- runner: yalnizca calisma zamani ----
 FROM node:20-alpine AS runner
@@ -24,6 +29,10 @@ RUN apk add --no-cache openssl
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+# Sunucu internete cikmaz: prisma CLI'nin surum/telemetri sorgusu (checkpoint) kapatilir,
+# aksi halde her acilista disari baglanmayi dener.
+ENV CHECKPOINT_DISABLE=1
+ENV PRISMA_HIDE_UPDATE_MESSAGE=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 ENV UPLOAD_DIR=/data/uploads

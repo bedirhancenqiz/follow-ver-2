@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   // kullanilan node_modules kopyalanir. Next'in urettigi standalone/server.ts yerine
   // kendi custom server'imiz calisir (Socket.io ayni portta), bkz. Dockerfile.
   output: "standalone",
+  // Yanitlarda "X-Powered-By: Next.js" gonderilmez (surum/teknoloji ifsasi).
+  poweredByHeader: false,
+  // Sikistirmayi onundeki nginx yapar (docker/nginx/templates/default.conf.template).
+  compress: false,
   // Next yalnizca kendi sunucusunun ihtiyaclarini izler; bizim custom server'imiz
   // (server.ts -> src/server/realtime.ts) ayrica @auth/core kullanir ve tsx ile calisir.
   // Bunlar izlemeye elle eklenmezse standalone imajda eksik kalir.
@@ -15,7 +19,8 @@ const nextConfig: NextConfig = {
   // (server.ts + tsx, CJS cozumlemesi) ve acilistaki `prisma migrate deploy` farkli bir
   // kapanisa ihtiyac duyar; asagidaki paketler bu yuzden BUTUN halinde eklenir.
   // Liste, su koklerden baslayan bagimlilik kapanisidir (scripts/trace-closure.mjs):
-  //   @auth/core, tsx, prisma, @prisma/adapter-pg, @prisma/client, pg, socket.io, bcryptjs
+  //   @auth/core, tsx, prisma, @prisma/adapter-pg, @prisma/client, pg, socket.io, bcryptjs,
+  //   nodemailer, zod, next-auth
   // Bagimlilik ekleyip cikardiginizda o betigi yeniden calistirin.
   outputFileTracingIncludes: {
     "/**": [
@@ -147,6 +152,8 @@ const nextConfig: NextConfig = {
       "./node_modules/mysql2/**",
       "./node_modules/named-placeholders/**",
       "./node_modules/negotiator/**",
+      "./node_modules/next-auth/**",
+      "./node_modules/nodemailer/**",
       "./node_modules/oauth4webapi/**",
       "./node_modules/object-assign/**",
       "./node_modules/ohash/**",
@@ -200,6 +207,7 @@ const nextConfig: NextConfig = {
       "./node_modules/ws/**",
       "./node_modules/xtend/**",
       "./node_modules/zeptomatch/**",
+      "./node_modules/zod/**",
     ],
   },
   outputFileTracingExcludes: {

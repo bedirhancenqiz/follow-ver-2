@@ -98,4 +98,33 @@ describe("vade hatırlatmaları", () => {
     await expect(runDueReminders(NOW)).resolves.toEqual({ dueSoon: 0, overdue: 0 });
     await expect(remindersOf(world.users.alice.id)).resolves.toEqual([]);
   });
+
+  it("projenin hatırlatma süresi 3 günse 3 gün kala gider, 4 gün kala gitmez", async () => {
+    await db.project.update({ where: { id: world.projectA.id }, data: { dueReminderDays: 3 } });
+
+    await setDue(world.taskA.id, "2026-11-08"); // 4 gun
+    await expect(runDueReminders(NOW)).resolves.toEqual({ dueSoon: 0, overdue: 0 });
+
+    await setDue(world.taskA.id, "2026-11-07"); // 3 gun
+    await expect(runDueReminders(NOW)).resolves.toEqual({ dueSoon: 1, overdue: 0 });
+    // Vade yaklastikca ayni vade icin yeniden gonderilmez.
+    const later = new Date("2026-11-06T09:00:00Z");
+    await expect(runDueReminders(later)).resolves.toEqual({ dueSoon: 0, overdue: 0 });
+
+    const [notification] = await db.notification.findMany({
+      where: { userId: world.users.bob.id, type: "DUE_SOON" },
+      select: { title: true },
+    });
+    expect(notification.title).toContain("3 gün kaldı");
+  });
+
+  it("hatırlatma süresi 0 ise vadeden önce gönderilmez, gecikme uyarısı yine gider", async () => {
+    await db.project.update({ where: { id: world.projectA.id }, data: { dueReminderDays: 0 } });
+
+    await setDue(world.taskA.id, "2026-11-05");
+    await expect(runDueReminders(NOW)).resolves.toEqual({ dueSoon: 0, overdue: 0 });
+
+    await setDue(world.taskA.id, "2026-11-03");
+    await expect(runDueReminders(NOW)).resolves.toEqual({ dueSoon: 0, overdue: 1 });
+  });
 });

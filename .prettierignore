@@ -6,3 +6,4 @@ prisma/migrations
 
 # Tasarim kaynak dosyalari (disaridan gelir, bicimlendirilmez)
 design
+docs/follow-handoff

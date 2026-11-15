@@ -42,8 +42,8 @@ export default async function ReportsPage() {
         <h1 className="font-heading text-[40px] leading-none font-extrabold">Raporlar</h1>
       </header>
 
-      <div className="grid gap-0 border-b-2 border-[var(--color-divider)] lg:grid-cols-2">
-        <div className="flex flex-col gap-4 py-6 lg:border-r-2 lg:border-[var(--color-divider)] lg:pr-8">
+      <div className="grid gap-0 border-b-2 border-[var(--color-divider)] min-[901px]:grid-cols-2">
+        <div className="flex flex-col gap-4 py-6 min-[901px]:border-r-2 min-[901px]:border-[var(--color-divider)] min-[901px]:pr-8">
           <h4 className="font-heading text-lg font-extrabold">Haftalık tamamlanan görev</h4>
           <div className="flex h-[200px] items-end gap-3">
             {weekly.map((week, index) => (
@@ -70,7 +70,7 @@ export default async function ReportsPage() {
             ))}
           </div>
         </div>
-        <div className="flex flex-col gap-4 py-6 lg:pl-8">
+        <div className="flex flex-col gap-4 py-6 min-[901px]:pl-8">
           <h4 className="font-heading text-lg font-extrabold">Durum dağılımı</h4>
           <div className="flex flex-col gap-3">
             {STATUS_ORDER.map((status) => (

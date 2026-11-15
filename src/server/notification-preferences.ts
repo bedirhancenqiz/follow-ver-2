@@ -56,14 +56,14 @@ export async function queueEmail(
   userId: string,
   type: EmailableType,
   item: DigestItem,
-  buildMail: () => MailMessage,
+  buildMail: () => MailMessage | Promise<MailMessage>,
 ): Promise<void> {
   const prefs = await getPreferences(userId);
   if (!prefs[TOGGLE_FIELD[type]]) return;
   if (prefs.digestMode === "OFF") return;
 
   if (prefs.digestMode === "INSTANT") {
-    await sendMail(buildMail());
+    await sendMail(await buildMail());
     return;
   }
 

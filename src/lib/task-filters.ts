@@ -17,8 +17,8 @@ export type TaskFilters = {
   status: TaskStatus | "";
   /** "" = tumu, "me" = bana atanan, "none" = atanmamis, aksi halde kullanici id'si */
   assignee: string;
-  /** "" = tumu, aksi halde etiket id'si */
-  tag: string;
+  /** "" = tumu, "mine" = uyesi oldugum birimler, "none" = birimsiz, aksi halde birim id'si */
+  team: string;
   /** YYYY-MM-DD, "" = sinir yok */
   from: string;
   to: string;
@@ -29,7 +29,7 @@ export const EMPTY_FILTERS: TaskFilters = {
   q: "",
   status: "",
   assignee: "",
-  tag: "",
+  team: "",
   from: "",
   to: "",
   sort: "updated",
@@ -57,7 +57,7 @@ export function parseTaskFilters(searchParams: SearchParams): TaskFilters {
     q: single(searchParams.q).slice(0, 80),
     status: STATUSES.includes(status as TaskStatus) ? (status as TaskStatus) : "",
     assignee: single(searchParams.assignee).slice(0, 40),
-    tag: single(searchParams.tag).slice(0, 40),
+    team: single(searchParams.team).slice(0, 40),
     from: DATE_RE.test(from) ? from : "",
     to: DATE_RE.test(to) ? to : "",
     sort: SORTS.includes(sort as TaskSort) ? (sort as TaskSort) : "updated",
@@ -70,7 +70,7 @@ export function taskFiltersToQuery(filters: TaskFilters, view?: ProjectView): st
   if (filters.q) params.set("q", filters.q);
   if (filters.status) params.set("status", filters.status);
   if (filters.assignee) params.set("assignee", filters.assignee);
-  if (filters.tag) params.set("tag", filters.tag);
+  if (filters.team) params.set("team", filters.team);
   if (filters.from) params.set("from", filters.from);
   if (filters.to) params.set("to", filters.to);
   if (filters.sort !== "updated") params.set("sort", filters.sort);
@@ -81,7 +81,7 @@ export function taskFiltersToQuery(filters: TaskFilters, view?: ProjectView): st
 
 export function hasActiveFilters(filters: TaskFilters): boolean {
   return Boolean(
-    filters.q || filters.status || filters.assignee || filters.tag || filters.from || filters.to,
+    filters.q || filters.status || filters.assignee || filters.team || filters.from || filters.to,
   );
 }
 
@@ -107,7 +107,7 @@ export function taskWhere(
   else if (filters.assignee === "me") where.assigneeId = currentUserId;
   else if (filters.assignee) where.assigneeId = filters.assignee;
 
-  if (filters.tag) where.tags = { some: { tagId: filters.tag } };
+  Object.assign(where, teamWhere(filters.team, currentUserId));
 
   const from = filters.from ? parseDueDate(filters.from) : null;
   const to = filters.to ? parseDueDate(filters.to) : null;
@@ -120,6 +120,14 @@ export function taskWhere(
   }
 
   return where;
+}
+
+/** Birim filtresi (proje ve projeler-arasi gorev listeleri ortak kullanir). */
+export function teamWhere(team: string, currentUserId: string): Prisma.TaskWhereInput {
+  if (!team) return {};
+  if (team === "none") return { teamId: null };
+  if (team === "mine") return { team: { members: { some: { userId: currentUserId } } } };
+  return { teamId: team };
 }
 
 export function taskOrderBy(sort: TaskSort): Prisma.TaskOrderByWithRelationInput[] {

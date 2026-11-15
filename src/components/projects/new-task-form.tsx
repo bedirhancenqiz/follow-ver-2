@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { Modal } from "@/components/ui/modal";
 import { PlusIcon } from "@/components/layout/nav-icons";
 import { TaskForm } from "./task-form";
@@ -9,15 +10,16 @@ import { TaskForm } from "./task-form";
 export function NewTaskForm({
   projectId,
   members,
-  tags,
+  teams,
   openByDefault = false,
 }: {
   projectId: string;
   members: { id: string; name: string }[];
-  tags: { id: string; name: string; color: string }[];
+  teams: { id: string; name: string; color: string }[];
   openByDefault?: boolean;
 }) {
   const [open, setOpen] = useState(openByDefault);
+  const toast = useToast();
 
   return (
     <>
@@ -31,9 +33,14 @@ export function NewTaskForm({
             idPrefix="new-task"
             projectId={projectId}
             members={members}
-            tags={tags}
+            teams={teams}
             mode="create"
             onCancel={() => setOpen(false)}
+            onSaved={(message) => {
+              // Pencere kapanir, sonuc sag altta kisa bir bildirimle gosterilir.
+              setOpen(false);
+              toast.show(message);
+            }}
           />
         </Modal>
       )}

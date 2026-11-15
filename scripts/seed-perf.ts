@@ -130,7 +130,7 @@ async function main() {
           priority: true,
           dueDate: true,
           assignee: { select: { id: true, name: true, avatarPath: true } },
-          tags: { select: { tag: { select: { id: true, name: true, color: true } } } },
+          team: { select: { id: true, name: true, color: true } },
         },
       }),
     );
@@ -139,7 +139,7 @@ async function main() {
     q: "",
     status: "",
     assignee: "",
-    tag: "",
+    team: "",
     from: "",
     to: "",
     sort: "updated",
@@ -150,7 +150,7 @@ async function main() {
     await list({ ...base, sort: "priority" }, "liste — önceliğe göre"),
     await list({ ...base, status: "TODO" }, "liste — durum filtresi"),
     await list({ ...base, assignee: members[0].id }, "liste — kişi filtresi"),
-    await list({ ...base, tag: tags[0].id }, "liste — etiket filtresi"),
+    await list({ ...base, team: "none" }, "liste — birim filtresi"),
     await list({ ...base, from: "2020-01-01", to: "2030-12-31" }, "liste — tarih aralığı"),
     await timed("kanban — tüm sütunlar (CANCELLED hariç)", () =>
       prisma.task.findMany({

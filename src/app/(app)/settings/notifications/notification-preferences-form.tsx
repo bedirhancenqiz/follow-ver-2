@@ -61,7 +61,7 @@ export function NotificationPreferencesForm({
         ))}
       </div>
 
-      <div className="grid gap-3 border-t border-[var(--color-divider)] pt-4 sm:grid-cols-2">
+      <div className="grid gap-3 border-t border-[var(--color-divider)] pt-4 min-[901px]:grid-cols-2">
         <div>
           <Label htmlFor="digestMode">Gönderim şekli</Label>
           <Select

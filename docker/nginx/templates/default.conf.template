@@ -14,6 +14,16 @@ map $http_upgrade $connection_upgrade {
     ''      close;
 }
 
+# Sikistirma nginx'te yapilir (uygulamada kapali, bkz. next.config.ts compress:false):
+# Node sureci CPU'sunu istek islemeye ayirir. Resim/arsiv gibi zaten sikisik turler listede yok.
+gzip on;
+gzip_comp_level 5;
+gzip_min_length 1024;
+gzip_proxied any;
+gzip_vary on;
+gzip_types text/plain text/css text/javascript application/javascript application/json
+           application/manifest+json image/svg+xml text/x-component;
+
 server {
     listen 80;
     server_name _;
@@ -36,7 +46,9 @@ ${NGINX_ALLOW_BLOCK}
     # Ek dosyalar en fazla 25 MB; multipart basliklari icin pay birakilir.
     client_max_body_size 26m;
 
+    # HTTPS kapaliyken uygulamaya vekalet eder; HTTPS acikken 443'e yonlendirir
+    # (oturum cookie'si ve sifreler ic agda duz metin dolasmasin).
     location / {
-        include /etc/nginx/proxy.inc;
+        ${NGINX_HTTP_ACTION}
     }
 }

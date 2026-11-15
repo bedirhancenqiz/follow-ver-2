@@ -37,7 +37,7 @@ export function ResetPasswordForm({ userId }: { userId: string }) {
           Vazgeç
         </Button>
       </div>
-      <label className="flex items-center gap-2 text-xs text-zinc-600">
+      <label className="text-muted flex items-center gap-2 text-xs">
         <input type="checkbox" name="sendMail" defaultChecked /> E-posta ile bildir
       </label>
       {state.error && <Alert kind="error">{state.error}</Alert>}

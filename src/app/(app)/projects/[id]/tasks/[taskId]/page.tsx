@@ -68,7 +68,7 @@ export default async function TaskPage({
           task={task}
           activity={activity}
           members={board.members}
-          tags={board.tags}
+          teams={board.teams}
           backHref={`/projects/${access.project.id}${query}`}
           canEdit={canEdit}
           canDelete={canEdit && (access.isOwner || task.createdById === access.user.id)}

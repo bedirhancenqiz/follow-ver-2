@@ -1,7 +1,13 @@
 import type { NotificationType, TaskPriority } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { excerpt, extractMentionIds } from "@/lib/mentions";
-import { taskAssignedMail, taskStatusChangedMail, mentionedMail } from "@/lib/mail/templates";
+import {
+  taskAssignedMail,
+  taskStatusChangedMail,
+  mentionedMail,
+  type MailTask,
+} from "@/lib/mail/templates";
+import { loadMailTasks } from "@/server/task-mail";
 import { PRIORITY_LABELS } from "@/lib/labels";
 import { emitNotification } from "@/server/realtime";
 import { queueEmail } from "@/server/notification-preferences";
@@ -162,19 +168,111 @@ export async function notifyAssignee(opts: {
     opts.assigneeId,
     "TASK_ASSIGNED",
     { title: `${opts.taskRef} — ${opts.title}`, link: path, taskRef: opts.taskRef },
-    () =>
-      taskAssignedMail({
+    async () => {
+      // Atama e-postasi gorevin tam icerigini tasir (aciklama, tarihler, etiketler). Gorev
+      // ayni istek icinde olusturuldugu icin bulunamamasi beklenmez; yine de asgari icerikle gider.
+      const [loaded] = await loadMailTasks(opts.projectId, [opts.taskId]);
+      const task: MailTask = loaded ?? {
+        ref: opts.taskRef,
+        title: opts.title,
+        projectName: opts.projectName,
+        statusLabel: "—",
+        priorityLabel: PRIORITY_LABELS[opts.priority],
+        assigneeName: assignee.name,
+        teamName: null,
+        startDate: null,
+        dueDate: opts.dueDate,
+        tags: [],
+        description: null,
+        path,
+      };
+      return taskAssignedMail({
         to: assignee.email,
         name: assignee.name,
         assignerName: opts.actorName,
-        projectName: opts.projectName,
-        taskRef: opts.taskRef,
-        title: opts.title,
-        path,
-        dueDate: opts.dueDate,
-        priorityLabel: PRIORITY_LABELS[opts.priority],
-      }),
+        task,
+      });
+    },
   );
+}
+
+/**
+ * Birime atama: birimin AKTIF ve projeye UYE olan kisilerine uygulama ici bildirim + e-posta.
+ * Projeye uye olmayan birim uyesi gorevi goremez (yetki kurali), bu yuzden bildirim de almaz.
+ * Islemi yapan ve `exclude` (ör. gorevin atanan kisisi, kendi bildirimini zaten aldi) ayiklanir.
+ * Bildirilen kullanici id'lerini dondurur (mention bildirimi tekrarlanmasin diye).
+ */
+export async function notifyTeam(opts: {
+  teamId: string;
+  teamName: string;
+  actorId: string;
+  actorName: string;
+  projectId: string;
+  projectName: string;
+  taskId: string;
+  taskRef: string;
+  title: string;
+  exclude?: string[];
+}): Promise<string[]> {
+  const skip = new Set([opts.actorId, ...(opts.exclude ?? [])]);
+  const members = await prisma.teamMember.findMany({
+    where: {
+      teamId: opts.teamId,
+      user: { isActive: true, projectMembers: { some: { projectId: opts.projectId } } },
+    },
+    select: { user: { select: { id: true, email: true, name: true } } },
+  });
+  const recipients = members.map((m) => m.user).filter((user) => !skip.has(user.id));
+  if (recipients.length === 0) return [];
+
+  const path = `/projects/${opts.projectId}/tasks/${opts.taskId}`;
+  await createNotifications(
+    recipients.map((user) => ({
+      userId: user.id,
+      type: "TASK_ASSIGNED" as const,
+      title: `${opts.actorName}, ${opts.teamName} birimine bir görev atadı`,
+      body: `${opts.taskRef} — ${opts.title}`,
+      link: path,
+      actorId: opts.actorId,
+      taskId: opts.taskId,
+    })),
+  );
+
+  for (const user of recipients) {
+    await queueEmail(
+      user.id,
+      "TASK_ASSIGNED",
+      {
+        title: `${opts.taskRef} — ${opts.title} (${opts.teamName})`,
+        link: path,
+        taskRef: opts.taskRef,
+      },
+      async () => {
+        const [task] = await loadMailTasks(opts.projectId, [opts.taskId]);
+        return taskAssignedMail({
+          to: user.email,
+          name: user.name,
+          assignerName: opts.actorName,
+          teamName: opts.teamName,
+          task: task ?? {
+            ref: opts.taskRef,
+            title: opts.title,
+            projectName: opts.projectName,
+            statusLabel: "—",
+            priorityLabel: "—",
+            assigneeName: null,
+            teamName: opts.teamName,
+            startDate: null,
+            dueDate: null,
+            tags: [],
+            description: null,
+            path,
+          },
+        });
+      },
+    );
+  }
+  return recipients.map((user) => user.id);
 }
 
 /** Kullanicinin ustunde oldugu gorevin durumu baskasi tarafindan degistiginde. */

@@ -20,8 +20,23 @@ const ipGuard = createIpGuard({
   allowLocalhost: dev, // gelistirmede localhost her zaman izinli
 });
 
+// Uretimde ag kisiti zorunludur: liste bos (veya tumu gecersiz) ise uygulama herkese acik
+// kalirdi. Sessizce acik calismak yerine baslamayi reddeder; bilincli olarak acmak icin
+// ALLOW_ALL_NETWORKS=true verilir.
 if (!dev && ipGuard.allowed.length === 0) {
-  log.warn("ALLOWED_NETWORKS tanımlı değil; uygulama tüm IP'lere açık");
+  if (process.env.ALLOW_ALL_NETWORKS === "true") {
+    log.warn("ALLOW_ALL_NETWORKS=true; ağ kısıtı KAPALI, uygulama tüm IP'lere açık");
+  } else {
+    log.error(
+      "ALLOWED_NETWORKS tanımlı değil veya geçersiz; uygulama başlatılmadı. " +
+        "Şirket ağlarını CIDR olarak verin (ör. 10.0.0.0/8,192.168.0.0/16).",
+    );
+    process.exit(1);
+  }
+}
+if (!dev && !process.env.AUTH_SECRET) {
+  log.error("AUTH_SECRET tanımlı değil; uygulama başlatılmadı.");
+  process.exit(1);
 }
 
 // Uretim (standalone) imajinda next.config.ts calisma zamaninda OKUNMAZ: standalone'a

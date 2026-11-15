@@ -30,6 +30,7 @@ import { BOARD_STATUSES, isBoardStatus, type BoardStatus } from "@/lib/view-pref
 import { moveTaskAction } from "@/server/actions/tasks";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { TeamChip } from "@/components/ui/team-chip";
 import { Alert } from "@/components/ui/alert";
 
 export type BoardCard = {
@@ -41,7 +42,7 @@ export type BoardCard = {
   dueLabel: string | null;
   overdue: boolean;
   assignee: { name: string; avatar: string | null } | null;
-  tags: { id: string; name: string; color: string }[];
+  team: { id: string; name: string; color: string } | null;
 };
 
 export type BoardColumns = Record<BoardStatus, BoardCard[]>;
@@ -360,16 +361,9 @@ function CardBody({
         )}
       </div>
       <p className="font-heading text-sm leading-tight font-extrabold">{card.title}</p>
-      {card.tags.length > 0 && (
-        <span className="flex gap-1">
-          {card.tags.map((tag) => (
-            <span
-              key={tag.id}
-              title={tag.name}
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: tag.color }}
-            />
-          ))}
+      {card.team && (
+        <span>
+          <TeamChip name={card.team.name} color={card.team.color} />
         </span>
       )}
       <div className="flex items-center justify-between gap-2">
