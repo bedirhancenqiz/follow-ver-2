@@ -43,6 +43,7 @@ export const PROJECT_ROLE_LABELS: Record<ProjectRole, string> = {
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
+  SUPER_ADMIN: "Süper yönetici",
   ADMIN: "Yönetici",
   MEMBER: "Üye",
 };

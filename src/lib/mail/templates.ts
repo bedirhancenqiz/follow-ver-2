@@ -1,4 +1,5 @@
-import { appUrl, type MailMessage } from "./index";
+import { appUrl } from "./index";
+import type { MailMessage } from "./types";
 import { mailTokens } from "./tokens";
 
 export function escapeHtml(s: string) {
@@ -188,6 +189,29 @@ function noteHtml(note: string): string {
  * Gorev atandiginda: kisiye atamada atanan kisiye, birime atamada (teamName verilir) birimin
  * her uyesine gider. Gorevin tam icerigini tasir (8B).
  */
+/** Proje sahibine yeni acilan is bildirimi. */
+export function taskCreatedMail(opts: {
+  to: string;
+  name: string;
+  actorName: string;
+  task: MailTask;
+}): MailMessage {
+  const { task } = opts;
+  const link = appUrl(task.path);
+  return {
+    to: opts.to,
+    subject: `Yeni görev: ${task.ref} ${task.title}`,
+    text: `Merhaba ${opts.name},\n\n${opts.actorName}, "${task.projectName}" projesinde yeni bir görev açtı.\n\n${taskCardText(task)}`,
+    html: layout(
+      "Yeni görev açıldı",
+      `<p>Merhaba ${escapeHtml(opts.name)},</p>
+<p>${escapeHtml(opts.actorName)}, <b>${escapeHtml(task.projectName)}</b> projesinde yeni bir görev açtı.</p>
+${taskCardHtml(task)}
+<p><a href="${link}" style="${BTN_STYLE}">Görevi aç</a></p>`,
+    ),
+  };
+}
+
 export function taskAssignedMail(opts: {
   to: string;
   name: string;

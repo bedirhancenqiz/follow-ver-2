@@ -6,6 +6,7 @@ import { parseView, VIEW_COOKIE } from "@/lib/view-preference";
 import { loadAddableUsers, loadProjectBoard } from "@/server/queries/projects";
 import { unreadCountForProject } from "@/server/queries/chat";
 import { ProjectView } from "@/components/projects/project-view";
+import { refreshMailConfiguredFlag } from "@/lib/mail";
 
 export async function generateMetadata({
   params,
@@ -35,10 +36,11 @@ export default async function ProjectPage({
   const view =
     parseView(rawSearchParams.view) ?? parseView(cookieStore.get(VIEW_COOKIE)?.value) ?? "board";
 
-  const [board, addableUsers, unreadMessages] = await Promise.all([
+  const [board, addableUsers, unreadMessages, smtpReady] = await Promise.all([
     loadProjectBoard(id, filters, access.user.id, view),
     access.isOwner ? loadAddableUsers(id) : Promise.resolve([]),
     unreadCountForProject(access.user.id, id),
+    refreshMailConfiguredFlag(),
   ]);
 
   return (
@@ -50,6 +52,7 @@ export default async function ProjectPage({
       view={view}
       unreadMessages={unreadMessages}
       openNewTask={rawSearchParams.new === "1"}
+      smtpReady={smtpReady}
     />
   );
 }

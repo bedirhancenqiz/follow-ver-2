@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { requireProjectMember } from "@/lib/dal";
+import { isAdminRole } from "@/lib/roles";
+import { refreshMailConfiguredFlag } from "@/lib/mail";
 import { parseTaskFilters, taskFiltersToQuery, type SearchParams } from "@/lib/task-filters";
 import { parseView, VIEW_COOKIE } from "@/lib/view-preference";
 import { loadAddableUsers, loadProjectBoard, loadTask } from "@/server/queries/projects";
@@ -41,12 +43,13 @@ export default async function TaskPage({
     parseView(rawSearchParams.view) ?? parseView(cookieStore.get(VIEW_COOKIE)?.value) ?? "board";
   const query = taskFiltersToQuery(filters, view);
 
-  const [board, addableUsers, task, unreadMessages, activity] = await Promise.all([
+  const [board, addableUsers, task, unreadMessages, activity, smtpReady] = await Promise.all([
     loadProjectBoard(id, filters, access.user.id, view),
     access.isOwner ? loadAddableUsers(id) : Promise.resolve([]),
     loadTask(id, taskId),
     unreadCountForProject(access.user.id, id),
     loadTaskActivity(taskId),
+    refreshMailConfiguredFlag(),
   ]);
   if (!task) notFound();
 
@@ -61,6 +64,7 @@ export default async function TaskPage({
       view={view}
       unreadMessages={unreadMessages}
       selectedTaskId={task.id}
+      smtpReady={smtpReady}
       panel={
         <TaskPanel
           projectId={access.project.id}
@@ -73,8 +77,9 @@ export default async function TaskPage({
           canEdit={canEdit}
           canDelete={canEdit && (access.isOwner || task.createdById === access.user.id)}
           currentUserId={access.user.id}
-          isAdmin={access.user.role === "ADMIN"}
+          isAdmin={isAdminRole(access.user.role)}
           isProjectOwner={access.isOwner}
+          smtpReady={smtpReady}
         />
       }
     />

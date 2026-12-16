@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { requireUser } from "@/lib/dal";
+import { isAdminRole, isSuperAdminRole, roleLabel } from "@/lib/roles";
 import { avatarUrl } from "@/lib/uploads";
 import { AppShell } from "@/components/layout/app-shell";
 import { parseTheme, THEME_COOKIE } from "@/lib/theme-preference";
@@ -18,9 +19,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <AppShell
-      isAdmin={user.role === "ADMIN"}
+      isAdmin={isAdminRole(user.role)}
+      isSuperAdmin={isSuperAdminRole(user.role)}
       userName={user.name}
-      userRoleLabel={user.role === "ADMIN" ? "Yönetici" : "Üye"}
+      userRoleLabel={roleLabel(user.role)}
       avatarUrl={avatarUrl(user.avatarPath) ?? null}
       theme={theme}
       notificationFeed={feed}

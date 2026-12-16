@@ -55,23 +55,45 @@ const MAIN_NAV: NavItem[] = [
   { href: "/projects", label: "Projeler", icon: <ProjectsIcon />, match: starts("/projects") },
 ];
 
-const ADMIN_NAV: NavItem[] = [
-  {
-    href: "/admin/teams",
-    label: "Birimler",
-    icon: <TeamIcon />,
-    match: starts("/admin/teams"),
-  },
-  {
-    href: "/admin/users",
-    label: "Kullanıcılar",
-    icon: <UsersIcon />,
-    match: starts("/admin/users"),
-  },
-];
+const MailIcon = () => (
+  <svg
+    aria-hidden
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+  >
+    <path d="M4 4h16v16H4z" />
+    <path d="m4 7 8 6 8-6" />
+  </svg>
+);
+
+function adminNav(isSuperAdmin: boolean): NavItem[] {
+  const items: NavItem[] = [
+    { href: "/admin/teams", label: "Birimler", icon: <TeamIcon />, match: starts("/admin/teams") },
+    {
+      href: "/admin/users",
+      label: "Kullanıcılar",
+      icon: <UsersIcon />,
+      match: starts("/admin/users"),
+    },
+  ];
+  if (isSuperAdmin) {
+    items.push({
+      href: "/admin/system/mail",
+      label: "E-posta",
+      icon: <MailIcon />,
+      match: (pathname) => pathname.startsWith("/admin/system/mail"),
+    });
+  }
+  return items;
+}
 
 export function AppShell({
   isAdmin,
+  isSuperAdmin,
   userName,
   userRoleLabel,
   avatarUrl,
@@ -83,6 +105,7 @@ export function AppShell({
   children,
 }: {
   isAdmin: boolean;
+  isSuperAdmin: boolean;
   userName: string;
   userRoleLabel: string;
   avatarUrl: string | null;
@@ -94,7 +117,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const items = isAdmin ? [...MAIN_NAV, ...ADMIN_NAV] : MAIN_NAV;
+  const items = isAdmin ? [...MAIN_NAV, ...adminNav(isSuperAdmin)] : MAIN_NAV;
 
   return (
     <ToastProvider>
@@ -123,9 +146,9 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`font-heading flex items-center gap-2.5 px-3 py-2.5 text-sm font-extrabold ${
+                  className={`font-heading flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-extrabold transition-colors ${
                     active
-                      ? "bg-[var(--color-accent)] text-[var(--color-bg)]"
+                      ? "bg-[var(--color-accent)] text-[var(--color-bg)] shadow-[var(--shadow-sm)]"
                       : "hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
                   }`}
                 >

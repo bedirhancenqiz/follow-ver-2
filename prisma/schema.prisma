@@ -10,8 +10,22 @@ datasource db {
 // ---------- Enums ----------
 
 enum Role {
+  SUPER_ADMIN
   ADMIN
   MEMBER
+}
+
+enum MailTemplateKey {
+  TASK_ASSIGNED
+  TASK_CREATED
+  TASK_STATUS_CHANGED
+  DUE_REMINDER
+  MENTIONED
+  INVITATION
+  PASSWORD_RESET
+  ACCOUNT_CREATED
+  TASK_FORWARD
+  DIGEST
 }
 
 enum ProjectRole {
@@ -471,4 +485,34 @@ model ActivityLog {
   @@index([taskId, createdAt])
   @@index([projectId, createdAt])
   @@map("activity_logs")
+}
+
+/// Tek satirlik SMTP ve marka ayarlari (super admin panelinden).
+model MailSettings {
+  id             String   @id @default("default")
+  useEnvFallback Boolean  @default(true)
+  smtpHost       String?
+  smtpPort       Int      @default(587)
+  smtpSecure     Boolean  @default(false)
+  smtpUser       String?
+  smtpPassword   String?
+  smtpFrom       String?
+  allowedDomains String?
+  brandName      String   @default("Follow")
+  accentColor    String   @default("#d92d20")
+  footerText     String?
+  updatedAt      DateTime @updatedAt
+
+  @@map("mail_settings")
+}
+
+/// E-posta konu ve giris metni sablonlari ({{degisken}} yer tutuculari).
+model MailTemplate {
+  key             MailTemplateKey @id
+  enabled         Boolean         @default(true)
+  subjectTemplate String
+  introHtml       String?
+  updatedAt       DateTime        @updatedAt
+
+  @@map("mail_templates")
 }

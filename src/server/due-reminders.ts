@@ -99,6 +99,12 @@ async function remind(kind: DueReminderKind, task: Candidate, daysLeft = 1): Pro
         priorityLabel: PRIORITY_LABELS[task.priority],
         daysLeft,
       }),
+    {
+      name: assignee.name,
+      taskRef,
+      taskTitle: task.title,
+      projectName: task.project.name,
+    },
   );
 }
 

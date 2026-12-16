@@ -3,9 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { AccessError, assertProjectMember } from "@/lib/dal";
-import { isAllowedRecipient, isMailConfigured, mailAllowedDomains, sendMail } from "@/lib/mail";
+import {
+  isAllowedRecipient,
+  mailAllowedDomains,
+  refreshMailConfiguredFlag,
+  sendMail,
+} from "@/lib/mail";
 import { taskForwardMail, taskListMail, type MailTask } from "@/lib/mail/templates";
-import type { MailMessage } from "@/lib/mail";
+import type { MailMessage } from "@/lib/mail/types";
 import {
   TASK_EMAIL_MAX_RECIPIENTS,
   emailTaskSchema,
@@ -67,7 +72,7 @@ async function resolveRecipients(
     return { error: "Seçilen kişilerden biri bu projenin aktif üyesi değil." };
   }
 
-  const domains = mailAllowedDomains();
+  const domains = await mailAllowedDomains();
   const blocked = addresses.filter((address) => !isAllowedRecipient(address, domains));
   if (blocked.length > 0) {
     return {
@@ -116,8 +121,8 @@ function resultMessage(sent: string[], failed: string[]): TaskEmailState {
 }
 
 /** Ortak on kontroller: SMTP, hiz siniri. Proje yetkisi cagiranda dogrulanir. */
-function preflight(userId: string): string | null {
-  if (!isMailConfigured()) return SMTP_NOT_CONFIGURED;
+async function preflight(userId: string): Promise<string | null> {
+  if (!(await refreshMailConfiguredFlag())) return SMTP_NOT_CONFIGURED;
   const key = `task-email:${userId}`;
   const limit = checkRateLimit(key, TASK_EMAIL_RULE);
   if (!limit.ok) {
@@ -154,7 +159,7 @@ export async function emailTaskAction(
     );
     if ("error" in resolved) return fail(resolved.error, raw);
 
-    const blocked = preflight(user.id);
+    const blocked = await preflight(user.id);
     if (blocked) return fail(blocked, raw);
 
     const [mailTask] = await loadMailTasks(task.projectId, [task.id]);
@@ -209,7 +214,7 @@ export async function emailTasksAction(
     );
     if ("error" in resolved) return fail(resolved.error, raw);
 
-    const blocked = preflight(user.id);
+    const blocked = await preflight(user.id);
     if (blocked) return fail(blocked, raw);
 
     const { sent, failed } = await deliver(resolved.recipients, (to) =>

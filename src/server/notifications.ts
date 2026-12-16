@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { excerpt, extractMentionIds } from "@/lib/mentions";
 import {
   taskAssignedMail,
+  taskCreatedMail,
   taskStatusChangedMail,
   mentionedMail,
   type MailTask,
@@ -193,6 +194,91 @@ export async function notifyAssignee(opts: {
         task,
       });
     },
+    {
+      name: assignee.name,
+      assignerName: opts.actorName,
+      taskRef: opts.taskRef,
+      taskTitle: opts.title,
+      projectName: opts.projectName,
+    },
+  );
+}
+
+/** Yeni görev açıldığında proje sahiplerine (olusturan haric) e-posta. */
+export async function notifyOwnersNewTask(opts: {
+  actorId: string;
+  actorName: string;
+  projectId: string;
+  projectName: string;
+  taskId: string;
+  taskRef: string;
+  title: string;
+}): Promise<void> {
+  const owners = await prisma.projectMember.findMany({
+    where: {
+      projectId: opts.projectId,
+      role: "OWNER",
+      userId: { not: opts.actorId },
+      user: { isActive: true },
+    },
+    select: { userId: true, user: { select: { email: true, name: true } } },
+  });
+  if (owners.length === 0) return;
+
+  const path = `/projects/${opts.projectId}/tasks/${opts.taskId}`;
+  await createNotifications(
+    owners.map((o) => ({
+      userId: o.userId,
+      type: "TASK_ASSIGNED" as const,
+      title: `${opts.actorName} yeni görev açtı`,
+      body: `${opts.taskRef} — ${opts.title}`,
+      link: path,
+      actorId: opts.actorId,
+      taskId: opts.taskId,
+    })),
+  );
+
+  const [loaded] = await loadMailTasks(opts.projectId, [opts.taskId]);
+  await Promise.all(
+    owners.map((o) =>
+      queueEmail(
+        o.userId,
+        "TASK_ASSIGNED",
+        { title: `${opts.taskRef} — ${opts.title}`, link: path, taskRef: opts.taskRef },
+        () => {
+          const task: MailTask =
+            loaded ??
+            ({
+              ref: opts.taskRef,
+              title: opts.title,
+              projectName: opts.projectName,
+              statusLabel: "Yeni",
+              priorityLabel: "—",
+              assigneeName: null,
+              teamName: null,
+              startDate: null,
+              dueDate: null,
+              tags: [],
+              description: null,
+              path,
+            } as MailTask);
+          return taskCreatedMail({
+            to: o.user.email,
+            name: o.user.name,
+            actorName: opts.actorName,
+            task,
+          });
+        },
+        {
+          name: o.user.name,
+          actorName: opts.actorName,
+          taskRef: opts.taskRef,
+          taskTitle: opts.title,
+          projectName: opts.projectName,
+        },
+        "TASK_CREATED",
+      ),
+    ),
   );
 }
 

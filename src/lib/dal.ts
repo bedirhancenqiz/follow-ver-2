@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import type { ProjectRole, Role } from "@/generated/prisma/client";
+import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 
 export type CurrentUser = {
   id: string;
@@ -69,7 +70,15 @@ export async function requireUser(): Promise<CurrentUser> {
 
 export async function requireAdmin(): Promise<CurrentUser> {
   const user = await requireUser();
-  if (user.role !== "ADMIN") {
+  if (!isAdminRole(user.role)) {
+    redirect("/");
+  }
+  return user;
+}
+
+export async function requireSuperAdmin(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (!isSuperAdminRole(user.role)) {
     redirect("/");
   }
   return user;

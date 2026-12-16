@@ -1,6 +1,5 @@
 import type { ProjectAccess } from "@/lib/dal";
 import { formatDueDate, isOverdue } from "@/lib/format";
-import { isMailConfigured } from "@/lib/mail";
 import { avatarUrl } from "@/lib/uploads";
 import { isBoardStatus, type ProjectView as ViewMode } from "@/lib/view-preference";
 import type { BoardData } from "@/server/queries/projects";
@@ -24,6 +23,7 @@ export function ProjectView({
   unreadMessages,
   panel,
   openNewTask = false,
+  smtpReady = false,
 }: {
   access: ProjectAccess;
   board: BoardData;
@@ -35,6 +35,7 @@ export function ProjectView({
   panel?: React.ReactNode;
   /** Sol menu veya proje secicisinden "?new=1" ile gelindiginde formu acik baslatir. */
   openNewTask?: boolean;
+  smtpReady?: boolean;
 }) {
   const { project, isOwner } = access;
   const memberOptions = board.members
@@ -87,7 +88,7 @@ export function ProjectView({
               selectedTaskId={selectedTaskId}
               totalTasks={board.totalTasks}
               members={memberOptions}
-              smtpReady={isMailConfigured()}
+              smtpReady={smtpReady}
             />
           )}
         </div>

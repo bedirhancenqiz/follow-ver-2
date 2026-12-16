@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { dueDateInputValue, formatDateTime, formatDueDate, isOverdue } from "@/lib/format";
 import { PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS, STATUS_TONES } from "@/lib/labels";
-import { isMailConfigured } from "@/lib/mail";
 import { Markdown } from "@/lib/markdown";
 import { avatarUrl } from "@/lib/uploads";
 import type { BoardMember, BoardTeam, TaskDetail } from "@/server/queries/projects";
@@ -33,6 +32,7 @@ export function TaskPanel({
   currentUserId,
   isAdmin,
   isProjectOwner,
+  smtpReady,
 }: {
   projectId: string;
   projectKey: string;
@@ -46,6 +46,7 @@ export function TaskPanel({
   currentUserId: string;
   isAdmin: boolean;
   isProjectOwner: boolean;
+  smtpReady: boolean;
 }) {
   const done = task.status === "DONE" || task.status === "CANCELLED";
   const memberOptions = members
@@ -159,7 +160,7 @@ export function TaskPanel({
           taskId={task.id}
           label={`${projectKey}-${task.number}`}
           members={memberOptions}
-          smtpReady={isMailConfigured()}
+          smtpReady={smtpReady}
         />
         {canEdit && (
           <TaskEditForm

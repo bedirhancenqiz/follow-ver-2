@@ -38,6 +38,8 @@ Docker ile çalışır; yalnızca şirket ağından (LAN/VPN) erişilir, interne
 
 ## Sunucuda kurulum
 
+Sanal sunucu (VPS/VM) adım adım kılavuzu: [docs/KURULUM-SANAL-SUNUCU.md](docs/KURULUM-SANAL-SUNUCU.md)
+
 ```bash
 cd follow
 cp .env.example .env

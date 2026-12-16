@@ -13,6 +13,7 @@ import { emitToProject } from "@/server/realtime";
 import { createTaskWithNextNumber, firstMentionedMember } from "@/server/tasks";
 import {
   notifyAssignee,
+  notifyOwnersNewTask,
   notifyMentions,
   notifyTaskStatusChanged,
   notifyTeam,
@@ -289,6 +290,16 @@ export async function createTaskAction(_prev: TaskState, formData: FormData): Pr
       link: `/projects/${projectId}/tasks/${task.id}`,
       taskId: task.id,
       alreadyMentioned: [...(finalAssigneeId ? [finalAssigneeId] : []), ...teamNotified],
+    });
+
+    await notifyOwnersNewTask({
+      actorId: user.id,
+      actorName: user.name,
+      projectId,
+      projectName: project.name,
+      taskId: task.id,
+      taskRef,
+      title,
     });
 
     await logActivity({

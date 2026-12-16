@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { sendMail, type MailMessage } from "@/lib/mail";
+import type { MailTemplateKey } from "@/generated/prisma/client";
+import { enhanceMailMessage } from "@/lib/mail/render-template";
 import { APP_TIME_ZONE } from "@/lib/format";
 import type { NotificationPreference } from "@/generated/prisma/client";
 
@@ -43,6 +45,14 @@ const TOGGLE_FIELD: Record<
   TASK_OVERDUE: "emailOnDueSoon",
 };
 
+const TEMPLATE_KEY: Record<EmailableType, MailTemplateKey> = {
+  TASK_ASSIGNED: "TASK_ASSIGNED",
+  MENTIONED: "MENTIONED",
+  TASK_STATUS_CHANGED: "TASK_STATUS_CHANGED",
+  DUE_SOON: "DUE_REMINDER",
+  TASK_OVERDUE: "DUE_REMINDER",
+};
+
 /** Gunluk ozette bir satir olarak gorunecek minimum bilgi. */
 export type DigestItem = { title: string; link: string; taskRef?: string | null };
 
@@ -57,13 +67,19 @@ export async function queueEmail(
   type: EmailableType,
   item: DigestItem,
   buildMail: () => MailMessage | Promise<MailMessage>,
+  templateVars?: Record<string, string>,
+  templateKey?: MailTemplateKey,
 ): Promise<void> {
   const prefs = await getPreferences(userId);
   if (!prefs[TOGGLE_FIELD[type]]) return;
   if (prefs.digestMode === "OFF") return;
 
   if (prefs.digestMode === "INSTANT") {
-    await sendMail(await buildMail());
+    const built = await buildMail();
+    const msg = templateVars
+      ? await enhanceMailMessage(templateKey ?? TEMPLATE_KEY[type], built, templateVars)
+      : built;
+    await sendMail(msg);
     return;
   }
 

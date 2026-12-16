@@ -159,7 +159,7 @@ export async function createUserAction(
 
 async function assertNotLastActiveAdmin(userId: string) {
   const others = await prisma.user.count({
-    where: { role: "ADMIN", isActive: true, NOT: { id: userId } },
+    where: { role: { in: ["ADMIN", "SUPER_ADMIN"] }, isActive: true, NOT: { id: userId } },
   });
   if (others === 0) throw new Error("Sistemde en az bir aktif yönetici kalmalı.");
 }
@@ -266,7 +266,8 @@ export async function deleteUserAction(userId: string): Promise<void> {
     select: { id: true, role: true, isActive: true, avatarPath: true, deletedAt: true },
   });
   if (!target || target.deletedAt) throw new Error("Kullanıcı bulunamadı.");
-  if (target.role === "ADMIN" && target.isActive) await assertNotLastActiveAdmin(userId);
+  if ((target.role === "ADMIN" || target.role === "SUPER_ADMIN") && target.isActive)
+    await assertNotLastActiveAdmin(userId);
 
   await prisma.$transaction(async (tx) => {
     // Baska sahibi olmayan projeler yoneticiye gecer; aksi halde kimse yonetemezdi.
