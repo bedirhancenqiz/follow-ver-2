@@ -29,12 +29,14 @@ function showUnreadInTitle(count: number) {
 export function ChatRoom({
   projectId,
   currentUserId,
+  isAdmin,
   members,
   initial,
   canWrite,
 }: {
   projectId: string;
   currentUserId: string;
+  isAdmin: boolean;
   members: { id: string; name: string }[];
   initial: MessagePage;
   canWrite: boolean;
@@ -117,6 +119,10 @@ export function ChatRoom({
     showUnreadInTitle(0);
   }
 
+  function dropMessage(messageId: string) {
+    setMessages((prev) => prev.filter((message) => message.id !== messageId));
+  }
+
   function appendMessages(incoming: ChatMessage[]): number {
     if (incoming.length === 0) return 0;
     const stick = isNearBottom();
@@ -146,6 +152,7 @@ export function ChatRoom({
         else void markChannelReadAction(projectId);
       });
     },
+    onDeleted: (payload) => dropMessage(payload.messageId),
     onTyping: (payload: TypingPayload) => {
       if (payload.userId === currentUserId) return;
       setTypingNames((prev) => ({ ...prev, [payload.userId]: payload.name }));
@@ -242,6 +249,8 @@ export function ChatRoom({
                 message={message}
                 projectId={projectId}
                 canWrite={canWrite}
+                canDelete={canWrite && (message.author.id === currentUserId || isAdmin)}
+                onDeleted={dropMessage}
                 onError={setError}
               />
             ))}

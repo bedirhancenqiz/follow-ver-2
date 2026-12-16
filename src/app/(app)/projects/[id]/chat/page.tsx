@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireProjectMember } from "@/lib/dal";
+import { isAdminRole } from "@/lib/roles";
 import { getOrCreateProjectChannel, loadMessagePage } from "@/server/queries/chat";
 import { loadProjectMemberOptions } from "@/server/queries/projects";
 import { ProjectHeader } from "@/components/projects/project-header";
@@ -32,6 +33,7 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
       <ChatRoom
         projectId={id}
         currentUserId={access.user.id}
+        isAdmin={isAdminRole(access.user.role)}
         members={members}
         initial={initial}
         canWrite={!access.project.isArchived}

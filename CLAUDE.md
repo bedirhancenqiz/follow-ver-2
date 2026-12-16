@@ -276,7 +276,9 @@ Yeni sayfalar `src/components/ui/page-header.tsx`'teki `PageHeader` (üst satır
 - Ek dosyalar: en fazla 25 MB, uzantı izin listesi `src/lib/attachment-types.ts` içinde
   (SVG/HTML gibi script çalıştırabilen türler listede yok); içerik türü daima bu tablodan verilir,
   tarayıcının bildirdiği mimeType'a güvenilmez
-- Sohbette mesaj düzenleme/silme v1'de yok (şemada `editedAt`/`deletedAt` alanları hazır)
+- Sohbet mesajı silinebilir (`deleteMessageAction`): gönderen veya yönetici (üyeyse), arşivli
+  projede değil. Yumuşak silme (`deletedAt`), gövde boşaltılır, ekler diskten silinir. Düzenleme
+  v1'de yok (`editedAt` hazır)
 - Mesajdan görev oluşturulduğunda metin başlık olur (markdown işaretleri temizlenir),
   açıklamada mesaja `#m-<id>` bağlantısı kalır
 - Realtime olayları içerik taşımaz: istemci olayı alınca sunucudan yeniden çeker (yetki tek yerde kalır).

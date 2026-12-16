@@ -3,9 +3,11 @@
 import { useEffect, useRef } from "react";
 import { getSocket } from "@/lib/socket-client";
 import {
+  MESSAGE_DELETED_EVENT,
   MESSAGE_EVENT,
   SUBSCRIBE_EVENT,
   TYPING_EVENT,
+  type MessageDeletedPayload,
   type MessageEventPayload,
   type TypingPayload,
 } from "@/lib/realtime";
@@ -18,6 +20,7 @@ export function useChatSocket(
   projectId: string,
   handlers: {
     onMessage: (payload: MessageEventPayload) => void;
+    onDeleted: (payload: MessageDeletedPayload) => void;
     onTyping: (payload: TypingPayload) => void;
     onReconnect: () => void;
   },
@@ -41,12 +44,16 @@ export function useChatSocket(
     const onMessage = (payload: MessageEventPayload) => {
       if (payload.projectId === projectId) ref.current.onMessage(payload);
     };
+    const onDeleted = (payload: MessageDeletedPayload) => {
+      if (payload.projectId === projectId) ref.current.onDeleted(payload);
+    };
     const onTyping = (payload: TypingPayload) => {
       if (payload.projectId === projectId) ref.current.onTyping(payload);
     };
 
     socket.on("connect", onConnect);
     socket.on(MESSAGE_EVENT, onMessage);
+    socket.on(MESSAGE_DELETED_EVENT, onDeleted);
     socket.on(TYPING_EVENT, onTyping);
     if (socket.connected) onConnect();
     else socket.connect();
@@ -54,6 +61,7 @@ export function useChatSocket(
     return () => {
       socket.off("connect", onConnect);
       socket.off(MESSAGE_EVENT, onMessage);
+      socket.off(MESSAGE_DELETED_EVENT, onDeleted);
       socket.off(TYPING_EVENT, onTyping);
     };
   }, [projectId]);

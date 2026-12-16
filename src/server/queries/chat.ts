@@ -119,6 +119,7 @@ export async function loadMessage(messageId: string) {
       id: true,
       body: true,
       authorId: true,
+      deletedAt: true,
       channel: { select: { id: true, projectId: true } },
     },
   });

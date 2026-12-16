@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { AccessError, assertProjectMember, assertProjectWritable } from "@/lib/dal";
+import { isAdminRole } from "@/lib/roles";
 import { MENTION_PATTERN, mentionsToPlainText } from "@/lib/mentions";
 import { sendMessageSchema } from "@/lib/validation/chat";
 import { logActivity } from "@/server/activity";
 import { collectFiles, removeAttachmentFiles, saveAttachments } from "@/server/attachments";
 import { notifyAssignee, notifyMentions } from "@/server/notifications";
-import { emitMessage, emitToProject } from "@/server/realtime";
+import { emitMessage, emitMessageDeleted, emitToProject } from "@/server/realtime";
 import { createTaskWithNextNumber, firstMentionedMember } from "@/server/tasks";
 
 /** Mesajin basindaki mention'lar ("@Ali @Ayşe raporu hazırla" -> "raporu hazırla"). */
@@ -153,6 +154,52 @@ export async function markChannelReadAction(projectId: string): Promise<void> {
   revalidatePath("/projects");
 }
 
+/**
+ * Mesaj silme: gönderen veya yönetici (proje üyesi). Satır kalır (`deletedAt`), gövde
+ * boşaltılır ve ek dosyalar diskten silinir; listeler `deletedAt: null` süzer.
+ */
+export async function deleteMessageAction(
+  messageId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const message = await prisma.channelMessage.findUnique({
+      where: { id: messageId },
+      select: {
+        id: true,
+        authorId: true,
+        deletedAt: true,
+        channel: { select: { projectId: true } },
+        attachments: { select: { storedName: true } },
+      },
+    });
+    const projectId = message?.channel.projectId ?? null;
+    if (!message || message.deletedAt || !projectId) {
+      return { ok: false, error: "Mesaj bulunamadı." };
+    }
+
+    const { user } = await assertProjectWritable(projectId);
+    if (message.authorId !== user.id && !isAdminRole(user.role)) {
+      return { ok: false, error: "Mesajı yalnızca gönderen veya yönetici silebilir." };
+    }
+
+    const storedNames = message.attachments.map((file) => file.storedName);
+    await prisma.$transaction([
+      prisma.attachment.deleteMany({ where: { messageId: message.id } }),
+      prisma.channelMessage.update({
+        where: { id: message.id },
+        data: { deletedAt: new Date(), body: "" },
+      }),
+    ]);
+    await removeAttachmentFiles(storedNames);
+
+    revalidatePath("/projects");
+    emitMessageDeleted(projectId, message.id, user.id);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: accessMessage(err) };
+  }
+}
+
 /** Mesajdan görev: metin başlık olur, açıklamada mesaja bağlantı kalır. */
 export async function createTaskFromMessageAction(
   messageId: string,
@@ -160,7 +207,9 @@ export async function createTaskFromMessageAction(
   try {
     const message = await loadMessage(messageId);
     const projectId = message?.channel.projectId ?? null;
-    if (!message || !projectId) return { ok: false, error: "Mesaj bulunamadı." };
+    if (!message || message.deletedAt || !projectId) {
+      return { ok: false, error: "Mesaj bulunamadı." };
+    }
 
     const { user, project } = await assertProjectWritable(projectId);
 

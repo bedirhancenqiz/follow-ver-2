@@ -4,6 +4,7 @@ import { Server as IOServer } from "socket.io";
 import { prisma } from "@/lib/prisma";
 import { log } from "@/lib/log";
 import {
+  MESSAGE_DELETED_EVENT,
   MESSAGE_EVENT,
   NOTIFICATION_EVENT,
   SUBSCRIBE_EVENT,
@@ -57,6 +58,13 @@ export function emitMessage(projectId: string, messageId: string, authorId: stri
   const io = getIo();
   if (!io) return;
   io.to(projectRoom(projectId)).emit(MESSAGE_EVENT, { projectId, messageId, authorId });
+}
+
+/** Silinen mesajin odadaki istemcilerden dusmesi icin. */
+export function emitMessageDeleted(projectId: string, messageId: string, actorId: string): void {
+  const io = getIo();
+  if (!io) return;
+  io.to(projectRoom(projectId)).emit(MESSAGE_DELETED_EVENT, { projectId, messageId, actorId });
 }
 
 /** Kullanicinin tum soketlerini kapatir (hesap pasife alindi veya sifresi degisti). */

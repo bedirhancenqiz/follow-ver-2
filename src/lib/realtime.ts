@@ -27,6 +27,10 @@ export const SUBSCRIBE_EVENT = "project:subscribe";
 export const MESSAGE_EVENT = "message:created";
 export type MessageEventPayload = { projectId: string; messageId: string; authorId: string };
 
+/** Sohbet: mesaj silindi (icerik tasimaz; istemci listedeki satiri cikarir). */
+export const MESSAGE_DELETED_EVENT = "message:deleted";
+export type MessageDeletedPayload = { projectId: string; messageId: string; actorId: string };
+
 /** Sohbet: "yazıyor..." bilgisi. Istemci gonderir, sunucu odadaki digerlerine iletir. */
 export const TYPING_EVENT = "chat:typing";
 export type TypingPayload = { projectId: string; userId: string; name: string };

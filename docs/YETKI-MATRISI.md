@@ -79,13 +79,17 @@ Tablolar veritabanında durur, mevcut etiketler görev düzenlemesinde korunur.
 
 ## 6. Sohbet
 
-| İşlem                    | Üye | Yabancı           |
-| ------------------------ | --- | ----------------- |
-| Kanalı görme             | ✓   | **404**           |
-| Mesaj okuma              | ✓   | **404**           |
-| Mesaj gönderme           | ✓   | **404**           |
-| Socket odasına girme     | ✓   | ✗ (odaya alınmaz) |
-| Mesajdan görev oluşturma | ✓   | **404**           |
+| İşlem                    | Gönderen | ADMIN (üyeyse) | Diğer üye | Yabancı           | Arşivli projede |
+| ------------------------ | -------- | -------------- | --------- | ----------------- | --------------- |
+| Kanalı görme             | ✓        | ✓              | ✓         | **404**           | ✓               |
+| Mesaj okuma              | ✓        | ✓              | ✓         | **404**           | ✓               |
+| Mesaj gönderme           | ✓        | ✓              | ✓         | **404**           | ✗               |
+| Mesaj silme              | ✓        | ✓              | ✗         | erişim yok        | ✗               |
+| Socket odasına girme     | ✓        | ✓              | ✓         | ✗ (odaya alınmaz) | ✓               |
+| Mesajdan görev oluşturma | ✓        | ✓              | ✓         | **404**           | ✗               |
+
+Silme yumuşaktır (`ChannelMessage.deletedAt`): satır kalır, gövde boşaltılır, ek dosyalar
+diskten silinir ve mesaj listede görünmez. Testler: `tests/authz/chat-delete.test.ts`.
 
 ## 7. Bildirim
 
