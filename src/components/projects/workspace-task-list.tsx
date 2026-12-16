@@ -18,7 +18,7 @@ export function WorkspaceTaskList({ tasks }: { tasks: WorkspaceTaskCard[] }) {
 
   if (tasks.length === 0) {
     return (
-      <p className="text-muted border-t-2 border-[var(--color-divider)] py-16 text-center text-sm">
+      <p className="text-muted rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] py-16 text-center text-sm">
         Bu filtrelerle görev yok.
       </p>
     );
@@ -32,17 +32,17 @@ export function WorkspaceTaskList({ tasks }: { tasks: WorkspaceTaskCard[] }) {
   }
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)]">
       <table className="table w-full text-sm">
         <thead>
-          <tr className="border-b-2 border-[var(--color-divider)] text-left text-[11px] tracking-[0.08em] uppercase">
-            <th className="w-[78px] px-2 py-2 font-normal">Kod</th>
-            <th className="px-2 py-2 font-normal">Görev</th>
-            <th className="w-[150px] px-2 py-2 font-normal">Proje</th>
-            <th className="w-[170px] px-2 py-2 font-normal">Durum</th>
-            <th className="w-[100px] px-2 py-2 font-normal">Öncelik</th>
-            <th className="w-[150px] px-2 py-2 font-normal">Atanan</th>
-            <th className="w-[110px] px-2 py-2 font-normal">Termin</th>
+          <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-left text-[11px] font-bold tracking-[0.06em] text-[var(--color-text-secondary)] uppercase">
+            <th className="w-[90px] px-3 py-3">Kod</th>
+            <th className="px-3 py-3">Görev</th>
+            <th className="w-[155px] px-3 py-3">Proje</th>
+            <th className="w-[175px] px-3 py-3">Durum</th>
+            <th className="w-[105px] px-3 py-3">Öncelik</th>
+            <th className="w-[160px] px-3 py-3">Atanan</th>
+            <th className="w-[115px] px-3 py-3">Termin</th>
           </tr>
         </thead>
         <tbody>
@@ -51,21 +51,24 @@ export function WorkspaceTaskList({ tasks }: { tasks: WorkspaceTaskCard[] }) {
             const due = task.dueDate ? dueLabel(task.dueDate, task.status === "DONE") : null;
             const href = `/projects/${task.project.id}/tasks/${task.id}`;
             return (
-              <tr key={task.id} className="border-b border-[var(--color-divider)]">
-                <td className="px-2 py-2">
+              <tr
+                key={task.id}
+                className="border-b border-[var(--color-border)] transition-colors last:border-b-0 hover:bg-[var(--color-surface-subtle)]"
+              >
+                <td className="px-3 py-3">
                   <Link
                     href={href}
-                    className="text-[12px] tracking-wide text-[var(--color-accent-700)]"
+                    className="rounded bg-[var(--color-primary-light)] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-[var(--color-primary)]"
                   >
                     {task.project.key}-{task.number}
                   </Link>
                 </td>
-                <td className="px-2 py-2">
-                  <Link href={href} className="font-semibold hover:text-[var(--color-accent)]">
+                <td className="px-3 py-3">
+                  <Link href={href} className="font-semibold hover:text-[var(--color-primary)]">
                     {task.title}
                   </Link>
                 </td>
-                <td className="text-muted px-2 py-2 text-[13px]">{task.project.name}</td>
+                <td className="text-muted px-3 py-3 text-[13px]">{task.project.name}</td>
                 <td className="px-2 py-2">
                   <Select
                     key={task.status}

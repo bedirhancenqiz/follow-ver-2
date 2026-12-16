@@ -44,7 +44,7 @@ export function Dropdown({
       </button>
       {open && (
         <div
-          className={`absolute top-full z-20 mt-1 min-w-[160px] border border-[var(--color-divider)] bg-[var(--color-bg)] py-1 shadow-[var(--shadow-lg)] ${
+          className={`absolute top-full z-20 mt-1 min-w-[168px] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] py-1 shadow-[var(--shadow-lg)] ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >
@@ -56,8 +56,8 @@ export function Dropdown({
                 setOpen(false);
                 item.onSelect();
               }}
-              className={`block w-full px-3 py-2 text-left text-sm hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)] ${
-                item.danger ? "text-[var(--color-accent)]" : ""
+              className={`block w-full px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--color-neutral-100)] ${
+                item.danger ? "font-medium text-[var(--color-error-text)]" : ""
               }`}
             >
               {item.label}

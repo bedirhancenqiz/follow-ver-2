@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/dal";
+import { isAdminRole, roleLabel } from "@/lib/roles";
 import { appUrl } from "@/lib/mail";
 import {
   cancelInvitationAction,
@@ -98,8 +99,8 @@ export default async function AdminUsersPage() {
                     </td>
                     <td className={TABLE_TD}>{u.email}</td>
                     <td className={TABLE_TD}>
-                      <Badge tone={u.role === "ADMIN" ? "amber" : "zinc"}>
-                        {u.role === "ADMIN" ? "Yönetici" : "Üye"}
+                      <Badge tone={isAdminRole(u.role) ? "amber" : "zinc"}>
+                        {roleLabel(u.role)}
                       </Badge>
                     </td>
                     <td className={TABLE_TD}>

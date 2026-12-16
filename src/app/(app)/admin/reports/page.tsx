@@ -5,18 +5,21 @@ import { STATUS_LABELS, STATUS_ORDER } from "@/lib/labels";
 import { formatShortDate } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { OverviewTabs } from "@/components/layout/overview-tabs";
+import { TABLE_HEAD_ROW, TABLE_ROW, TABLE_TD, TABLE_TH } from "@/components/ui/page-header";
 import { loadProjectReport, loadWeeklyCompletedCounts } from "@/server/queries/dashboard";
 
 export const metadata = { title: "Raporlar — Follow" };
 
 const statusColor = (status: TaskStatus): string =>
   status === "DONE"
-    ? "var(--color-neutral-400)"
+    ? "var(--color-success-solid)"
     : status === "IN_PROGRESS"
-      ? "var(--color-accent)"
+      ? "var(--color-primary)"
       : status === "IN_REVIEW"
-        ? "var(--color-accent-300)"
-        : "var(--color-neutral-600)";
+        ? "var(--color-warning-solid)"
+        : status === "CANCELLED"
+          ? "var(--color-neutral-300)"
+          : "var(--color-neutral-500)";
 
 export default async function ReportsPage() {
   await requireAdmin();
@@ -33,34 +36,41 @@ export default async function ReportsPage() {
   const maxWeekly = Math.max(1, ...weekly.map((w) => w.count));
 
   return (
-    <div className="flex flex-col">
-      <OverviewTabs current="reports" isAdmin={true} />
-      <header className="border-b-2 border-[var(--color-divider)] pb-4">
-        <div className="text-[11px] tracking-[0.1em] text-[var(--color-accent)] uppercase">
-          Son 6 hafta
-        </div>
-        <h1 className="font-heading text-[40px] leading-none font-extrabold">Raporlar</h1>
-      </header>
+    <div className="flex flex-col gap-6">
+      <div>
+        <OverviewTabs current="reports" isAdmin={true} />
+        <header className="border-b border-[var(--color-border)] pb-5">
+          <div className="mb-1 text-[11px] font-bold tracking-[0.12em] text-[var(--color-primary)] uppercase">
+            Son 6 hafta
+          </div>
+          <h1 className="font-heading text-3xl leading-tight font-extrabold tracking-tight min-[901px]:text-[34px]">
+            Raporlar
+          </h1>
+        </header>
+      </div>
 
-      <div className="grid gap-0 border-b-2 border-[var(--color-divider)] min-[901px]:grid-cols-2">
-        <div className="flex flex-col gap-4 py-6 min-[901px]:border-r-2 min-[901px]:border-[var(--color-divider)] min-[901px]:pr-8">
-          <h4 className="font-heading text-lg font-extrabold">Haftalık tamamlanan görev</h4>
-          <div className="flex h-[200px] items-end gap-3">
+      <div className="grid gap-6 min-[901px]:grid-cols-2">
+        <section className="flex flex-col gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-sm)]">
+          <h2 className="font-heading border-b border-[var(--color-border)] pb-3 text-base font-extrabold">
+            Haftalık tamamlanan görev
+          </h2>
+          <div className="flex h-[200px] items-end gap-3 pt-2">
             {weekly.map((week, index) => (
               <div
                 key={week.weekStart.getTime()}
                 className="flex h-full flex-1 flex-col justify-end gap-1.5"
               >
-                <span className="font-heading text-center text-xs font-extrabold">
+                <span className="font-heading text-center text-xs font-extrabold tabular-nums">
                   {week.count}
                 </span>
                 <div
+                  className="rounded-t-md transition-all"
                   style={{
                     background:
                       index === weekly.length - 1
-                        ? "var(--color-accent)"
-                        : "var(--color-neutral-500)",
-                    height: `${Math.round((week.count / maxWeekly) * 100)}%`,
+                        ? "var(--color-primary)"
+                        : "var(--color-accent-200)",
+                    height: `${Math.max(4, Math.round((week.count / maxWeekly) * 100))}%`,
                   }}
                 />
                 <span className="text-muted text-center text-[11px]">
@@ -69,44 +79,51 @@ export default async function ReportsPage() {
               </div>
             ))}
           </div>
-        </div>
-        <div className="flex flex-col gap-4 py-6 min-[901px]:pl-8">
-          <h4 className="font-heading text-lg font-extrabold">Durum dağılımı</h4>
-          <div className="flex flex-col gap-3">
+        </section>
+
+        <section className="flex flex-col gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-sm)]">
+          <h2 className="font-heading border-b border-[var(--color-border)] pb-3 text-base font-extrabold">
+            Durum dağılımı
+          </h2>
+          <div className="flex flex-col gap-3.5 pt-1">
             {STATUS_ORDER.map((status) => (
               <div key={status} className="grid grid-cols-[120px_1fr_44px] items-center gap-3">
-                <span className="text-[13px]">{STATUS_LABELS[status]}</span>
-                <div className="h-4 bg-[var(--color-neutral-200)]">
+                <span className="text-[13px] font-medium">{STATUS_LABELS[status]}</span>
+                <div className="h-3 overflow-hidden rounded-full bg-[var(--color-neutral-100)]">
                   <div
                     style={{
                       background: statusColor(status),
                       width: `${totalTasks ? Math.round((statusTotals[status] / totalTasks) * 100) : 0}%`,
                     }}
-                    className="h-full"
+                    className="h-full rounded-full"
                   />
                 </div>
-                <span className="text-right text-[13px] font-semibold">{statusTotals[status]}</span>
+                <span className="text-right text-[13px] font-semibold tabular-nums">
+                  {statusTotals[status]}
+                </span>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       </div>
 
-      <div className="py-6">
-        <h4 className="font-heading mb-3 text-lg font-extrabold">Proje bazında</h4>
+      <section className="overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)]">
+        <div className="border-b border-[var(--color-border)] px-5 py-4">
+          <h2 className="font-heading text-base font-extrabold">Proje bazında</h2>
+        </div>
         {rows.length === 0 ? (
           <p className="text-muted py-10 text-center text-sm">Aktif proje yok.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="table w-full min-w-3xl text-sm">
               <thead>
-                <tr className="border-b-2 border-[var(--color-divider)] text-left text-[11px] tracking-[0.08em] uppercase">
-                  <th className="px-2 py-2 font-normal">Proje</th>
-                  <th className="w-[90px] px-2 py-2 font-normal">Kod</th>
-                  <th className="w-[100px] px-2 py-2 text-right font-normal">Toplam</th>
-                  <th className="w-[100px] px-2 py-2 text-right font-normal">Açık</th>
-                  <th className="w-[110px] px-2 py-2 text-right font-normal">Gecikmiş</th>
-                  <th className="w-[140px] px-2 py-2 text-right font-normal">Tamamlanma</th>
+                <tr className={TABLE_HEAD_ROW}>
+                  <th className={TABLE_TH}>Proje</th>
+                  <th className={`w-[90px] ${TABLE_TH}`}>Kod</th>
+                  <th className={`w-[100px] text-right ${TABLE_TH}`}>Toplam</th>
+                  <th className={`w-[100px] text-right ${TABLE_TH}`}>Açık</th>
+                  <th className={`w-[110px] text-right ${TABLE_TH}`}>Gecikmiş</th>
+                  <th className={`w-[140px] text-right ${TABLE_TH}`}>Tamamlanma</th>
                 </tr>
               </thead>
               <tbody>
@@ -114,24 +131,42 @@ export default async function ReportsPage() {
                   const done = row.byStatus.DONE;
                   const open = row.total - done - row.byStatus.CANCELLED;
                   return (
-                    <tr key={row.id} className="border-b border-[var(--color-divider)]">
-                      <td className="px-2 py-2.5 font-semibold">
-                        <Link href={`/projects/${row.id}`} title={row.name}>
+                    <tr key={row.id} className={TABLE_ROW}>
+                      <td className={`${TABLE_TD} font-semibold`}>
+                        <Link
+                          href={`/projects/${row.id}`}
+                          title={row.name}
+                          className="hover:text-[var(--color-primary)]"
+                        >
                           {row.name}
                         </Link>
                       </td>
-                      <td className="text-muted px-2 py-2.5 text-xs tracking-wide">{row.key}</td>
-                      <td className="px-2 py-2.5 text-right tabular-nums">{row.total}</td>
-                      <td className="px-2 py-2.5 text-right tabular-nums">{open}</td>
-                      <td className="px-2 py-2.5 text-right tabular-nums">
+                      <td className={`${TABLE_TD}`}>
+                        <span className="rounded bg-[var(--color-primary-light)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--color-primary)]">
+                          {row.key}
+                        </span>
+                      </td>
+                      <td className={`${TABLE_TD} text-right tabular-nums`}>{row.total}</td>
+                      <td className={`${TABLE_TD} text-right tabular-nums`}>{open}</td>
+                      <td className={`${TABLE_TD} text-right tabular-nums`}>
                         {row.late > 0 ? (
-                          <span className="text-[var(--color-accent-700)]">{row.late}</span>
+                          <span className="font-semibold text-[var(--color-error-text)]">
+                            {row.late}
+                          </span>
                         ) : (
                           <span className="text-muted">{row.late}</span>
                         )}
                       </td>
-                      <td className="px-2 py-2.5 text-right">
-                        <Badge tone={row.completionRate >= 50 ? "amber" : "zinc"}>
+                      <td className={`${TABLE_TD} text-right`}>
+                        <Badge
+                          tone={
+                            row.completionRate >= 70
+                              ? "green"
+                              : row.completionRate >= 40
+                                ? "amber"
+                                : "zinc"
+                          }
+                        >
                           {row.completionRate}%
                         </Badge>
                       </td>
@@ -142,7 +177,7 @@ export default async function ReportsPage() {
             </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

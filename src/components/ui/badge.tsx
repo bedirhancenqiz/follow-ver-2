@@ -1,20 +1,20 @@
-// Tasarım dilinde yalnızca nötr ve vurgu (kırmızı) rengi var — bkz. SPEC.md §3.
-// Eski "tone" adları (blue/green/zinc...) korunur (çağıranlar değişmesin diye),
-// ama hepsi üç tag sınıfından birine eşlenir: outline (alarm), accent (öne çıkan), neutral (diğer).
+// Semantik rozet tonları: başarı (green), uyarı (amber), hata/acil (red), bilgi (blue), nötr (zinc).
 export type Tone = "zinc" | "green" | "red" | "amber" | "blue";
 
 const TONE_CLASS: Record<Tone, string> = {
-  red: "border border-[var(--color-accent)] text-[var(--color-accent)]",
-  amber: "bg-[var(--color-accent-100)] text-[var(--color-accent-800)]",
-  zinc: "bg-[var(--color-neutral-100)] text-[var(--color-neutral-800)]",
-  green: "bg-[var(--color-neutral-100)] text-[var(--color-neutral-800)]",
-  blue: "bg-[var(--color-neutral-100)] text-[var(--color-neutral-800)]",
+  red: "border border-[var(--color-error-border)] bg-[var(--color-error-bg)] text-[var(--color-error-text)]",
+  amber:
+    "border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] text-[var(--color-warning-text)]",
+  green:
+    "border border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success-text)]",
+  blue: "border border-[var(--color-info-border)] bg-[var(--color-info-bg)] text-[var(--color-info-text)]",
+  zinc: "border border-[var(--color-border)] bg-[var(--color-neutral-100)] text-[var(--color-neutral-700)]",
 };
 
 export function Badge({ children, tone = "zinc" }: { children: React.ReactNode; tone?: Tone }) {
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 text-[11px] tracking-wide ${TONE_CLASS[tone]}`}
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold tracking-wide ${TONE_CLASS[tone]}`}
     >
       {children}
     </span>

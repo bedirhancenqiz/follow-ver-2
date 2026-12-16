@@ -77,18 +77,20 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="flex flex-col">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--color-divider)] pb-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-5">
         <div>
-          <div className="text-[11px] tracking-[0.1em] text-[var(--color-accent)] uppercase">
+          <div className="mb-1 text-[11px] font-bold tracking-[0.12em] text-[var(--color-primary)] uppercase">
             {kicker}
           </div>
-          <h1 className="font-heading text-[40px] leading-none font-extrabold">Görevler</h1>
+          <h1 className="font-heading text-3xl leading-tight font-extrabold tracking-tight min-[901px]:text-[34px]">
+            Görevler
+          </h1>
         </div>
         <div className="flex items-center gap-2">
           <ViewToggle view={view} />
           <NewTaskProjectPicker
             projects={projects}
-            triggerClassName="font-heading inline-flex items-center gap-1.5 bg-[var(--color-accent)] px-3.5 py-2 text-sm font-extrabold text-[var(--color-bg)] hover:bg-[var(--color-accent-600)]"
+            triggerClassName="font-heading inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[var(--color-primary-hover)]"
             openByDefault={rawSearchParams.new === "1"}
           />
         </div>

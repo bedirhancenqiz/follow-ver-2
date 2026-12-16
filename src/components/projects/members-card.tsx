@@ -20,7 +20,7 @@ export function MembersCard({
   addableUsers: { id: string; name: string; email: string }[];
 }) {
   return (
-    <section className="border border-[var(--color-divider)] bg-[var(--color-surface)] p-5">
+    <section className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
       <h2 className="font-heading font-extrabold">
         Üyeler <span className="text-muted text-sm font-normal">({members.length})</span>
       </h2>

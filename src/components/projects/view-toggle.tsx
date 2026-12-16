@@ -22,7 +22,6 @@ export function ViewToggle({ view }: { view: ProjectView }) {
 
   function select(next: ProjectView) {
     if (next === view) return;
-    // Tercih cookie'de saklanir: sonraki ziyarette sunucu dogru gorunumu basar.
     rememberView(next);
     const params = new URLSearchParams(searchParams.toString());
     params.set("view", next);
@@ -30,17 +29,17 @@ export function ViewToggle({ view }: { view: ProjectView }) {
   }
 
   return (
-    <div className="seg inline-flex border border-[var(--color-divider)]">
-      {OPTIONS.map((option, index) => (
+    <div className="seg inline-flex rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5 shadow-xs">
+      {OPTIONS.map((option) => (
         <button
           key={option.value}
           type="button"
           onClick={() => select(option.value)}
           aria-pressed={option.value === view}
-          className={`px-3 py-1.5 text-[13px] ${index > 0 ? "border-l border-[var(--color-divider)]" : ""} ${
+          className={`cursor-pointer rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors ${
             option.value === view
-              ? "bg-[var(--color-accent)] text-[var(--color-bg)]"
-              : "hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
+              ? "bg-[var(--color-primary)] text-white shadow-xs"
+              : "text-muted hover:text-[var(--color-text)]"
           }`}
         >
           {option.label}

@@ -4,13 +4,12 @@ type Variant = "primary" | "secondary" | "danger" | "ghost";
 
 const styles: Record<Variant, string> = {
   primary:
-    "bg-[var(--color-accent)] text-[var(--color-bg)] hover:bg-[var(--color-accent-600)] active:bg-[var(--color-accent-700)]",
+    "bg-[var(--color-primary)] text-white shadow-xs hover:bg-[var(--color-primary-hover)] active:bg-[var(--color-accent-800)]",
   secondary:
-    "border border-[var(--color-divider)] bg-transparent text-[var(--color-text)] hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]",
+    "border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:border-[var(--color-neutral-300)] hover:bg-[var(--color-neutral-100)]",
   danger:
-    "border border-[var(--color-accent)] bg-transparent text-[var(--color-accent)] hover:bg-[var(--color-accent-100)]",
-  ghost:
-    "text-[var(--color-accent)] hover:bg-[color-mix(in_srgb,var(--color-accent)_10%,transparent)]",
+    "border border-[var(--color-error-border)] bg-[var(--color-error-bg)] text-[var(--color-error-text)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white",
+  ghost: "text-[var(--color-primary)] hover:bg-[var(--color-primary-light)]",
 };
 
 export function Button({
@@ -19,10 +18,10 @@ export function Button({
   className = "",
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md" }) {
-  const sizeCls = size === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-2 text-sm";
+  const sizeCls = size === "sm" ? "px-2.5 py-1.5 text-xs" : "px-4 py-2 text-sm";
   return (
     <button
-      className={`font-heading inline-flex items-center justify-center gap-1.5 rounded-lg font-extrabold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${sizeCls} ${styles[variant]} ${className}`}
+      className={`font-heading inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${sizeCls} ${styles[variant]} ${className}`}
       {...props}
     />
   );

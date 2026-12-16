@@ -117,18 +117,29 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const items = isAdmin ? [...MAIN_NAV, ...adminNav(isSuperAdmin)] : MAIN_NAV;
+  const adminItems = isAdmin ? adminNav(isSuperAdmin) : [];
+  const allItems = [...MAIN_NAV, ...adminItems];
 
   return (
     <ToastProvider>
-      <div className="grid min-h-screen grid-cols-1 bg-[var(--color-bg)] text-[var(--color-text)] min-[901px]:grid-cols-[248px_1fr]">
-        {/* ══ SOL MENÜ (masaüstü) ══ */}
-        <aside className="sticky top-0 hidden h-screen flex-col gap-6 border-r-2 border-[var(--color-divider)] p-4 min-[901px]:flex">
-          <div className="flex items-start justify-between gap-2">
-            <Link href="/" className="flex flex-col gap-0.5">
-              <span className="font-heading text-xl font-extrabold tracking-tight">Follow</span>
-              <span className="text-[11px] tracking-[0.1em] text-[var(--color-accent)] uppercase">
-                İş takip sistemi
+      <div className="grid min-h-screen grid-cols-1 bg-[var(--color-bg)] text-[var(--color-text)] min-[901px]:grid-cols-[256px_1fr]">
+        {/* ══ SOL MENÜ (masaüstü — koyu antrasit) ══ */}
+        <aside className="sticky top-0 hidden h-screen flex-col gap-5 border-r border-[var(--color-sidebar-border)] bg-[var(--color-sidebar)] p-4 text-[var(--color-sidebar-text)] min-[901px]:flex">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <Link href="/" className="flex items-center gap-2.5">
+              <span
+                aria-hidden
+                className="font-heading flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--color-primary)] text-sm font-extrabold text-white shadow-sm"
+              >
+                F
+              </span>
+              <span className="flex flex-col leading-tight">
+                <span className="font-heading text-lg font-extrabold tracking-tight text-white">
+                  Follow
+                </span>
+                <span className="text-[10px] font-semibold tracking-[0.12em] text-[var(--color-accent-400)] uppercase">
+                  İş takip sistemi
+                </span>
               </span>
             </Link>
             <NotificationBell feed={notificationFeed} currentUserId={currentUserId} />
@@ -136,51 +147,89 @@ export function AppShell({
 
           <NewTaskProjectPicker
             projects={myProjects}
-            triggerClassName="font-heading inline-flex items-center justify-start gap-2 bg-[var(--color-accent)] px-3.5 py-2 text-sm font-extrabold text-[var(--color-bg)] hover:bg-[var(--color-accent-600)]"
+            triggerClassName="font-heading inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--color-primary)] px-3.5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[var(--color-primary-hover)]"
           />
 
-          <nav className="flex flex-col">
-            {items.map((item) => {
+          <nav className="flex flex-col gap-1">
+            <span className="px-3 pb-1 text-[10px] font-semibold tracking-[0.12em] text-[var(--color-sidebar-muted)] uppercase">
+              Çalışma alanı
+            </span>
+            {MAIN_NAV.map((item) => {
               const active = item.match(pathname);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`font-heading flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-extrabold transition-colors ${
+                  className={`font-heading flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                     active
-                      ? "bg-[var(--color-accent)] text-[var(--color-bg)] shadow-[var(--shadow-sm)]"
-                      : "hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
+                      ? "bg-[var(--color-primary)] text-white shadow-sm"
+                      : "text-[var(--color-sidebar-muted)] hover:bg-[var(--color-sidebar-hover)] hover:text-white"
                   }`}
                 >
                   {item.icon}
                   <span className="flex-1">{item.label}</span>
                   {item.href === "/tasks" && (
-                    <span className="text-[11px] font-normal opacity-70">{openTaskCount}</span>
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+                        active
+                          ? "bg-white/20 text-white"
+                          : "bg-white/8 text-[var(--color-sidebar-muted)]"
+                      }`}
+                    >
+                      {openTaskCount}
+                    </span>
                   )}
                 </Link>
               );
             })}
+
+            {adminItems.length > 0 && (
+              <>
+                <span className="mt-4 px-3 pb-1 text-[10px] font-semibold tracking-[0.12em] text-[var(--color-sidebar-muted)] uppercase">
+                  Yönetim
+                </span>
+                {adminItems.map((item) => {
+                  const active = item.match(pathname);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`font-heading flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
+                        active
+                          ? "bg-[var(--color-primary)] text-white shadow-sm"
+                          : "text-[var(--color-sidebar-muted)] hover:bg-[var(--color-sidebar-hover)] hover:text-white"
+                      }`}
+                    >
+                      {item.icon}
+                      <span className="flex-1">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </>
+            )}
           </nav>
 
-          <div className="mt-auto flex flex-col gap-2">
+          <div className="mt-auto flex flex-col gap-3">
             <ThemeToggle
               initialTheme={theme}
-              className="font-heading flex items-center justify-start gap-2 border border-[var(--color-divider)] px-3 py-2 text-sm font-extrabold hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
+              className="font-heading flex items-center justify-start gap-2 rounded-lg border border-[var(--color-sidebar-border)] bg-[var(--color-sidebar-hover)]/60 px-3 py-2 text-xs font-semibold text-[var(--color-sidebar-text)] transition-colors hover:bg-[var(--color-sidebar-hover)]"
             />
-            <div className="h-0.5 bg-[var(--color-divider)]" />
-            <div className="flex items-center gap-2.5 pt-1">
+            <div className="h-px bg-[var(--color-sidebar-border)]" />
+            <div className="flex items-center gap-2.5 px-1">
               <Link href="/profile" className="flex min-w-0 flex-1 items-center gap-2.5">
                 <Avatar name={userName} src={avatarUrl} size={34} />
                 <span className="flex min-w-0 flex-col leading-tight">
-                  <span className="truncate text-[13px] font-semibold">{userName}</span>
-                  <span className="text-muted text-[11px]">{userRoleLabel}</span>
+                  <span className="truncate text-[13px] font-semibold text-white">{userName}</span>
+                  <span className="text-[11px] text-[var(--color-sidebar-muted)]">
+                    {userRoleLabel}
+                  </span>
                 </span>
               </Link>
               <Link
                 href="/logout"
                 title="Çıkış"
                 aria-label="Çıkış"
-                className="text-muted flex h-7 w-7 shrink-0 items-center justify-center hover:text-[var(--color-accent)]"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--color-sidebar-muted)] transition-colors hover:bg-[var(--color-sidebar-hover)] hover:text-[var(--color-accent-400)]"
               >
                 <SignOutIcon />
               </Link>
@@ -189,15 +238,17 @@ export function AppShell({
         </aside>
 
         {/* ══ ÜST ŞERİT (mobil, ≤900px) ══ */}
-        <div className="flex items-center gap-2 overflow-x-auto border-b-2 border-[var(--color-divider)] p-3 min-[901px]:hidden">
-          {items.map((item) => {
+        <div className="flex items-center gap-2 overflow-x-auto border-b border-[var(--color-sidebar-border)] bg-[var(--color-sidebar)] p-3 text-[var(--color-sidebar-text)] min-[901px]:hidden">
+          {allItems.map((item) => {
             const active = item.match(pathname);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`font-heading shrink-0 px-3 py-2 text-[13px] font-extrabold ${
-                  active ? "bg-[var(--color-accent)] text-[var(--color-bg)]" : ""
+                className={`font-heading shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors ${
+                  active
+                    ? "bg-[var(--color-primary)] text-white"
+                    : "text-[var(--color-sidebar-muted)] hover:bg-[var(--color-sidebar-hover)] hover:text-white"
                 }`}
               >
                 {item.label}
@@ -208,7 +259,7 @@ export function AppShell({
             <NotificationBell feed={notificationFeed} currentUserId={currentUserId} />
             <ThemeToggle
               initialTheme={theme}
-              className="border border-[var(--color-divider)] px-2.5 py-1.5 text-xs"
+              className="rounded-lg border border-[var(--color-sidebar-border)] px-2.5 py-1.5 text-xs text-[var(--color-sidebar-text)] hover:bg-[var(--color-sidebar-hover)]"
             />
             <Link href="/profile" aria-label="Profil">
               <Avatar name={userName} src={avatarUrl} size={28} />

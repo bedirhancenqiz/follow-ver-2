@@ -50,9 +50,9 @@ export type BoardColumns = Record<BoardStatus, BoardCard[]>;
 /** Oncelik kart kenarindaki renk seridiyle gosterilir (SPEC.md §5.3 PRIO_BAR). */
 const PRIORITY_BAR: Record<TaskPriority, string> = {
   LOW: "var(--color-neutral-300)",
-  MEDIUM: "var(--color-neutral-400)",
-  HIGH: "var(--color-accent-400)",
-  URGENT: "var(--color-accent)",
+  MEDIUM: "var(--color-info-solid)",
+  HIGH: "var(--color-warning-solid)",
+  URGENT: "var(--color-error-solid)",
 };
 
 export function TaskBoard({
@@ -192,7 +192,7 @@ export function TaskBoard({
 
   const board = (
     <div
-      className={`grid auto-cols-[minmax(220px,1fr)] grid-flow-col overflow-x-auto ${pending ? "opacity-70" : ""}`}
+      className={`grid auto-cols-[minmax(235px,1fr)] grid-flow-col gap-3.5 overflow-x-auto pb-2 ${pending ? "opacity-70" : ""}`}
     >
       {BOARD_STATUSES.map((status) => (
         <BoardColumn
@@ -266,13 +266,15 @@ function BoardColumn({
     <section
       ref={setNodeRef}
       data-column={status}
-      className={`flex min-h-[60vh] flex-col gap-3 border-r border-[var(--color-divider)] p-4 ${
-        isOver ? "bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)]" : ""
+      className={`flex min-h-[60vh] flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3.5 transition-colors ${
+        isOver ? "border-[var(--color-primary)] bg-[var(--color-accent-50)]" : ""
       }`}
     >
-      <h3 className="font-heading flex items-center justify-between border-b-2 border-[var(--color-divider)] pb-2 text-[13px] font-extrabold tracking-[0.04em] uppercase">
+      <h3 className="font-heading flex items-center justify-between border-b border-[var(--color-border)] pb-2.5 text-xs font-extrabold tracking-[0.06em] uppercase">
         {STATUS_LABELS[status]}
-        <span className="text-muted text-xs font-normal normal-case">{cards.length}</span>
+        <span className="text-muted rounded-md bg-[var(--color-surface)] px-2 py-0.5 text-[11px] font-semibold normal-case">
+          {cards.length}
+        </span>
       </h3>
       <SortableContext items={cards.map((card) => card.id)} strategy={verticalListSortingStrategy}>
         <ul className="flex flex-1 flex-col gap-3">
@@ -331,7 +333,7 @@ function SortableCard({
         <CardBody
           card={card}
           projectKey={projectKey}
-          className={selected ? "shadow-[0_0_0_1px_var(--color-text)]" : ""}
+          className={selected ? "ring-2 ring-[var(--color-primary)]" : ""}
         />
       </Link>
     </li>
@@ -350,10 +352,10 @@ function CardBody({
   return (
     <article
       style={{ borderLeftColor: PRIORITY_BAR[card.priority] }}
-      className={`flex flex-col gap-2 border-l-[3px] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-sm)] ${className}`}
+      className={`flex flex-col gap-2 rounded-lg border border-l-[3px] border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-3.5 shadow-[var(--shadow-sm)] transition-all hover:border-[var(--color-accent-300)] hover:shadow-[var(--shadow-md)] ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] tracking-wide text-[var(--color-accent-700)]">
+        <span className="rounded bg-[var(--color-primary-light)] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-[var(--color-primary)]">
           {projectKey}-{card.number}
         </span>
         {card.priority === "URGENT" && (

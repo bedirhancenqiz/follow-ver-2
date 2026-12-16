@@ -42,7 +42,7 @@ export function FilterPopover({ count, children }: { count: number; children: Re
         <div
           role="dialog"
           aria-label="Filtreler"
-          className="absolute top-full left-0 z-20 mt-1 flex w-[260px] max-w-[calc(100vw-2rem)] flex-col gap-3 border border-[var(--color-divider)] bg-[var(--color-bg)] p-3 shadow-[var(--shadow-lg)]"
+          className="absolute top-full left-0 z-20 mt-1.5 flex w-[270px] max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-lg)]"
         >
           {children}
         </div>

@@ -15,7 +15,7 @@ const TABS: { id: OverviewTab; href: string; label: string; adminOnly?: boolean 
  */
 export function OverviewTabs({ current, isAdmin }: { current: OverviewTab; isAdmin: boolean }) {
   return (
-    <nav aria-label="Genel bakış" className="mb-4 flex border-b border-[var(--color-divider)]">
+    <nav aria-label="Genel bakış" className="mb-5 flex gap-1 border-b border-[var(--color-border)]">
       {TABS.filter((tab) => isAdmin || !tab.adminOnly).map((tab) => {
         const active = tab.id === current;
         return (
@@ -23,10 +23,10 @@ export function OverviewTabs({ current, isAdmin }: { current: OverviewTab; isAdm
             key={tab.id}
             href={tab.href}
             aria-current={active ? "page" : undefined}
-            className={`font-heading -mb-px border-b-2 px-3 py-2 text-[13px] font-extrabold ${
+            className={`font-heading -mb-px rounded-t-lg border-b-2 px-3.5 py-2 text-[13px] font-bold transition-colors ${
               active
-                ? "border-[var(--color-accent)] text-[var(--color-accent)]"
-                : "border-transparent hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
+                ? "border-[var(--color-primary)] text-[var(--color-primary)]"
+                : "text-muted border-transparent hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
             }`}
           >
             {tab.label}

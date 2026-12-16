@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/dal";
+import { isAdminRole, roleLabel } from "@/lib/roles";
 import { avatarUrl } from "@/lib/uploads";
 import { removeAvatarAction } from "@/server/actions/profile";
 import { Avatar } from "@/components/ui/avatar";
@@ -15,7 +16,7 @@ export default async function ProfilePage() {
   const user = await requireUser();
 
   return (
-    <div className="flex max-w-2xl flex-col gap-8">
+    <div className="flex max-w-2xl flex-col gap-6">
       <PageHeader
         kicker="Hesap"
         title="Profil"
@@ -28,9 +29,7 @@ export default async function ProfilePage() {
           <div className="text-sm">
             <p className="font-semibold">{user.email}</p>
             <p className="mt-1">
-              <Badge tone={user.role === "ADMIN" ? "amber" : "zinc"}>
-                {user.role === "ADMIN" ? "Yönetici" : "Üye"}
-              </Badge>
+              <Badge tone={isAdminRole(user.role) ? "amber" : "zinc"}>{roleLabel(user.role)}</Badge>
             </p>
           </div>
           {user.avatarPath && (

@@ -28,12 +28,12 @@ export function TaskMiniList({
         {shown.map((task) => {
           const due = task.dueDate ? dueLabel(task.dueDate, task.status === "DONE") : null;
           return (
-            <li key={task.id} className="border-b border-[var(--color-divider)] last:border-b-0">
+            <li key={task.id} className="border-b border-[var(--color-border)] last:border-b-0">
               <Link
                 href={`/projects/${task.project.id}/tasks/${task.id}`}
-                className="flex items-center gap-3 px-1 py-3.5 hover:bg-[color-mix(in_srgb,var(--color-text)_4%,transparent)]"
+                className="flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-[var(--color-surface-subtle)]"
               >
-                <span className="w-16 shrink-0 text-[11px] tracking-wide text-[var(--color-accent-700)]">
+                <span className="shrink-0 rounded bg-[var(--color-primary-light)] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-[var(--color-primary)]">
                   {task.project.key}-{task.number}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{task.title}</span>
@@ -44,7 +44,7 @@ export function TaskMiniList({
                 {due && (
                   <span
                     className={`w-22 shrink-0 text-right text-xs ${
-                      due.alert ? "text-[var(--color-accent-700)]" : "text-muted"
+                      due.alert ? "font-semibold text-[var(--color-error-text)]" : "text-muted"
                     }`}
                   >
                     {due.text}

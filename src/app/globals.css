@@ -1,47 +1,87 @@
 @import "tailwindcss";
 
 /* ═══════════════════════════════════════════════════════════════════════
-   Follow — tasarım tokenları.
-   Kaynak: docs/follow-handoff/SPEC.md §3 ve reference/src/{modernist,follow}.css.
-   Karanlık mod <html data-theme="dark|light"> ile zorlanır; nitelik yoksa
-   işletim sistemi tercihi (prefers-color-scheme) geçerlidir (SPEC §7).
+   Follow — Red Corporate Theme tasarım tokenları.
+   Açık ve koyu tema desteği <html data-theme="dark|light"> ile zorlanır;
+   nitelik yoksa işletim sistemi tercihi (prefers-color-scheme) geçerlidir.
    ═══════════════════════════════════════════════════════════════════════ */
 
 :root {
   color-scheme: light;
 
-  --color-bg: #ffffff;
-  --color-surface: #f4f4f4;
-  --color-text: #111111;
-  --color-divider: color-mix(in srgb, #111111 22%, transparent);
+  /* Ana kurumsal kırmızı palet */
+  --color-primary: #b91c1c;
+  --color-primary-hover: #991b1b;
+  --color-primary-light: #fee2e2;
+  --color-accent: #dc2626;
 
-  --color-neutral-100: #f7f7f7;
-  --color-neutral-200: #ededed;
-  --color-neutral-300: #dcdcdc;
-  --color-neutral-400: #bdbdbd;
-  --color-neutral-500: #9a9a9a;
-  --color-neutral-600: #767676;
-  --color-neutral-700: #575757;
-  --color-neutral-800: #3a3a3a;
-  --color-neutral-900: #1f1f1f;
+  /* Yüzeyler ve metinler */
+  --color-bg: #fff5f5;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #fafafa;
+  --color-text: #18181b;
+  --color-text-secondary: #71717a;
+  --color-border: #e4e4e7;
+  --color-border-subtle: #f1e4e4;
+  --color-divider: #e4e4e7;
 
-  --color-accent: #d92d20;
-  --color-accent-100: #fdeceb;
-  --color-accent-200: #fbd5d2;
-  --color-accent-300: #f6aaa4;
-  --color-accent-400: #ee7268;
-  --color-accent-500: #e5473a;
-  --color-accent-600: #c2231a;
-  --color-accent-700: #9f1c15;
-  --color-accent-800: #7a1610;
-  --color-accent-900: #4d0f0b;
+  /* Koyu antrasit sidebar */
+  --color-sidebar: #1f1f23;
+  --color-sidebar-text: #f4f4f5;
+  --color-sidebar-muted: #a1a1aa;
+  --color-sidebar-border: #2e2e35;
+  --color-sidebar-hover: #2a2a31;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.1);
-  --shadow-md: 0 3px 10px rgba(0, 0, 0, 0.12);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.18);
+  /* Nötr gri skalası (beyaz + açık gri denge) */
+  --color-neutral-100: #f4f4f5;
+  --color-neutral-200: #e4e4e7;
+  --color-neutral-300: #d4d4d8;
+  --color-neutral-400: #a1a1aa;
+  --color-neutral-500: #71717a;
+  --color-neutral-600: #52525b;
+  --color-neutral-700: #3f3f46;
+  --color-neutral-800: #27272a;
+  --color-neutral-900: #18181b;
 
-  /* Mail sahibi (kişi) renkleri — takvim çubukları. SPEC §3.3; 6 renk sırayla
-     döner (bkz. src/lib/owner-color.ts). base = yazı/acil zemin, tint = normal zemin. */
+  /* Kırmızı vurgu skalası */
+  --color-accent-50: #fef2f2;
+  --color-accent-100: #fee2e2;
+  --color-accent-200: #fecaca;
+  --color-accent-300: #fca5a5;
+  --color-accent-400: #f87171;
+  --color-accent-500: #dc2626;
+  --color-accent-600: #b91c1c;
+  --color-accent-700: #991b1b;
+  --color-accent-800: #7f1d1d;
+  --color-accent-900: #450a0a;
+
+  /* Semantik durum renkleri (başarı, uyarı, hata, bilgi — birbirinden net ayrılır) */
+  --color-success-bg: #ecfdf5;
+  --color-success-text: #065f46;
+  --color-success-border: #a7f3d0;
+  --color-success-solid: #059669;
+
+  --color-warning-bg: #fffbeb;
+  --color-warning-text: #92400e;
+  --color-warning-border: #fde68a;
+  --color-warning-solid: #d97706;
+
+  --color-error-bg: #fef2f2;
+  --color-error-text: #991b1b;
+  --color-error-border: #fca5a5;
+  --color-error-solid: #dc2626;
+
+  --color-info-bg: #eff6ff;
+  --color-info-text: #1e40af;
+  --color-info-border: #bfdbfe;
+  --color-info-solid: #2563eb;
+
+  /* Kurumsal gölgeler */
+  --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.05), 0 1px 3px rgba(185, 28, 28, 0.04);
+  --shadow-md: 0 4px 12px rgba(24, 24, 27, 0.08), 0 2px 4px rgba(185, 28, 28, 0.04);
+  --shadow-lg: 0 12px 32px rgba(24, 24, 27, 0.14), 0 4px 12px rgba(185, 28, 28, 0.06);
+
+  /* Takvim kişi renkleri */
   --owner-1-base: #1e40af;
   --owner-1-tint: #dbeafe;
   --owner-2-base: #9a3412;
@@ -60,35 +100,70 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --color-bg: #0f0f0f;
-    --color-surface: #1a1a1a;
-    --color-text: #f1f1f1;
-    --color-divider: color-mix(in srgb, #f1f1f1 20%, transparent);
+    --color-primary: #dc2626;
+    --color-primary-hover: #b91c1c;
+    --color-primary-light: #3b1214;
+    --color-accent: #ef4444;
 
-    --color-neutral-100: #161616;
-    --color-neutral-200: #1f1f1f;
-    --color-neutral-300: #2c2c2c;
-    --color-neutral-400: #3d3d3d;
-    --color-neutral-500: #5c5c5c;
-    --color-neutral-600: #808080;
-    --color-neutral-700: #a3a3a3;
-    --color-neutral-800: #c8c8c8;
-    --color-neutral-900: #ececec;
+    --color-bg: #111114;
+    --color-surface: #18181c;
+    --color-surface-subtle: #1f1f25;
+    --color-text: #f4f4f5;
+    --color-text-secondary: #a1a1aa;
+    --color-border: #27272e;
+    --color-border-subtle: #312527;
+    --color-divider: #27272e;
 
-    --color-accent: #ff5f52;
-    --color-accent-100: #2e1210;
-    --color-accent-200: #451915;
-    --color-accent-300: #6b231d;
-    --color-accent-400: #9a3027;
-    --color-accent-500: #d94436;
-    --color-accent-600: #ff7a6e;
-    --color-accent-700: #ff9b91;
-    --color-accent-800: #ffc3bd;
-    --color-accent-900: #ffe3e0;
+    --color-sidebar: #141417;
+    --color-sidebar-text: #f4f4f5;
+    --color-sidebar-muted: #a1a1aa;
+    --color-sidebar-border: #27272e;
+    --color-sidebar-hover: #222228;
 
-    --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.6);
-    --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 4px 12px rgba(0, 0, 0, 0.6);
-    --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 36px rgba(0, 0, 0, 0.7);
+    --color-neutral-100: #1f1f24;
+    --color-neutral-200: #27272e;
+    --color-neutral-300: #34343d;
+    --color-neutral-400: #52525b;
+    --color-neutral-500: #71717a;
+    --color-neutral-600: #a1a1aa;
+    --color-neutral-700: #d4d4d8;
+    --color-neutral-800: #e4e4e7;
+    --color-neutral-900: #f4f4f5;
+
+    --color-accent-50: #260d0e;
+    --color-accent-100: #3b1214;
+    --color-accent-200: #58181b;
+    --color-accent-300: #7f1d1d;
+    --color-accent-400: #b91c1c;
+    --color-accent-500: #dc2626;
+    --color-accent-600: #ef4444;
+    --color-accent-700: #f87171;
+    --color-accent-800: #fca5a5;
+    --color-accent-900: #fee2e2;
+
+    --color-success-bg: #06291e;
+    --color-success-text: #6ee7b7;
+    --color-success-border: #065f46;
+    --color-success-solid: #10b981;
+
+    --color-warning-bg: #2c1d06;
+    --color-warning-text: #fcd34d;
+    --color-warning-border: #92400e;
+    --color-warning-solid: #f59e0b;
+
+    --color-error-bg: #331012;
+    --color-error-text: #fca5a5;
+    --color-error-border: #991b1b;
+    --color-error-solid: #ef4444;
+
+    --color-info-bg: #0f1f3d;
+    --color-info-text: #93c5fd;
+    --color-info-border: #1e40af;
+    --color-info-solid: #3b82f6;
+
+    --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 12px rgba(0, 0, 0, 0.55);
+    --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 36px rgba(0, 0, 0, 0.65);
 
     --owner-1-base: #8fb3ff;
     --owner-1-tint: #1b2744;
@@ -108,35 +183,70 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --color-bg: #0f0f0f;
-  --color-surface: #1a1a1a;
-  --color-text: #f1f1f1;
-  --color-divider: color-mix(in srgb, #f1f1f1 20%, transparent);
+  --color-primary: #dc2626;
+  --color-primary-hover: #b91c1c;
+  --color-primary-light: #3b1214;
+  --color-accent: #ef4444;
 
-  --color-neutral-100: #161616;
-  --color-neutral-200: #1f1f1f;
-  --color-neutral-300: #2c2c2c;
-  --color-neutral-400: #3d3d3d;
-  --color-neutral-500: #5c5c5c;
-  --color-neutral-600: #808080;
-  --color-neutral-700: #a3a3a3;
-  --color-neutral-800: #c8c8c8;
-  --color-neutral-900: #ececec;
+  --color-bg: #111114;
+  --color-surface: #18181c;
+  --color-surface-subtle: #1f1f25;
+  --color-text: #f4f4f5;
+  --color-text-secondary: #a1a1aa;
+  --color-border: #27272e;
+  --color-border-subtle: #312527;
+  --color-divider: #27272e;
 
-  --color-accent: #ff5f52;
-  --color-accent-100: #2e1210;
-  --color-accent-200: #451915;
-  --color-accent-300: #6b231d;
-  --color-accent-400: #9a3027;
-  --color-accent-500: #d94436;
-  --color-accent-600: #ff7a6e;
-  --color-accent-700: #ff9b91;
-  --color-accent-800: #ffc3bd;
-  --color-accent-900: #ffe3e0;
+  --color-sidebar: #141417;
+  --color-sidebar-text: #f4f4f5;
+  --color-sidebar-muted: #a1a1aa;
+  --color-sidebar-border: #27272e;
+  --color-sidebar-hover: #222228;
 
-  --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.6);
-  --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 4px 12px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 36px rgba(0, 0, 0, 0.7);
+  --color-neutral-100: #1f1f24;
+  --color-neutral-200: #27272e;
+  --color-neutral-300: #34343d;
+  --color-neutral-400: #52525b;
+  --color-neutral-500: #71717a;
+  --color-neutral-600: #a1a1aa;
+  --color-neutral-700: #d4d4d8;
+  --color-neutral-800: #e4e4e7;
+  --color-neutral-900: #f4f4f5;
+
+  --color-accent-50: #260d0e;
+  --color-accent-100: #3b1214;
+  --color-accent-200: #58181b;
+  --color-accent-300: #7f1d1d;
+  --color-accent-400: #b91c1c;
+  --color-accent-500: #dc2626;
+  --color-accent-600: #ef4444;
+  --color-accent-700: #f87171;
+  --color-accent-800: #fca5a5;
+  --color-accent-900: #fee2e2;
+
+  --color-success-bg: #06291e;
+  --color-success-text: #6ee7b7;
+  --color-success-border: #065f46;
+  --color-success-solid: #10b981;
+
+  --color-warning-bg: #2c1d06;
+  --color-warning-text: #fcd34d;
+  --color-warning-border: #92400e;
+  --color-warning-solid: #f59e0b;
+
+  --color-error-bg: #331012;
+  --color-error-text: #fca5a5;
+  --color-error-border: #991b1b;
+  --color-error-solid: #ef4444;
+
+  --color-info-bg: #0f1f3d;
+  --color-info-text: #93c5fd;
+  --color-info-border: #1e40af;
+  --color-info-solid: #3b82f6;
+
+  --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 12px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 36px rgba(0, 0, 0, 0.65);
 
   --owner-1-base: #8fb3ff;
   --owner-1-tint: #1b2744;
@@ -155,15 +265,12 @@
 @theme inline {
   --font-heading: var(--font-archivo), system-ui, sans-serif;
   --font-sans: var(--font-archivo), system-ui, sans-serif;
-  --radius-none: 0px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
 }
 
 .panel-card {
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--color-divider);
-  background: color-mix(in srgb, var(--color-surface) 88%, var(--color-bg));
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface);
   padding: 1.5rem;
   box-shadow: var(--shadow-sm);
 }
@@ -172,6 +279,7 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-archivo), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
@@ -182,11 +290,11 @@ h5,
 h6 {
   font-family: var(--font-archivo), system-ui, sans-serif;
   font-weight: 800;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 .text-muted {
-  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+  color: var(--color-text-secondary);
 }
 
 :focus {
@@ -197,7 +305,7 @@ h6 {
   outline-offset: 2px;
 }
 
-/* Tarih / saat girişleri karanlık modda da okunur kalsın (SPEC §3.1). */
+/* Tarih / saat girişleri karanlık modda da okunur kalsın. */
 input[type="date"]::-webkit-calendar-picker-indicator {
   filter: var(--date-icon-filter, none);
 }
@@ -210,7 +318,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
-/* Kucuk bildirim (toast) girisi: asagidan kisa kayma. Hareket azaltma tercihine uyulur. */
+/* Küçük bildirim (toast) girişi */
 @keyframes toast-in {
   from {
     opacity: 0;

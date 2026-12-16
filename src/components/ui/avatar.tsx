@@ -1,8 +1,8 @@
 import { initials } from "@/lib/format";
 
 const VARIANT_CLASS = {
-  ink: "bg-[var(--color-text)] text-[var(--color-bg)]",
-  soft: "bg-[var(--color-neutral-300)] text-[var(--color-neutral-900)]",
+  ink: "bg-[var(--color-primary)] text-white",
+  soft: "bg-[var(--color-primary-light)] text-[var(--color-primary)]",
 };
 
 export function Avatar({
@@ -26,7 +26,7 @@ export function Avatar({
         src={src}
         alt={name}
         style={style}
-        className="shrink-0 border border-[var(--color-divider)] object-cover"
+        className="shrink-0 rounded-full border border-[var(--color-border)] object-cover"
       />
     );
   }
@@ -34,7 +34,7 @@ export function Avatar({
     <span
       aria-hidden
       style={{ ...style, fontSize: Math.round(size * 0.38) }}
-      className={`font-heading flex shrink-0 items-center justify-center font-extrabold ${VARIANT_CLASS[variant]}`}
+      className={`font-heading flex shrink-0 items-center justify-center rounded-full font-extrabold ${VARIANT_CLASS[variant]}`}
     >
       {initials(name)}
     </span>

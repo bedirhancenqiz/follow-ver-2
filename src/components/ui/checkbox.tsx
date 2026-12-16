@@ -1,6 +1,6 @@
 import type { InputHTMLAttributes } from "react";
 
-/** Köşesiz onay kutusu + isteğe bağlı etiket (liste satırı seçimi için de kullanılır). */
+/** Onay kutusu + isteğe bağlı etiket (liste satırı seçimi için de kullanılır). */
 export function Checkbox({
   label,
   className = "",
@@ -9,7 +9,7 @@ export function Checkbox({
   const input = (
     <input
       type="checkbox"
-      className={`h-4 w-4 shrink-0 accent-[var(--color-accent)] ${className}`}
+      className={`h-4 w-4 shrink-0 rounded accent-[var(--color-primary)] ${className}`}
       {...props}
     />
   );
@@ -23,4 +23,4 @@ export function Checkbox({
 }
 
 /** Seçili liste/tablo satırını vurgulayan arkaplan sınıfı. */
-export const SELECTED_ROW_CLASS = "bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)]";
+export const SELECTED_ROW_CLASS = "bg-[var(--color-accent-50)]";

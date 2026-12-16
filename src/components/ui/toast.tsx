@@ -25,15 +25,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={toast.id}
             role="status"
-            className={`toast-in flex max-w-sm items-center gap-2.5 border border-l-[3px] px-4 py-2.5 text-sm font-semibold shadow-[var(--shadow-md)] ${
+            className={`toast-in flex max-w-sm items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-semibold shadow-[var(--shadow-md)] ${
               toast.kind === "error"
-                ? "border-[var(--color-accent)] bg-[var(--color-accent-100)] text-[var(--color-accent-700)]"
-                : "border-[var(--color-divider)] border-l-[var(--color-accent)] bg-[var(--color-bg)]"
+                ? "border-[var(--color-error-border)] bg-[var(--color-error-bg)] text-[var(--color-error-text)]"
+                : "border-[var(--color-success-border)] bg-[var(--color-surface)] text-[var(--color-text)]"
             }`}
           >
             <span
               aria-hidden
-              className="flex h-5 w-5 shrink-0 items-center justify-center bg-[var(--color-accent)] text-xs text-[var(--color-bg)]"
+              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs text-white ${
+                toast.kind === "error"
+                  ? "bg-[var(--color-error-solid)]"
+                  : "bg-[var(--color-success-solid)]"
+              }`}
             >
               {toast.kind === "error" ? "!" : "✓"}
             </span>

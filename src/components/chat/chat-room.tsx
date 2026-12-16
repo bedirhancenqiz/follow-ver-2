@@ -221,7 +221,7 @@ export function ChatRoom({
   const typing = Object.values(typingNames);
 
   return (
-    <div className="flex h-[calc(100vh-14rem)] min-h-96 flex-col overflow-hidden border border-[var(--color-divider)] bg-[var(--color-surface)]">
+    <div className="flex h-[calc(100vh-14rem)] min-h-96 flex-col overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)]">
       <div ref={listRef} onScroll={onScroll} className="flex-1 overflow-y-auto">
         <p className="text-muted px-4 py-3 text-center text-xs">
           {loadingOlder
@@ -235,7 +235,7 @@ export function ChatRoom({
             Henüz mesaj yok. İlk mesajı siz yazın.
           </p>
         ) : (
-          <ul className="divide-y divide-[var(--color-divider)]">
+          <ul className="divide-y divide-[var(--color-border)]">
             {messages.map((message) => (
               <ChatMessageItem
                 key={message.id}
@@ -257,7 +257,7 @@ export function ChatRoom({
             clearUnread();
             void markChannelReadAction(projectId);
           }}
-          className="font-heading bg-[var(--color-accent)] px-4 py-1.5 text-left text-xs font-extrabold text-[var(--color-bg)]"
+          className="font-heading cursor-pointer bg-[var(--color-primary)] px-4 py-1.5 text-left text-xs font-bold text-white"
         >
           {unread} yeni mesaj — en alta git
         </button>
@@ -271,7 +271,7 @@ export function ChatRoom({
         <form
           ref={formRef}
           onSubmit={submit}
-          className="space-y-2 border-t-2 border-[var(--color-divider)] p-3"
+          className="space-y-2 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3.5"
         >
           <input type="hidden" name="projectId" value={projectId} />
           <MentionTextarea
@@ -288,7 +288,7 @@ export function ChatRoom({
             name="files"
             multiple
             accept={ACCEPT}
-            className="text-muted w-full text-xs file:mr-3 file:cursor-pointer file:border file:border-[var(--color-divider)] file:bg-[var(--color-surface)] file:px-2 file:py-1 file:text-xs file:font-semibold file:text-[var(--color-text)] hover:file:border-[var(--color-accent)]"
+            className="text-muted w-full text-xs file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-[var(--color-border)] file:bg-[var(--color-surface)] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[var(--color-text)] hover:file:border-[var(--color-primary)]"
           />
           {error && <Alert kind="error">{error}</Alert>}
           <Button type="submit" size="sm" disabled={sending}>
@@ -296,7 +296,7 @@ export function ChatRoom({
           </Button>
         </form>
       ) : (
-        <p className="text-muted border-t-2 border-[var(--color-divider)] p-3 text-sm">
+        <p className="text-muted border-t border-[var(--color-border)] p-3 text-sm">
           Arşivlenmiş projede yeni mesaj yazılamaz.
         </p>
       )}

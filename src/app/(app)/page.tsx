@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/dal";
+import { isAdminRole } from "@/lib/roles";
 import { formatFullDateWithWeekday, startOfWeekUtc } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import {
@@ -20,11 +21,10 @@ const RECENT_ACTIVITY_LIMIT = 15;
 
 export default async function HomePage() {
   const user = await requireUser();
-  const isAdmin = user.role === "ADMIN";
+  const isAdmin = isAdminRole(user.role);
   const now = new Date();
 
   const memberProjectIds = await loadMemberProjectIds(user.id);
-  // Yonetici kisi basi yuku tum aktif projelerde gorur, proje sahibi yalnizca kendi projelerinde.
   const workloadProjectIds = isAdmin
     ? (
         await prisma.project.findMany({
@@ -44,96 +44,150 @@ export default async function HomePage() {
   ]);
 
   return (
-    <div className="flex flex-col">
-      <OverviewTabs current="panel" isAdmin={isAdmin} />
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--color-divider)] pb-6">
-        <div>
-          <div className="text-[11px] tracking-[0.1em] text-[var(--color-accent)] uppercase">
-            Genel bakış
+    <div className="flex flex-col gap-6">
+      <div>
+        <OverviewTabs current="panel" isAdmin={isAdmin} />
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--color-border)] pb-5">
+          <div>
+            <div className="mb-1 text-[11px] font-bold tracking-[0.12em] text-[var(--color-primary)] uppercase">
+              Genel bakış
+            </div>
+            <h1 className="font-heading text-3xl leading-tight font-extrabold tracking-tight min-[901px]:text-[34px]">
+              Panel
+            </h1>
           </div>
-          <h1 className="font-heading text-[40px] leading-none font-extrabold">Panel</h1>
-        </div>
-        <div className="text-right text-[13px] text-[color-mix(in_srgb,var(--color-text)_55%,transparent)]">
-          <div>{formatFullDateWithWeekday(now)}</div>
-          <div>{teamSize} kişi</div>
-        </div>
-      </header>
-
-      <div className="grid grid-cols-2 border-b-2 border-[var(--color-divider)] min-[901px]:grid-cols-4">
-        <Stat label="Açık görev" value={stats.open} />
-        <Stat label="Bugün teslim" value={stats.dueToday} />
-        <Stat label="Gecikmiş" value={stats.overdue} alert={stats.overdue > 0} />
-        <Stat label="Bu hafta biten" value={stats.doneThisWeek} />
+          <div className="text-right text-[13px] text-[var(--color-text-secondary)]">
+            <div className="font-medium text-[var(--color-text)]">
+              {formatFullDateWithWeekday(now)}
+            </div>
+            <div>{teamSize} aktif ekip üyesi</div>
+          </div>
+        </header>
       </div>
 
-      <div className="grid gap-0 min-[901px]:grid-cols-[1.4fr_1fr]">
-        <div className="flex flex-col gap-3 border-[var(--color-divider)] px-0 py-6 min-[901px]:border-r-2 min-[901px]:pr-8">
-          <div className="flex items-baseline justify-between">
-            <h4 className="font-heading text-lg font-extrabold">Bana atanan görevler</h4>
-            <Link href="/tasks" className="text-sm text-[var(--color-accent)] hover:underline">
-              Tümü →
-            </Link>
-          </div>
-          <TaskMiniList tasks={highlights} emptyText="Size atanmış açık görev yok." />
+      {/* KPI Kartları — beyaz yüzey, dengeli kırmızı vurgu */}
+      <div className="grid grid-cols-2 gap-4 min-[901px]:grid-cols-4">
+        <Stat label="Açık görev" value={stats.open} tone="primary" />
+        <Stat label="Bugün teslim" value={stats.dueToday} tone="warning" />
+        <Stat
+          label="Gecikmiş"
+          value={stats.overdue}
+          tone={stats.overdue > 0 ? "danger" : "neutral"}
+        />
+        <Stat label="Bu hafta biten" value={stats.doneThisWeek} tone="success" />
+      </div>
 
-          <h4 className="font-heading mt-4 text-lg font-extrabold">Proje ilerlemesi</h4>
-          <div className="flex flex-col gap-3">
-            {progress.length === 0 ? (
-              <p className="text-muted text-sm">Üyesi olduğunuz proje yok.</p>
-            ) : (
-              progress.map((project) => {
-                const pct = project.total ? Math.round((project.done / project.total) * 100) : 0;
-                return (
-                  <div key={project.id} className="flex flex-col gap-1.5">
-                    <div className="flex justify-between text-[13px]">
-                      <span className="font-semibold">{project.name}</span>
-                      <span className="text-muted">
-                        {project.done} / {project.total} tamamlandı
-                      </span>
+      <div className="grid gap-6 min-[901px]:grid-cols-[1.45fr_1fr]">
+        <div className="flex flex-col gap-6">
+          <section className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
+            <div className="mb-3 flex items-baseline justify-between border-b border-[var(--color-border)] pb-3">
+              <h2 className="font-heading text-base font-extrabold">Bana atanan görevler</h2>
+              <Link
+                href="/tasks"
+                className="text-xs font-semibold text-[var(--color-primary)] hover:underline"
+              >
+                Tümü →
+              </Link>
+            </div>
+            <TaskMiniList tasks={highlights} emptyText="Size atanmış açık görev yok." />
+          </section>
+
+          <section className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
+            <div className="mb-4 flex items-baseline justify-between border-b border-[var(--color-border)] pb-3">
+              <h2 className="font-heading text-base font-extrabold">Proje ilerlemesi</h2>
+              <Link
+                href="/projects"
+                className="text-xs font-semibold text-[var(--color-primary)] hover:underline"
+              >
+                Projeler →
+              </Link>
+            </div>
+            <div className="flex flex-col gap-4">
+              {progress.length === 0 ? (
+                <p className="text-muted text-sm">Üyesi olduğunuz proje yok.</p>
+              ) : (
+                progress.map((project) => {
+                  const pct = project.total ? Math.round((project.done / project.total) * 100) : 0;
+                  return (
+                    <div key={project.id} className="flex flex-col gap-1.5">
+                      <div className="flex justify-between text-[13px]">
+                        <span className="font-semibold">{project.name}</span>
+                        <span className="text-muted text-xs">
+                          {project.done} / {project.total} tamamlandı ({pct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-[var(--color-neutral-100)]">
+                        <div
+                          className="h-full rounded-full bg-[var(--color-primary)] transition-all"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
                     </div>
-                    <div className="h-2.5 bg-[var(--color-neutral-300)]">
-                      <div
-                        className="h-full bg-[var(--color-accent)]"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+                  );
+                })
+              )}
+            </div>
+          </section>
 
           {workloadProjectIds.length > 0 && (
-            <>
-              <h4 className="font-heading mt-4 text-lg font-extrabold">
-                Kişi başı açık iş
-                <span className="text-muted ml-2 text-xs font-normal">
+            <section className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
+              <div className="mb-4 flex items-baseline justify-between border-b border-[var(--color-border)] pb-3">
+                <h2 className="font-heading text-base font-extrabold">Kişi başı açık iş</h2>
+                <span className="text-muted text-xs">
                   {isAdmin ? "Tüm aktif projeler" : "Sahibi olduğunuz projeler"}
                 </span>
-              </h4>
+              </div>
               <Workload rows={workload} />
-            </>
+            </section>
           )}
         </div>
-        <div className="flex flex-col gap-3 px-0 py-6 min-[901px]:pl-8">
-          <h4 className="font-heading text-lg font-extrabold">Son hareketler</h4>
+
+        <section className="h-fit rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
+          <div className="mb-3 border-b border-[var(--color-border)] pb-3">
+            <h2 className="font-heading text-base font-extrabold">Son hareketler</h2>
+          </div>
           <ActivityFeed rows={activity} emptyText="Henüz aktivite yok." />
-        </div>
+        </section>
       </div>
     </div>
   );
 }
 
-function Stat({ label, value, alert }: { label: string; value: number; alert?: boolean }) {
+function Stat({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number;
+  tone: "primary" | "warning" | "danger" | "success" | "neutral";
+}) {
+  const accentBar =
+    tone === "danger"
+      ? "bg-[var(--color-error-solid)]"
+      : tone === "primary"
+        ? "bg-[var(--color-primary)]"
+        : tone === "warning"
+          ? "bg-[var(--color-warning-solid)]"
+          : tone === "success"
+            ? "bg-[var(--color-success-solid)]"
+            : "bg-[var(--color-neutral-300)]";
+
+  const valueCls =
+    tone === "danger"
+      ? "text-[var(--color-error-solid)]"
+      : tone === "success"
+        ? "text-[var(--color-success-text)]"
+        : "text-[var(--color-text)]";
+
   return (
-    <div className="flex flex-col gap-1 border-r border-[var(--color-divider)] px-6 py-6">
-      <div className="text-[11px] tracking-[0.09em] text-[color-mix(in_srgb,var(--color-text)_55%,transparent)] uppercase">
+    <div className="relative overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)]">
+      <div className={`absolute top-0 right-0 left-0 h-1 ${accentBar}`} aria-hidden />
+      <div className="text-[11px] font-bold tracking-[0.08em] text-[var(--color-text-secondary)] uppercase">
         {label}
       </div>
       <div
-        className={`font-heading text-[48px] leading-none font-extrabold tracking-tight ${
-          alert ? "text-[var(--color-accent)]" : ""
-        }`}
+        className={`font-heading mt-2 text-4xl leading-none font-extrabold tracking-tight tabular-nums ${valueCls}`}
       >
         {value}
       </div>
@@ -149,20 +203,23 @@ function Workload({ rows }: { rows: WorkloadRow[] }) {
   const max = Math.max(...rows.map((row) => row.open));
 
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-3">
       {rows.map((row) => (
         <li key={row.userId} className="flex items-center gap-3">
-          <span className="w-32 shrink-0 truncate text-sm">{row.name}</span>
-          <span className="h-5 flex-1 overflow-hidden bg-[var(--color-neutral-200)]">
+          <span className="w-32 shrink-0 truncate text-sm font-medium">{row.name}</span>
+          <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--color-neutral-100)]">
             <span
-              className="block h-full bg-[var(--color-text)]"
+              className="block h-full rounded-full bg-[var(--color-accent-400)]"
               style={{ width: `${Math.round((row.open / max) * 100)}%` }}
             />
           </span>
-          <span className="text-muted w-24 shrink-0 text-right text-xs">
+          <span className="text-muted w-24 shrink-0 text-right text-xs tabular-nums">
             {row.open} açık
             {row.overdue > 0 && (
-              <span className="text-[var(--color-accent-700)]"> · {row.overdue} geç</span>
+              <span className="font-semibold text-[var(--color-error-text)]">
+                {" "}
+                · {row.overdue} geç
+              </span>
             )}
           </span>
         </li>

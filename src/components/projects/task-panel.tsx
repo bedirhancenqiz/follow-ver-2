@@ -54,15 +54,15 @@ export function TaskPanel({
     .map((member) => ({ id: member.user.id, name: member.user.name }));
 
   return (
-    <aside className="border border-[var(--color-divider)] bg-[var(--color-surface)] p-5 min-[901px]:sticky min-[901px]:top-4 min-[901px]:max-h-[calc(100vh-2rem)] min-[901px]:overflow-y-auto">
+    <aside className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] min-[901px]:sticky min-[901px]:top-4 min-[901px]:max-h-[calc(100vh-2rem)] min-[901px]:overflow-y-auto">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] tracking-wide text-[var(--color-accent-700)]">
+        <span className="rounded bg-[var(--color-primary-light)] px-2 py-0.5 text-[11px] font-bold tracking-wide text-[var(--color-primary)]">
           {projectKey}-{task.number}
         </span>
         <Link
           href={backHref}
           scroll={false}
-          className="flex h-7 w-7 items-center justify-center text-lg hover:bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)]"
+          className="text-muted flex h-7 w-7 items-center justify-center rounded-md text-lg transition-colors hover:bg-[var(--color-neutral-100)] hover:text-[var(--color-text)]"
           aria-label="Paneli kapat"
         >
           ×

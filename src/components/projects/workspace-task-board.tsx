@@ -23,9 +23,9 @@ import { TeamChip } from "@/components/ui/team-chip";
 
 const PRIORITY_BAR: Record<TaskPriority, string> = {
   LOW: "var(--color-neutral-300)",
-  MEDIUM: "var(--color-neutral-400)",
-  HIGH: "var(--color-accent-400)",
-  URGENT: "var(--color-accent)",
+  MEDIUM: "var(--color-info-solid)",
+  HIGH: "var(--color-warning-solid)",
+  URGENT: "var(--color-error-solid)",
 };
 
 /** Sunucuda avatarUrl() ile cozulmus, istemciye hazir gorev karti. */
@@ -89,7 +89,7 @@ export function WorkspaceTaskBoard({ tasks }: { tasks: WorkspaceTaskCard[] }) {
       onDragCancel={() => setActiveId(null)}
     >
       <div
-        className={`grid auto-cols-[minmax(240px,1fr)] grid-flow-col overflow-x-auto ${pending ? "opacity-70" : ""}`}
+        className={`grid auto-cols-[minmax(248px,1fr)] grid-flow-col gap-3.5 overflow-x-auto pb-2 ${pending ? "opacity-70" : ""}`}
       >
         {BOARD_STATUSES.map((status) => (
           <Column key={status} status={status} tasks={columns[status]} activeId={activeId} />
@@ -114,13 +114,15 @@ function Column({
   return (
     <section
       ref={setNodeRef}
-      className={`flex min-h-[60vh] flex-col gap-3 border-r border-[var(--color-divider)] p-4 ${
-        isOver ? "bg-[color-mix(in_srgb,var(--color-accent)_8%,transparent)]" : ""
+      className={`flex min-h-[60vh] flex-col gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3.5 transition-colors ${
+        isOver ? "border-[var(--color-primary)] bg-[var(--color-accent-50)]" : ""
       }`}
     >
-      <h3 className="font-heading flex items-center justify-between border-b-2 border-[var(--color-divider)] pb-2 text-[13px] font-extrabold tracking-[0.04em] uppercase">
+      <h3 className="font-heading flex items-center justify-between border-b border-[var(--color-border)] pb-2.5 text-xs font-extrabold tracking-[0.06em] uppercase">
         {STATUS_LABELS[status]}
-        <span className="text-muted text-xs font-normal normal-case">{tasks.length}</span>
+        <span className="text-muted rounded-md bg-[var(--color-surface)] px-2 py-0.5 text-[11px] font-semibold normal-case">
+          {tasks.length}
+        </span>
       </h3>
       <ul className="flex flex-1 flex-col gap-3">
         {tasks.map((task) => (
@@ -156,9 +158,12 @@ function Card({ task, dragging }: { task: WorkspaceTaskCard; dragging: boolean }
         style={{ borderLeftColor: PRIORITY_BAR[task.priority] }}
         onClick={(event) => dragging && event.preventDefault()}
       >
-        <article className="flex flex-col gap-2 border-l-[3px] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-sm)]">
+        <article
+          style={{ borderLeftColor: PRIORITY_BAR[task.priority] }}
+          className="flex flex-col gap-2 rounded-lg border border-l-[3px] border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-3.5 shadow-[var(--shadow-sm)] transition-all hover:border-[var(--color-accent-300)] hover:shadow-[var(--shadow-md)]"
+        >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] tracking-wide text-[var(--color-accent-700)]">
+            <span className="rounded bg-[var(--color-primary-light)] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-[var(--color-primary)]">
               {task.project.key}-{task.number}
             </span>
             {task.priority === "URGENT" && (

@@ -83,7 +83,7 @@ function TemplateCard({
             name="introHtml"
             defaultValue={tpl.introHtml}
             rows={4}
-            className="mt-1 w-full rounded-lg border border-[var(--color-divider)] bg-[var(--color-bg)] px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text)] outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary-light)]"
           />
         </div>
         <Button type="submit" size="sm" disabled={pending} className="self-start">

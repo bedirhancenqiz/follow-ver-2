@@ -44,7 +44,9 @@ export function MailSettingsForm({
         <p className="text-muted mt-1 text-sm">
           Görev atamaları ve vade hatırlatmaları bu ayarlarla gönderilir.
           <span
-            className={`ml-2 font-semibold ${configured ? "text-emerald-600" : "text-[var(--color-accent)]"}`}
+            className={`ml-2 font-semibold ${
+              configured ? "text-[var(--color-success-solid)]" : "text-[var(--color-warning-solid)]"
+            }`}
           >
             {configured ? "● Yapılandırıldı" : "● Henüz yapılandırılmadı"}
           </span>

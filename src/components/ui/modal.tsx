@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 
-/** SPEC.md §5.7 "Yeni görev penceresi": 560px, arka plan %55 siyah, arka plana tıklayınca kapanır. */
 export function Modal({
   title,
   onClose,
@@ -23,16 +22,21 @@ export function Modal({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
         style={{ width: `min(${width}px, 100%)` }}
-        className="flex max-h-[90vh] flex-col gap-3 overflow-y-auto bg-[var(--color-surface)] p-6 shadow-[var(--shadow-lg)]"
+        className="flex max-h-[90vh] flex-col gap-4 overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-[var(--color-text)] shadow-[var(--shadow-lg)]"
       >
-        <div className="font-heading text-xl font-extrabold">{title}</div>
+        <div className="font-heading border-b border-[var(--color-border)] pb-3 text-xl font-extrabold">
+          {title}
+        </div>
         {children}
       </div>
     </div>
