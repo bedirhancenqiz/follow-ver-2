@@ -18,8 +18,15 @@ async function main() {
     );
     return;
   }
-  if (password.length < 8) {
-    throw new Error("Yönetici şifresi en az 8 karakter olmalı.");
+  if (
+    password.length < 12 ||
+    !/[a-z]/.test(password) ||
+    !/[A-Z]/.test(password) ||
+    !/[0-9]/.test(password)
+  ) {
+    throw new Error(
+      "Yönetici şifresi en az 12 karakter olmalı; büyük harf, küçük harf ve rakam içermeli.",
+    );
   }
 
   let admin = await prisma.user.findUnique({ where: { email } });

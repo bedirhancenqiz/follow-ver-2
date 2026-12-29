@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/dal";
-import { isAdminRole, roleLabel } from "@/lib/roles";
+import { isAdminRole, isSuperAdminRole, roleLabel } from "@/lib/roles";
+import { ACTIVITY_ACTION_LABELS, activityDetail } from "@/lib/activity";
+import { loadAdminActivity } from "@/server/queries/activity";
 import { appUrl } from "@/lib/mail";
 import {
   cancelInvitationAction,
   deleteUserAction,
   resendInvitationAction,
+  resetUserTotpAction,
   setUserActiveAction,
   setUserRoleAction,
 } from "@/server/actions/users";
@@ -33,8 +36,9 @@ const dateFmt = new Intl.DateTimeFormat("tr-TR", { dateStyle: "short", timeStyle
 
 export default async function AdminUsersPage() {
   const admin = await requireAdmin();
+  const actorIsSuper = isSuperAdminRole(admin.role);
 
-  const [users, invitations, teams] = await Promise.all([
+  const [users, invitations, teams, adminActivity] = await Promise.all([
     prisma.user.findMany({
       where: { deletedAt: null },
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
@@ -44,6 +48,7 @@ export default async function AdminUsersPage() {
         email: true,
         role: true,
         isActive: true,
+        totpEnabled: true,
         createdAt: true,
         lastSeenAt: true,
         teamMemberships: { select: { teamId: true } },
@@ -55,6 +60,7 @@ export default async function AdminUsersPage() {
       include: { invitedBy: { select: { name: true } } },
     }),
     loadTeamOptions(),
+    loadAdminActivity(40),
   ]);
   const teamName = new Map(teams.map((team) => [team.id, team.name]));
 
@@ -68,10 +74,10 @@ export default async function AdminUsersPage() {
 
       <div className="grid gap-8 min-[901px]:grid-cols-2">
         <Section title="E-posta ile davet et">
-          <InviteForm teams={teams} />
+          <InviteForm teams={teams} canGrantSuperAdmin={actorIsSuper} />
         </Section>
         <Section title="Doğrudan oluştur">
-          <CreateUserForm teams={teams} />
+          <CreateUserForm teams={teams} canGrantSuperAdmin={actorIsSuper} />
         </Section>
       </div>
 
@@ -92,6 +98,7 @@ export default async function AdminUsersPage() {
             <tbody>
               {users.map((u) => {
                 const isSelf = u.id === admin.id;
+                const canManage = !isSelf && (actorIsSuper || u.role !== "SUPER_ADMIN");
                 return (
                   <tr key={u.id} className={`${TABLE_ROW} ${u.isActive ? "" : "text-muted"}`}>
                     <td className={`${TABLE_TD} font-semibold`}>
@@ -104,12 +111,16 @@ export default async function AdminUsersPage() {
                       </Badge>
                     </td>
                     <td className={TABLE_TD}>
-                      <UserTeamsForm
-                        userId={u.id}
-                        userName={u.name}
-                        teams={teams}
-                        teamIds={u.teamMemberships.map((m) => m.teamId)}
-                      />
+                      {canManage || isSelf ? (
+                        <UserTeamsForm
+                          userId={u.id}
+                          userName={u.name}
+                          teams={teams}
+                          teamIds={u.teamMemberships.map((m) => m.teamId)}
+                        />
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
                     </td>
                     <td className={TABLE_TD}>
                       <Badge tone={u.isActive ? "green" : "red"}>
@@ -120,19 +131,29 @@ export default async function AdminUsersPage() {
                       {dateFmt.format(u.createdAt)}
                     </td>
                     <td className={TABLE_TD}>
-                      {!isSelf && (
+                      {canManage && (
                         <div className="flex flex-wrap items-center justify-end gap-1">
-                          <form
-                            action={setUserRoleAction.bind(
-                              null,
-                              u.id,
-                              u.role === "ADMIN" ? "MEMBER" : "ADMIN",
-                            )}
-                          >
-                            <Button type="submit" variant="ghost" size="sm">
-                              {u.role === "ADMIN" ? "Üye yap" : "Yönetici yap"}
-                            </Button>
-                          </form>
+                          {u.role !== "MEMBER" && (
+                            <form action={setUserRoleAction.bind(null, u.id, "MEMBER")}>
+                              <Button type="submit" variant="ghost" size="sm">
+                                Üye yap
+                              </Button>
+                            </form>
+                          )}
+                          {u.role !== "ADMIN" && (
+                            <form action={setUserRoleAction.bind(null, u.id, "ADMIN")}>
+                              <Button type="submit" variant="ghost" size="sm">
+                                Yönetici yap
+                              </Button>
+                            </form>
+                          )}
+                          {actorIsSuper && u.role !== "SUPER_ADMIN" && (
+                            <form action={setUserRoleAction.bind(null, u.id, "SUPER_ADMIN")}>
+                              <Button type="submit" variant="ghost" size="sm">
+                                Süper yönetici yap
+                              </Button>
+                            </form>
+                          )}
                           <form action={setUserActiveAction.bind(null, u.id, !u.isActive)}>
                             <Button
                               type="submit"
@@ -143,6 +164,15 @@ export default async function AdminUsersPage() {
                             </Button>
                           </form>
                           <ResetPasswordForm userId={u.id} />
+                          {u.totpEnabled && (
+                            <form action={resetUserTotpAction.bind(null, u.id)}>
+                              <ConfirmSubmit
+                                message={`${u.name} için Google Authenticator kaydı silinecek. Bir sonraki girişte QR ile yeniden kayıt olması gerekir. Onaylıyor musunuz?`}
+                              >
+                                2FA sıfırla
+                              </ConfirmSubmit>
+                            </form>
+                          )}
                           <form action={deleteUserAction.bind(null, u.id)}>
                             <ConfirmSubmit
                               message={`${u.name} kalıcı olarak silinecek: giriş yapamaz, tüm proje ve birim üyelikleri kaldırılır, üzerindeki görevler "Atanmamış" olur. Yazdığı yorum ve mesajlar adıyla kalır. Bu işlem geri alınamaz. Onaylıyor musunuz?`}
@@ -182,7 +212,7 @@ export default async function AdminUsersPage() {
                 {invitations.map((inv) => (
                   <tr key={inv.id} className={TABLE_ROW}>
                     <td className={TABLE_TD}>{inv.email}</td>
-                    <td className={TABLE_TD}>{inv.role === "ADMIN" ? "Yönetici" : "Üye"}</td>
+                    <td className={TABLE_TD}>{roleLabel(inv.role)}</td>
                     <td className={TABLE_TD}>
                       {inv.teamIds
                         .map((id) => teamName.get(id))
@@ -217,6 +247,23 @@ export default async function AdminUsersPage() {
               </tbody>
             </table>
           </div>
+        )}
+      </Section>
+
+      <Section title="Yönetici işlemleri" count={adminActivity.length}>
+        {adminActivity.length === 0 ? (
+          <p className="text-muted py-4 text-sm">Henüz kayıt yok.</p>
+        ) : (
+          <ul className="divide-y divide-[var(--color-divider)] text-sm">
+            {adminActivity.map((row) => (
+              <li key={row.id} className="flex flex-wrap gap-x-3 py-2">
+                <span className="text-muted tabular-nums">{dateFmt.format(row.createdAt)}</span>
+                <span className="font-semibold">{row.actor.name}</span>
+                <span>{ACTIVITY_ACTION_LABELS[row.action]}</span>
+                <span className="text-muted">{activityDetail(row.action, row.meta)}</span>
+              </li>
+            ))}
+          </ul>
         )}
       </Section>
     </div>

@@ -1,4 +1,5 @@
 import { log } from "@/lib/log";
+import { MAIL_SEND_RULE, checkRateLimit } from "@/server/rate-limit";
 import { resolveMailConfig } from "./config";
 import type { MailMessage, MailResult } from "./types";
 
@@ -21,8 +22,15 @@ export async function refreshMailConfiguredFlag(): Promise<boolean> {
 
 export function isAllowedRecipient(address: string, domains: string[]): boolean {
   if (domains.length === 0) return true;
-  const domain = address.split("@").pop()?.toLowerCase() ?? "";
-  return domains.some((allowed) => domain === allowed || domain.endsWith(`.${allowed}`));
+  const value = address.trim().toLowerCase();
+  // Tek @, tırnak/yorum/boşluk yok: "user@izinli"@baska gibi adresler reddedilir.
+  if (!/^[^\s@<>()"]+@[a-z0-9.-]+\.[a-z0-9.-]+$/.test(value)) return false;
+  const domain = value.slice(value.lastIndexOf("@") + 1).replace(/\.$/, "");
+  if (!domain || domain.includes("..")) return false;
+  return domains.some((allowed) => {
+    const rule = allowed.trim().toLowerCase().replace(/^@/, "").replace(/\.$/, "");
+    return rule.length > 0 && (domain === rule || domain.endsWith(`.${rule}`));
+  });
 }
 
 export async function mailAllowedDomains(): Promise<string[]> {
@@ -35,14 +43,22 @@ export function appUrl(path = ""): string {
 }
 
 export async function sendMail(msg: MailMessage): Promise<MailResult> {
+  const recipient = msg.to.trim().toLowerCase();
+  const perRecipient = checkRateLimit(`mail:to:${recipient}`, MAIL_SEND_RULE);
+  const global = checkRateLimit("mail:global", { limit: 200, windowMs: 60 * 60_000 });
+  if (!perRecipient.ok || !global.ok) {
+    log.warn("e-posta hız sınırı", { to: recipient });
+    return { sent: false, reason: "E-posta gönderim sınırına ulaşıldı" };
+  }
+
   const cfg = await resolveMailConfig();
   configuredFlag = cfg.configured;
 
   if (!cfg.transporter) {
+    // Govde yazilmaz: davet ve sifirlama baglantilari log'a dusmesin.
     log.warn("SMTP yapılandırılmamış, e-posta gönderilmedi", {
       to: msg.to,
       subject: msg.subject,
-      body: msg.text,
     });
     return { sent: false, reason: "SMTP yapılandırılmamış" };
   }

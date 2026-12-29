@@ -25,7 +25,7 @@ export function ResetPasswordForm({ userId }: { userId: string }) {
           name="password"
           type="text"
           required
-          minLength={8}
+          minLength={12}
           placeholder="Yeni geçici şifre"
           className="w-44"
           autoComplete="off"

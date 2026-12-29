@@ -12,6 +12,7 @@ import {
 } from "@/server/rate-limit";
 import { signIn } from "@/lib/auth";
 import { acceptInvitationSchema } from "@/lib/validation/users";
+import { passwordPolicyError } from "@/lib/password-policy";
 import { syncUserTeams } from "@/server/teams";
 
 export type AcceptState = { error?: string };
@@ -63,6 +64,8 @@ export async function acceptInvitationAction(
   if (await prisma.user.findUnique({ where: { email: inv.email } })) {
     return { error: "Bu e-posta ile bir hesap zaten var. Giriş yapmayı deneyin." };
   }
+  const policy = passwordPolicyError(password, { name, email: inv.email });
+  if (policy) return { error: policy };
 
   const passwordHash = await hash(password, 12);
   try {
@@ -88,7 +91,7 @@ export async function acceptInvitationAction(
   }
 
   try {
-    await signIn("credentials", { email: inv.email, password, redirectTo: "/" });
+    await signIn("credentials", { email: inv.email, password, redirectTo: "/setup-2fa" });
     return {};
   } catch (err) {
     if (err instanceof AuthError)

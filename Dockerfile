@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- deps: bagimliliklar (build icin dev dahil) ----
-FROM node:20-alpine AS deps
+FROM node:20.19.2-alpine AS deps
 WORKDIR /app
 # Prisma'nin schema engine binary'si musl/openssl gerektirir.
 RUN apk add --no-cache openssl
@@ -9,7 +9,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 # ---- build: prisma client + next build (standalone cikti) ----
-FROM node:20-alpine AS build
+FROM node:20.19.2-alpine AS build
 WORKDIR /app
 RUN apk add --no-cache openssl
 COPY --from=deps /app/node_modules ./node_modules
@@ -23,7 +23,7 @@ ENV DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
 RUN mkdir -p public && npx prisma generate && npm run build
 
 # ---- runner: yalnizca calisma zamani ----
-FROM node:20-alpine AS runner
+FROM node:20.19.2-alpine AS runner
 WORKDIR /app
 RUN apk add --no-cache openssl
 
@@ -56,6 +56,7 @@ COPY --from=build --chown=app:app /app/next.config.ts ./next.config.ts
 # Acilista `prisma migrate deploy` icin sema ve migration'lar.
 COPY --from=build --chown=app:app /app/prisma ./prisma
 COPY --from=build --chown=app:app /app/prisma.config.ts ./prisma.config.ts
+COPY --from=build --chown=app:app /app/scripts/ensure-app-role.mjs ./scripts/ensure-app-role.mjs
 
 COPY --chown=app:app docker/docker-entrypoint.sh ./docker-entrypoint.sh
 RUN chmod +x ./docker-entrypoint.sh \

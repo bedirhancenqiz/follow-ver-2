@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { signOut } from "@/lib/auth";
+import { auth, signOut } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { disconnectUser } from "@/server/realtime";
 
 /**
  * Oturum cookie'sini temizler. Pasife alinan kullanici (src/lib/dal.ts) buraya yonlendirilir;
@@ -13,6 +15,16 @@ const TARGETS: Record<string, string> = {
 };
 
 export async function GET(request: NextRequest) {
+  // Cookie silinse de JWT kopyasi gecerli kalmasin: sessionVersion artar, eski token duser.
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (userId) {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { sessionVersion: { increment: 1 } },
+    });
+    disconnectUser(userId);
+  }
   await signOut({ redirect: false });
   redirect(TARGETS[request.nextUrl.searchParams.get("reason") ?? ""] ?? "/login");
 }

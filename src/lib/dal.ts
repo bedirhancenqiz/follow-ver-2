@@ -11,6 +11,8 @@ export type CurrentUser = {
   name: string;
   role: Role;
   avatarPath: string | null;
+  mustChangePassword: boolean;
+  totpEnabled: boolean;
 };
 
 type SessionState =
@@ -38,6 +40,8 @@ const loadUser = cache(async (): Promise<SessionState> => {
       isActive: true,
       avatarPath: true,
       sessionVersion: true,
+      mustChangePassword: true,
+      totpEnabled: true,
     },
   });
   if (!user || !user.isActive) return { user: null, reason: "revoked" };
@@ -52,12 +56,13 @@ const loadUser = cache(async (): Promise<SessionState> => {
       name: user.name,
       role: user.role,
       avatarPath: user.avatarPath,
+      mustChangePassword: user.mustChangePassword,
+      totpEnabled: user.totpEnabled,
     },
   };
 });
 
-/** Oturum acan kullaniciyi dondurur; yoksa /login'e (pasife alindiysa /logout'a) yonlendirir. */
-export async function requireUser(): Promise<CurrentUser> {
+async function requireSessionUser(): Promise<CurrentUser> {
   const state = await loadUser();
   if (!state.user) {
     // Gecersiz oturumun cookie'si /logout icinde temizlenir, aksi halde /login'e donup durur.
@@ -66,6 +71,20 @@ export async function requireUser(): Promise<CurrentUser> {
     redirect("/login");
   }
   return state.user;
+}
+
+/** Oturum acan kullaniciyi dondurur; yoksa /login'e (pasife alindiysa /logout'a) yonlendirir. */
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await requireSessionUser();
+  if (!user.totpEnabled) redirect("/setup-2fa");
+  return user;
+}
+
+/** Ilk giriste QR kurulumu: oturum vardir ama TOTP henuz onaylanmamistir. */
+export async function requireTotpEnrollment(): Promise<CurrentUser> {
+  const user = await requireSessionUser();
+  if (user.totpEnabled) redirect(user.mustChangePassword ? "/profile" : "/");
+  return user;
 }
 
 export async function requireAdmin(): Promise<CurrentUser> {
@@ -86,7 +105,9 @@ export async function requireSuperAdmin(): Promise<CurrentUser> {
 
 /** Yonlendirmeden oturum durumu sorar (ör. dosya servis eden route handler'lar). */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  return (await loadUser()).user;
+  const user = (await loadUser()).user;
+  if (!user?.totpEnabled) return null;
+  return user;
 }
 
 // ---------- Proje erisimi ----------

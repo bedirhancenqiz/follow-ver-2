@@ -1,6 +1,6 @@
 "use server";
 
-import { hash } from "bcryptjs";
+import { compare, hash, hashSync } from "bcryptjs";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import {
@@ -16,6 +16,9 @@ import { disconnectUser } from "@/server/realtime";
 import { passwordResetLinkMail } from "@/lib/mail/templates";
 import { generateToken, hashToken } from "@/lib/password";
 import { forgotPasswordSchema, resetWithTokenSchema } from "@/lib/validation/users";
+import { passwordPolicyError } from "@/lib/password-policy";
+
+const DUMMY_HASH = hashSync("follow-dummy-password-not-used", 12);
 
 export type ResetState = { ok?: boolean; message?: string; error?: string };
 
@@ -47,7 +50,10 @@ export async function requestPasswordResetAction(
   }
 
   const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-  if (!user || !user.isActive) return { ok: true, message: GENERIC_MESSAGE };
+  if (!user || !user.isActive) {
+    await compare("follow-dummy-password-not-used", DUMMY_HASH);
+    return { ok: true, message: GENERIC_MESSAGE };
+  }
 
   const token = generateToken();
   const expiresAt = new Date(Date.now() + RESET_TTL_MS);
@@ -102,11 +108,16 @@ export async function resetPasswordWithTokenAction(
 
   const row = await prisma.passwordResetToken.findUnique({
     where: { tokenHash: hashToken(parsed.data.token) },
-    include: { user: { select: { id: true, isActive: true } } },
+    include: { user: { select: { id: true, isActive: true, name: true, email: true } } },
   });
   if (!row || row.usedAt || row.expiresAt < new Date() || !row.user.isActive) {
     return { error: "Bağlantı geçersiz, kullanılmış veya süresi dolmuş. Yeniden talep edin." };
   }
+  const policy = passwordPolicyError(parsed.data.password, {
+    name: row.user.name,
+    email: row.user.email,
+  });
+  if (policy) return { error: policy };
 
   // Tek kullanimlik: token'i once kapat, ayni anda gelen ikinci istek is yapamaz.
   const claimed = await prisma.passwordResetToken.updateMany({

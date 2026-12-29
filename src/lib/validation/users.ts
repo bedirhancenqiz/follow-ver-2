@@ -6,8 +6,11 @@ export const emailSchema = z
 
 export const passwordSchema = z
   .string()
-  .min(8, "Şifre en az 8 karakter olmalı.")
-  .max(128, "Şifre en fazla 128 karakter olabilir.");
+  .min(12, "Şifre en az 12 karakter olmalı.")
+  .max(128, "Şifre en fazla 128 karakter olabilir.")
+  .regex(/[a-z]/, "Şifre en az bir küçük harf içermeli.")
+  .regex(/[A-Z]/, "Şifre en az bir büyük harf içermeli.")
+  .regex(/[0-9]/, "Şifre en az bir rakam içermeli.");
 
 export const nameSchema = z
   .string()
@@ -15,7 +18,7 @@ export const nameSchema = z
   .min(2, "Ad en az 2 karakter olmalı.")
   .max(80, "Ad en fazla 80 karakter olabilir.");
 
-export const roleSchema = z.enum(["ADMIN", "MEMBER"]);
+export const roleSchema = z.enum(["SUPER_ADMIN", "ADMIN", "MEMBER"]);
 
 /** Formdaki birim onay kutulari (name="teamIds"); var olmayan id'ler sunucuda ayiklanir. */
 export const teamIdsSchema = z.array(z.string().min(1)).max(100);

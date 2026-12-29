@@ -44,7 +44,7 @@ Sanal sunucu (VPS/VM) adım adım kılavuzu: [docs/KURULUM-SANAL-SUNUCU.md](docs
 cd follow
 cp .env.example .env
 # POSTGRES_PASSWORD, AUTH_SECRET, APP_URL, ADMIN_*, ALLOWED_NETWORKS, BIND_ADDR, SMTP_* alanlarını doldurun
-docker compose up -d --build
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 Açılışta migration'lar otomatik uygulanır (`prisma migrate deploy`) ve `ADMIN_EMAIL` / `ADMIN_PASSWORD`

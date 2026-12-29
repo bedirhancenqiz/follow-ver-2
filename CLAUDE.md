@@ -285,6 +285,10 @@ Yeni sayfalar `src/components/ui/page-header.tsx`'teki `PageHeader` (üst satır
   Kendi yaptığı işlemin olayını istemci yok sayar (`actorId`), çünkü onu zaten revalidatePath getirir
 - Pasife alınan kullanıcının açık oturumu bir sonraki istekte düşer
   (dal.ts kullanıcıyı her istekte DB'den okur → /logout → /login?error=disabled)
+- **İki aşamalı doğrulama zorunludur:** şifre doğruysa TOTP kurulu hesapta Google Authenticator
+  kodu istenir; kurulu değilse oturum yalnızca `/setup-2fa` açar, QR okutulmadan uygulamaya
+  girilemez. Kayıt bitince oturum kapanır, giriş şifre + kod ile yapılır. Kullanıcı 2FA kapatamaz;
+  yönetici `/admin/users` üzerinden sıfırlar (`resetUserTotpAction`)
 - **Şifre değişince hesabın tüm oturumları düşer:** `User.sessionVersion` giriş anında JWT'ye
   (`token.sv`) yazılır, `dal.ts` ve socket el sıkışması DB'dekiyle karşılaştırır. Şifreyi
   değiştiren her yol (`changePasswordAction`, yönetici sıfırlaması, bağlantıyla sıfırlama)

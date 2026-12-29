@@ -27,8 +27,11 @@ const INLINE_RE = new RegExp(
 
 function safeHref(raw: string): string | null {
   const value = raw.trim();
-  // javascript:, data: gibi semalar disarida birakilir.
-  if (/^https?:\/\//i.test(value) || /^mailto:/i.test(value) || value.startsWith("/")) return value;
+  // javascript:, data: gibi semalar ve // ile baslayan protokol-goreli adresler disarida.
+  if (/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(value) || /^mailto:[^\s@]+@[^\s@]+$/i.test(value)) {
+    return value;
+  }
+  if (value.startsWith("/") && !value.startsWith("//") && !value.includes("\\")) return value;
   return null;
 }
 
@@ -102,6 +105,7 @@ function renderInline(text: string, keyPrefix: string, projectId?: string): Reac
             rel="noreferrer"
           >
             {link[1]}
+            {href !== link[1] ? <span className="text-muted"> ({href})</span> : null}
           </a>,
         );
       } else {

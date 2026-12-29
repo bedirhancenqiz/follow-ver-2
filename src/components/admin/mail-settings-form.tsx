@@ -20,6 +20,7 @@ export function MailSettingsForm({
     smtpPort: number;
     smtpSecure: boolean;
     smtpUser: string;
+    smtpPasswordSet?: boolean;
     smtpFrom: string;
     allowedDomains: string;
     brandName: string;
@@ -86,7 +87,7 @@ export function MailSettingsForm({
             />
             <Field label="Kullanıcı" name="smtpUser" defaultValue={initial.smtpUser} />
             <Field
-              label="Şifre (boş = değişmez)"
+              label={initial.smtpPasswordSet ? "Şifre (kayıtlı, boş = değişmez)" : "Şifre"}
               name="smtpPassword"
               type="password"
               autoComplete="new-password"

@@ -8,7 +8,13 @@ import { Alert } from "@/components/ui/alert";
 import type { TeamOption } from "@/server/queries/teams";
 import { TeamPicker } from "./team-picker";
 
-export function InviteForm({ teams }: { teams: TeamOption[] }) {
+export function InviteForm({
+  teams,
+  canGrantSuperAdmin = false,
+}: {
+  teams: TeamOption[];
+  canGrantSuperAdmin?: boolean;
+}) {
   const [state, action, pending] = useActionState<ActionState, FormData>(inviteUserAction, {});
   return (
     <form action={action} className="space-y-3">
@@ -27,6 +33,7 @@ export function InviteForm({ teams }: { teams: TeamOption[] }) {
         <Select id="invite-role" name="role" defaultValue="MEMBER">
           <option value="MEMBER">Üye</option>
           <option value="ADMIN">Yönetici</option>
+          {canGrantSuperAdmin && <option value="SUPER_ADMIN">Süper yönetici</option>}
         </Select>
       </div>
       <TeamPicker teams={teams} />

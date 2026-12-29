@@ -10,6 +10,8 @@ import {
   testMailSchema,
 } from "@/lib/validation/mail-admin";
 import { prisma } from "@/lib/prisma";
+import { sealSecret } from "@/lib/secret-box";
+import { logActivity } from "@/server/activity";
 import type { MailTemplateKey } from "@/generated/prisma/client";
 
 export type MailAdminState = { ok?: boolean; error?: string; message?: string };
@@ -18,7 +20,7 @@ export async function saveMailSettingsAction(
   _prev: MailAdminState,
   formData: FormData,
 ): Promise<MailAdminState> {
-  await requireSuperAdmin();
+  const admin = await requireSuperAdmin();
   const parsed = mailSettingsSchema.safeParse({
     useEnvFallback: formData.get("useEnvFallback") === "on",
     smtpHost: String(formData.get("smtpHost") ?? "").trim() || undefined,
@@ -41,12 +43,17 @@ export async function saveMailSettingsAction(
     create: {
       id: "default",
       ...data,
-      smtpPassword: data.smtpPassword ?? null,
+      smtpPassword: data.smtpPassword ? sealSecret(data.smtpPassword) : null,
     },
     update: {
       ...data,
-      smtpPassword: data.smtpPassword ? data.smtpPassword : existing?.smtpPassword,
+      smtpPassword: data.smtpPassword ? sealSecret(data.smtpPassword) : existing?.smtpPassword,
     },
+  });
+  await logActivity({
+    actorId: admin.id,
+    action: "MAIL_SETTINGS_UPDATED",
+    meta: { subject: data.smtpHost ?? "SMTP" },
   });
 
   invalidateMailConfigCache();

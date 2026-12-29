@@ -67,6 +67,29 @@ export async function loadProjectActivity(
   return rows.map(toRow);
 }
 
+const ADMIN_ACTIONS: ActivityAction[] = [
+  "USER_CREATED",
+  "USER_ROLE_CHANGED",
+  "USER_ACTIVATED",
+  "USER_DEACTIVATED",
+  "USER_DELETED",
+  "USER_PASSWORD_RESET",
+  "USER_TOTP_RESET",
+  "INVITATION_SENT",
+  "MAIL_SETTINGS_UPDATED",
+];
+
+/** Yonetici kullanici/SMTP islemleri (proje bagimsiz). */
+export async function loadAdminActivity(limit: number): Promise<ActivityRow[]> {
+  const rows = await prisma.activityLog.findMany({
+    where: { action: { in: ADMIN_ACTIONS } },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    select: ROW_SELECT,
+  });
+  return rows.map(toRow);
+}
+
 /** Dashboard'daki "son aktiviteler": yalnizca kullanicinin uyesi oldugu projeler. */
 export async function loadRecentActivityForUser(
   userId: string,

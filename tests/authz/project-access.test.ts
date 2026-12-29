@@ -59,6 +59,16 @@ describe("oturum (matris 9)", () => {
     });
   });
 
+  it("TOTP kurulmamış oturum /setup-2fa'ya yönlendirilir", async () => {
+    await db.user.update({
+      where: { id: world.users.alice.id },
+      data: { totpEnabled: false },
+    });
+    actAs(world.users.alice.id);
+    await expect(requireUser()).rejects.toMatchObject({ to: "/setup-2fa" });
+    await expect(getCurrentUser()).resolves.toBeNull();
+  });
+
   it("oturum açıkken kullanıcı silinirse erişim düşer", async () => {
     // Fixture kullanicilari gorev/proje sahibi oldugu icin silinemez (FK); bagsiz biri kullanilir.
     const temp = await db.user.create({

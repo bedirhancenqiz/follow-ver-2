@@ -78,7 +78,7 @@ HTTPS_PORT=443
 ## 4. Uygulamayı başlatın
 
 ```bash
-docker compose up -d --build
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 İlk açılışta migration’lar ve seed (süper yönetici) otomatik çalışır.
@@ -108,7 +108,7 @@ Otomatik e-postalar:
 ```bash
 cd follow
 git pull
-docker compose up -d --build
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 Veritabanı migration’ları konteyner açılışında `prisma migrate deploy` ile uygulanır.

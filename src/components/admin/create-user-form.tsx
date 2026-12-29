@@ -8,14 +8,29 @@ import { Alert } from "@/components/ui/alert";
 import type { TeamOption } from "@/server/queries/teams";
 import { TeamPicker } from "./team-picker";
 
-const ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
-function randomPassword(len = 12) {
+const LOWER = "abcdefghjkmnpqrstuvwxyz";
+const UPPER = "ABCDEFGHJKMNPQRSTUVWXYZ";
+const DIGITS = "23456789";
+const ALPHABET = LOWER + UPPER + DIGITS;
+function randomPassword(len = 16) {
   const arr = new Uint8Array(len);
   crypto.getRandomValues(arr);
-  return Array.from(arr, (b) => ALPHABET[b % ALPHABET.length]).join("");
+  const chars = [
+    LOWER[arr[0]! % LOWER.length]!,
+    UPPER[arr[1]! % UPPER.length]!,
+    DIGITS[arr[2]! % DIGITS.length]!,
+  ];
+  for (let i = 3; i < len; i++) chars.push(ALPHABET[arr[i]! % ALPHABET.length]!);
+  return chars.join("");
 }
 
-export function CreateUserForm({ teams }: { teams: TeamOption[] }) {
+export function CreateUserForm({
+  teams,
+  canGrantSuperAdmin = false,
+}: {
+  teams: TeamOption[];
+  canGrantSuperAdmin?: boolean;
+}) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createUserAction, {});
   const [password, setPassword] = useState("");
 
@@ -34,6 +49,7 @@ export function CreateUserForm({ teams }: { teams: TeamOption[] }) {
         <Select id="cu-role" name="role" defaultValue="MEMBER">
           <option value="MEMBER">Üye</option>
           <option value="ADMIN">Yönetici</option>
+          {canGrantSuperAdmin && <option value="SUPER_ADMIN">Süper yönetici</option>}
         </Select>
       </div>
       <TeamPicker teams={teams} />
@@ -45,7 +61,7 @@ export function CreateUserForm({ teams }: { teams: TeamOption[] }) {
             name="password"
             type="text"
             required
-            minLength={8}
+            minLength={12}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="off"

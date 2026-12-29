@@ -37,6 +37,15 @@ export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {
   ATTACHMENT_REMOVED: "Dosya kaldırıldı",
   TAG_ADDED: "Etiket eklendi",
   TAG_REMOVED: "Etiket kaldırıldı",
+  USER_CREATED: "Kullanıcı oluşturuldu",
+  USER_ROLE_CHANGED: "Kullanıcı rolü değişti",
+  USER_ACTIVATED: "Kullanıcı aktifleştirildi",
+  USER_DEACTIVATED: "Kullanıcı pasife alındı",
+  USER_DELETED: "Kullanıcı silindi",
+  USER_PASSWORD_RESET: "Kullanıcı şifresi sıfırlandı",
+  USER_TOTP_RESET: "İki aşamalı doğrulama sıfırlandı",
+  INVITATION_SENT: "Davet gönderildi",
+  MAIL_SETTINGS_UPDATED: "E-posta ayarları güncellendi",
 };
 
 /** Filtre kutusunda gosterilen sira. */
@@ -63,6 +72,15 @@ export const ACTIVITY_ACTION_ORDER: ActivityAction[] = [
   "PROJECT_CREATED",
   "PROJECT_UPDATED",
   "PROJECT_ARCHIVED",
+  "USER_CREATED",
+  "USER_ROLE_CHANGED",
+  "USER_ACTIVATED",
+  "USER_DEACTIVATED",
+  "USER_DELETED",
+  "USER_PASSWORD_RESET",
+  "USER_TOTP_RESET",
+  "INVITATION_SENT",
+  "MAIL_SETTINGS_UPDATED",
 ];
 
 const FIELD_LABELS: Record<string, string> = {

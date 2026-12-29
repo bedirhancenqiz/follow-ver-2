@@ -4,28 +4,41 @@ Yayına almadan önce yapılan denetimin sonucu. Her satırın karşılığı ya
 kod konumudur. **Durum** sütunu bu denetimde bulunan hâli değil, **düzeltmeden sonraki**
 hâli gösterir.
 
-| #   | Konu                               | Durum              | Nerede                                                        |
-| --- | ---------------------------------- | ------------------ | ------------------------------------------------------------- |
-| 1   | Rate limit — giriş                 | ✅ eklendi         | `src/server/rate-limit.ts`, `src/app/(auth)/login/actions.ts` |
-| 2   | Rate limit — davet                 | ✅ eklendi         | `src/server/actions/users.ts`                                 |
-| 3   | Rate limit — şifre sıfırlama       | ✅ eklendi         | `src/server/actions/password-reset.ts`                        |
-| 4   | Rate limit — token deneme          | ✅ eklendi         | `invitation.ts`, `password-reset.ts`                          |
-| 5   | CSRF                               | ✅ zaten korunuyor | Next.js server action Origin kontrolü + Auth.js CSRF token    |
-| 6   | Dosya tipi doğrulama (magic bytes) | ✅ eklendi         | `src/server/file-signature.ts`                                |
-| 7   | Path traversal                     | ✅ zaten korunuyor | `src/lib/uploads.ts` ad kalıpları                             |
-| 8   | XSS (markdown)                     | ✅ zaten korunuyor | `src/lib/markdown.tsx` — ham HTML üretmez                     |
-| 9   | Şifre politikası                   | ⚠️ asgari          | `src/lib/validation/users.ts` — 8-128 karakter                |
-| 10  | Oturum süresi                      | ✅ 7 gün           | `src/lib/auth.config.ts`                                      |
-| 11  | Güvenlik header'ları               | ✅ eklendi         | `docker/nginx/security-headers.inc`                           |
-| 12  | Bilinen zafiyetli bağımlılık       | ⚠️ 4 uyarı         | aşağıda                                                       |
-| 13  | Proje-üstü sayfalarda kapsam       | ✅ düzeltildi      | `src/server/queries/workspace.ts`                             |
-| 14  | Giriş hız sınırının atlatılması    | ✅ düzeltildi      | `src/lib/auth.ts` (`authorize`)                               |
-| 15  | Şifre değişince oturum iptali      | ✅ eklendi         | `User.sessionVersion`, `src/lib/dal.ts`                       |
-| 16  | Silinen içeriğin dosyaları         | ✅ düzeltildi      | `src/server/attachments.ts`                                   |
-| 17  | Arşivli projede görev silme        | ✅ düzeltildi      | `src/server/actions/tasks.ts`                                 |
-| 18  | Realtime'da bayat üyelik           | ✅ düzeltildi      | `src/server/realtime.ts`                                      |
-| 19  | Ağ kısıtı boşsa açık çalışma       | ✅ düzeltildi      | `server.ts`                                                   |
-| 20  | İç ağda düz metin trafik           | ⚠️ sizin kararınız | `ENABLE_HTTPS`, `scripts/make-cert.sh`                        |
+| #   | Konu                               | Durum              | Nerede                                                         |
+| --- | ---------------------------------- | ------------------ | -------------------------------------------------------------- |
+| 1   | Rate limit — giriş                 | ✅ eklendi         | `src/server/rate-limit.ts`, `src/app/(auth)/login/actions.ts`  |
+| 2   | Rate limit — davet                 | ✅ eklendi         | `src/server/actions/users.ts`                                  |
+| 3   | Rate limit — şifre sıfırlama       | ✅ eklendi         | `src/server/actions/password-reset.ts`                         |
+| 4   | Rate limit — token deneme          | ✅ eklendi         | `invitation.ts`, `password-reset.ts`                           |
+| 5   | CSRF                               | ✅ zaten korunuyor | Next.js server action Origin kontrolü + Auth.js CSRF token     |
+| 6   | Dosya tipi doğrulama (magic bytes) | ✅ eklendi         | `src/server/file-signature.ts`                                 |
+| 7   | Path traversal                     | ✅ zaten korunuyor | `src/lib/uploads.ts` ad kalıpları                              |
+| 8   | XSS (markdown)                     | ✅ zaten korunuyor | `src/lib/markdown.tsx` — ham HTML üretmez                      |
+| 9   | Şifre politikası                   | ✅ sıkılaştırıldı  | `src/lib/validation/users.ts` — 12+, büyük/küçük harf, rakam   |
+| 10  | Oturum süresi                      | ✅ 7 gün           | `src/lib/auth.config.ts`                                       |
+| 11  | Güvenlik header'ları               | ✅ eklendi         | `docker/nginx/security-headers.inc`                            |
+| 12  | Bilinen zafiyetli bağımlılık       | ✅ güncellendi     | Next 16.5.3, nodemailer 11, `npm audit`                        |
+| 13  | Proje-üstü sayfalarda kapsam       | ✅ düzeltildi      | `src/server/queries/workspace.ts`                              |
+| 14  | Giriş hız sınırının atlatılması    | ✅ düzeltildi      | `src/lib/auth.ts` (`authorize`)                                |
+| 15  | Şifre değişince oturum iptali      | ✅ eklendi         | `User.sessionVersion`, `src/lib/dal.ts`                        |
+| 16  | Silinen içeriğin dosyaları         | ✅ düzeltildi      | `src/server/attachments.ts`                                    |
+| 17  | Arşivli projede görev silme        | ✅ düzeltildi      | `src/server/actions/tasks.ts`                                  |
+| 18  | Realtime'da bayat üyelik           | ✅ düzeltildi      | `src/server/realtime.ts`                                       |
+| 19  | Ağ kısıtı boşsa açık çalışma       | ✅ düzeltildi      | `server.ts`                                                    |
+| 20  | İç ağda düz metin trafik           | ✅ varsayılan açık | `ENABLE_HTTPS=true`, sertifika yoksa kendinden imzalı üretilir |
+| 21  | Süper yönetici ele geçirme         | ✅ düzeltildi      | `src/server/actions/users.ts`                                  |
+| 22  | SMTP parolası                      | ✅ mühürlendi      | `src/lib/secret-box.ts`, `mail-admin.ts`                       |
+| 23  | Şifre/sıfırlama bağlantısı logda   | ✅ düzeltildi      | `src/lib/mail/index.ts`                                        |
+| 24  | Alan adı kısıtı aşımı              | ✅ düzeltildi      | `isAllowedRecipient`                                           |
+| 25  | Kasıtlı hesap kilitleme            | ✅ düzeltildi      | giriş sınırı IP ve IP+e-posta                                  |
+| 26  | Geçici şifre                       | ✅ düzeltildi      | e-postada yok, ilk girişte değiştirilir                        |
+| 27  | Çıkış sonrası oturum               | ✅ düzeltildi      | `src/app/logout/route.ts` `sessionVersion`                     |
+| 28  | İki aşamalı doğrulama              | ✅ zorunlu         | `src/lib/totp.ts`, `/setup-2fa`, giriş                         |
+| 29  | Yönetici işlem kaydı               | ✅ eklendi         | `ActivityLog`, `/admin/users`                                  |
+| 30  | Genel istek / socket sınırı        | ✅ eklendi         | `server.ts`, `realtime.ts`                                     |
+| 31  | DB yüksek yetki                    | ✅ kısıtlandı      | `scripts/ensure-app-role.mjs`                                  |
+| 32  | Şifresiz yedek / komut çalıştırma  | ✅ düzeltildi      | `scripts/backup.sh`, `restore.sh`                              |
+| 33  | Yanlış compose ile kurulum         | ✅ düzeltildi      | `docker-compose.yml` yalnızca postgres                         |
 
 ---
 
@@ -95,22 +108,18 @@ diske hiç yazılmaz; `content-disposition` içinde `encodeURIComponent` ile ka�
 React elemanı döndürür, dolayısıyla React tüm metni kaçırır. `dangerouslySetInnerHTML`
 projede hiç kullanılmıyor.
 
-Bağlantılarda `safeHref()` yalnızca `http://`, `https://`, `mailto:` ve `/` ile başlayan
-adresleri kabul eder; `javascript:` ve `data:` reddedilir.
+Bağlantılarda `safeHref()` yalnızca `http://`, `https://`, `mailto:` ve tek `/` ile başlayan
+adresleri kabul eder; `javascript:`, `data:` ve `//evil` reddedilir. Görünen metin hedeften
+farklıysa gerçek adres parantez içinde yazılır.
 
-**Test:** `tests/unit/markdown-xss.test.tsx` (12 test) — script/iframe/img-onerror
-enjeksiyonu, `javascript:`/`data:`/`vbscript:` şemaları, mention adında HTML.
+**Test:** `tests/unit/markdown-xss.test.tsx` — script/iframe/img-onerror
+enjeksiyonu, `javascript:`/`data:`/`vbscript:` şemaları, `//` aşımı, mention adında HTML.
 
-## 9. Şifre politikası — açık nokta
+## 9. Şifre politikası
 
-Şu an tek kural **8-128 karakter**. Karmaşıklık, yaygın parola listesi veya sızıntı
-kontrolü yok. Şirket içi, yalnızca LAN/VPN'den erişilen bir uygulama için kabul
-edilebilir ama güçlendirilebilir:
-
-- En yaygın parolaların reddi (küçük gömülü liste yeterli — internet erişimi yok)
-- Kullanıcının adını/e-postasını içeren parolanın reddi
-
-Kararı sizin vermeniz gerekiyor; asgari 8 karakter bilinçli bir tercih ise dokunmadım.
+En az 12 karakter, büyük harf, küçük harf ve rakam zorunludur (`passwordSchema`).
+Yaygın şifreler ve ad/e-posta içeren şifreler `passwordPolicyError` ile reddedilir.
+Yönetici geçici şifre verdiyse ilk girişte değiştirilmesi istenir.
 
 ## 10. Oturum süresi
 
@@ -136,26 +145,16 @@ token'ı veritabanında SHA-256 özeti olarak durur.
 
 `server_tokens off` ile nginx sürümü gizlenir.
 
-> CSP'de `script-src` içinde `'unsafe-inline' 'unsafe-eval'` var — Next.js'in satır içi
-> script'leri için gerekli. Nonce tabanlı CSP'ye geçmek ayrı bir iş; bu hâliyle bile
-> harici kaynak yüklemeyi engeller.
+> CSP'de `script-src` içinde `'unsafe-inline'` var — Next.js'in satır içi
+> script'leri için gerekli. Üretimde `'unsafe-eval'` yoktur.
 
 **Test:** `scripts/test-network.sh` 4. bölüm.
 
 ## 12. Bağımlılık zafiyetleri
 
-`npm audit` 4 yüksek uyarı veriyor, hepsi geçişli bağımlılıklardan:
-
-| Paket                    | Uyarı                                                                              | Bizi etkiliyor mu                                                        |
-| ------------------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `nodemailer` (8.x)       | `raw` seçeneği `disableFileAccess`/`disableUrlAccess`'i atlıyor → dosya okuma/SSRF | **Hayır** — `raw` seçeneğini hiç kullanmıyoruz (`src/lib/mail/index.ts`) |
-| `deepmerge-ts`           | Özyinelemeli nesnede yığın taşması                                                 | Hayır — yalnızca prisma CLI zincirinde                                   |
-| `mysql2`                 | Auth plugin downgrade, zlib bombası                                                | Hayır — MySQL kullanmıyoruz; prisma CLI ile geliyor                      |
-| `@auth/core`/`next-auth` | Yukarıdaki nodemailer üzerinden                                                    | Hayır                                                                    |
-
-**Denendi, geri alındı:** `nodemailer@10`'a yükseltme npm ağacını değiştirip
-`@auth/core` çözümlemesini kırdı. `next-auth` kendi nodemailer'ını taşıdığı için
-uyarı zaten tamamen kapanmıyor. Öneri: `next-auth` kararlı sürüme geçtiğinde tekrar bakın.
+Doğrudan bağımlılıklar yamalı sürümlere çekildi: Next.js 16.5.3, nodemailer 11.
+`disableFileAccess` ve `disableUrlAccess` taşıyıcıda açıktır. Kalan geçişli uyarılar
+`npm audit` ile izlenir.
 
 ---
 
@@ -232,13 +231,11 @@ ediyordu. Olaylar içerik taşımadığı için sızan şey etkinlik bilgisiydi.
 yazıp **herkese açık** çalışıyordu. Üretimde artık başlamayı reddeder. Bilinçli olarak açmak
 için `ALLOW_ALL_NETWORKS=true` gerekir. `AUTH_SECRET` eksikse de başlamaz.
 
-### 20. İç ağda düz metin trafik — açık nokta
+### 20. İç ağda düz metin trafik
 
-Varsayılan kurulum HTTP'dir. Kablosuz ağda aynı ağdaki herkes şifreleri ve oturum cookie'sini
-dinleyebilir; IP kısıtı buna karşı korumaz. `ENABLE_HTTPS=true` yapıldığında 80 portu artık
-HTTPS'e yönlendirir ve oturum cookie'si `Secure` olur. Şirket CA'sı yoksa
-`scripts/make-cert.sh` kendinden imzalı sertifika üretir. **Sertifika sizin ortamınıza bağlı
-olduğu için bu adımı sizin açmanız gerekiyor.**
+Üretim compose dosyasında `ENABLE_HTTPS` varsayılan olarak açıktır. Sertifika yoksa nginx
+açılışta kendinden imzalı üretir; şirket CA'sı varsa `scripts/make-cert.sh` veya kendi
+sertifikanız kullanılır. 80 portu HTTPS'e yönlendirir.
 
 ### Görev e-postası (8B)
 
@@ -260,6 +257,5 @@ Görevin içeriği e-posta ile kurum dışına çıkabilecek tek yoldur. Önleml
   daveti kullanabilir. Davet 72 saat ve tek kullanımlık.
 - **Hata mesajı farkı:** yabancı bir görev id'siyle işlem "Bu projeye erişiminiz yok", var
   olmayan id "Görev bulunamadı" döner; id'ler tahmin edilemez (cuid) olduğu için bırakıldı.
-- **CSP'de `'unsafe-eval'`**: üretim derlemesinde büyük olasılıkla gereksiz, ama nginx arkasında
-  denenmeden kaldırılmadı.
+- **CSP**: üretimde `'unsafe-eval'` kaldırıldı; `'unsafe-inline'` Next.js için duruyor.
 - **Hız sınırı bellek içi**: süreç yeniden başlarsa sayaçlar sıfırlanır (tek süreç varsayımı).

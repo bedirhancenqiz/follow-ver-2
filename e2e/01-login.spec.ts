@@ -13,7 +13,7 @@ test("yanlış şifre reddedilir ve hangi alanın hatalı olduğu sızmaz", asyn
   await page.goto("/login");
   await page.getByLabel("E-posta").fill(ADMIN.email);
   await page.getByLabel("Şifre").fill("kesinlikle-yanlis-parola");
-  await page.getByRole("button", { name: /giriş/i }).click();
+  await page.getByRole("button", { name: /devam et|giriş/i }).click();
   await expect(page.getByText(/e-posta veya şifre hatalı/i)).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
 });
@@ -29,7 +29,7 @@ test("çok sayıda hatalı denemeden sonra hız sınırı devreye girer", async 
     await page.goto("/login");
     await page.getByLabel("E-posta").fill(email);
     await page.getByLabel("Şifre").fill("yanlis");
-    await page.getByRole("button", { name: /giriş/i }).click();
+    await page.getByRole("button", { name: /devam et|giriş/i }).click();
     await page.waitForLoadState("networkidle");
   }
   await expect(page.getByText(/çok fazla deneme/i)).toBeVisible();

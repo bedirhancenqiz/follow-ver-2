@@ -1,18 +1,18 @@
 # Uretim yigini: app + postgres + nginx.
 # Kullanim (follow/ icinde):  docker compose -f docker-compose.prod.yml up -d --build
 #
+# docker-compose.yml yalnizca yerel PostgreSQL icindir; uretimde BU dosya kullanilir.
 # Ag kurali: app ve postgres portlari host'a YAYINLANMAZ, yalnizca compose ic aginda
 # gorunur. Disariya bakan tek servis nginx'tir ve o da sadece BIND_ADDR arayuzune baglanir.
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.8-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-follow}
       POSTGRES_USER: ${POSTGRES_USER:-follow}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}
-      # Yedek/geri yukleme betikleri bu degiskenleri konteyner icinde kullanir.
       PGDATABASE: ${POSTGRES_DB:-follow}
       PGUSER: ${POSTGRES_USER:-follow}
     volumes:
@@ -25,7 +25,9 @@ services:
       start_period: 30s
     networks: [follow]
     security_opt: ["no-new-privileges:true"]
-    # ports: yok — veritabanina yalnizca app konteyneri erisir.
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 256
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "5" }
@@ -42,17 +44,25 @@ services:
     environment:
       NODE_ENV: production
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-follow}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-follow}?schema=public
+      DATABASE_URL: postgresql://${APP_DB_USER:-follow_app}:${APP_DB_PASSWORD:?APP_DB_PASSWORD gerekli}@postgres:5432/${POSTGRES_DB:-follow}?schema=public
+      MIGRATE_DATABASE_URL: postgresql://${POSTGRES_USER:-follow}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-follow}?schema=public
+      APP_DB_USER: ${APP_DB_USER:-follow_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD gerekli}
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET gerekli}
+      SECRETS_KEY: ${SECRETS_KEY:-}
       APP_URL: ${APP_URL:?APP_URL gerekli}
       AUTH_URL: ${APP_URL}
       AUTH_TRUST_HOST: "true"
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ADMIN_NAME: ${ADMIN_NAME:-}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
+      SUPER_ADMIN_NAME: ${SUPER_ADMIN_NAME:-}
       UPLOAD_DIR: /data/uploads
+      UPLOAD_USER_QUOTA_MB: ${UPLOAD_USER_QUOTA_MB:-200}
+      UPLOAD_TOTAL_QUOTA_MB: ${UPLOAD_TOTAL_QUOTA_MB:-5120}
       ALLOWED_NETWORKS: ${ALLOWED_NETWORKS:?ALLOWED_NETWORKS gerekli}
-      # X-Forwarded-For'a yalnizca bu aglardan (nginx konteyneri) gelen isteklerde guvenilir.
       TRUST_PROXY: ${TRUST_PROXY:-172.16.0.0/12}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -66,31 +76,28 @@ services:
     volumes:
       - uploads:/data/uploads
     networks: [follow]
-    # Uygulama root degildir ve hicbir Linux yetenegine ihtiyac duymaz (port 3000 > 1024).
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
-    # Yanlis bir dongu tum sunucuyu kilitlemesin.
     pids_limit: 512
-    # ports: yok — uygulamaya yalnizca nginx uzerinden erisilir.
+    mem_limit: 1g
+    cpus: 1.5
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "5" }
 
   nginx:
-    image: nginx:1.27-alpine
+    image: nginx:1.27.5-alpine
     restart: unless-stopped
     depends_on:
       app:
         condition: service_healthy
     environment:
       ALLOWED_NETWORKS: ${ALLOWED_NETWORKS:?ALLOWED_NETWORKS gerekli}
-      ENABLE_HTTPS: ${ENABLE_HTTPS:-false}
-      # HTTP -> HTTPS yonlendirmesinde kullanilir (443 degilse adrese eklenir).
+      ENABLE_HTTPS: ${ENABLE_HTTPS:-true}
       HTTPS_PORT: ${HTTPS_PORT:-443}
       SSL_CERT_FILE: ${SSL_CERT_FILE:-/etc/nginx/certs/server.crt}
       SSL_KEY_FILE: ${SSL_KEY_FILE:-/etc/nginx/certs/server.key}
     ports:
-      # BIND_ADDR yalnizca ic aga bakan arayuz olmalidir (ör. 10.0.0.5).
       - "${BIND_ADDR:-127.0.0.1}:${HTTP_PORT:-80}:80"
       - "${BIND_ADDR:-127.0.0.1}:${HTTPS_PORT:-443}:443"
     volumes:
@@ -98,8 +105,7 @@ services:
       - ./docker/nginx/proxy.inc:/etc/nginx/proxy.inc:ro
       - ./docker/nginx/security-headers.inc:/etc/nginx/security-headers.inc:ro
       - ./docker/nginx/10-follow-config.envsh:/docker-entrypoint.d/10-follow-config.envsh:ro
-      # HTTPS icin sertifika ve anahtar bu dizine konur (ENABLE_HTTPS=true ise kullanilir).
-      - ./docker/nginx/certs:/etc/nginx/certs:ro
+      - ./docker/nginx/certs:/etc/nginx/certs
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/nginx-health || exit 1"]
       interval: 30s
@@ -108,6 +114,9 @@ services:
       start_period: 10s
     networks: [follow]
     security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "5" }

@@ -23,6 +23,29 @@ import {
   userTeamsSchema,
 } from "@/lib/validation/users";
 import { existingTeamIds, syncUserTeams } from "@/server/teams";
+import { passwordPolicyError } from "@/lib/password-policy";
+import { isSuperAdminRole } from "@/lib/roles";
+import { logActivity } from "@/server/activity";
+import type { CurrentUser } from "@/lib/dal";
+import type { Role } from "@/generated/prisma/client";
+
+function assertCanAssignRole(actor: CurrentUser, role: Role) {
+  if (role === "SUPER_ADMIN" && !isSuperAdminRole(actor.role)) {
+    throw new Error("Süper yönetici rolünü yalnızca süper yönetici verebilir.");
+  }
+}
+
+async function assertCanManageTarget(actor: CurrentUser, userId: string) {
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, deletedAt: true },
+  });
+  if (!target || target.deletedAt) throw new Error("Kullanıcı bulunamadı.");
+  if (target.role === "SUPER_ADMIN" && !isSuperAdminRole(actor.role)) {
+    throw new Error("Süper yönetici hesabını yalnızca süper yönetici değiştirebilir.");
+  }
+  return target;
+}
 
 export type ActionState = { ok?: boolean; error?: string; message?: string };
 
@@ -47,6 +70,7 @@ export async function inviteUserAction(
   });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const { email, role } = parsed.data;
+  assertCanAssignRole(admin, role);
   // Davetli kayit olunca bu birimlere eklenir (invitation.ts); silinmis birim ayiklanir.
   const teamIds = await existingTeamIds(parsed.data.teamIds);
 
@@ -80,6 +104,11 @@ export async function inviteUserAction(
   const mail = await sendMail(
     invitationMail({ to: email, inviterName: admin.name, token, expiresAt }),
   );
+  await logActivity({
+    actorId: admin.id,
+    action: "INVITATION_SENT",
+    meta: { subject: email },
+  });
   revalidatePath(USERS_PATH);
   return {
     ok: true,
@@ -118,7 +147,7 @@ export async function createUserAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = createUserSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
@@ -129,6 +158,9 @@ export async function createUserAction(
   });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const { name, email, role, password, sendMail: notify, teamIds } = parsed.data;
+  assertCanAssignRole(admin, role);
+  const policy = passwordPolicyError(password, { name, email });
+  if (policy) return { error: policy };
 
   if (await prisma.user.findUnique({ where: { email } })) {
     return { error: "Bu e-posta ile kayıtlı bir kullanıcı zaten var." };
@@ -136,7 +168,9 @@ export async function createUserAction(
 
   const passwordHash = await hash(password, 12);
   await prisma.$transaction(async (tx) => {
-    const user = await tx.user.create({ data: { name, email, role, passwordHash } });
+    const user = await tx.user.create({
+      data: { name, email, role, passwordHash, mustChangePassword: true },
+    });
     await syncUserTeams(user.id, teamIds, tx);
   });
   await prisma.invitation.updateMany({
@@ -144,9 +178,14 @@ export async function createUserAction(
     data: { status: "ACCEPTED", acceptedAt: new Date() },
   });
 
-  let message = `${name} oluşturuldu.`;
+  await logActivity({
+    actorId: admin.id,
+    action: "USER_CREATED",
+    meta: { subject: email, to: role },
+  });
+  let message = `${name} oluşturuldu. İlk girişte şifre değiştirmesi istenecek.`;
   if (notify) {
-    const mail = await sendMail(accountCreatedMail({ to: email, name, tempPassword: password }));
+    const mail = await sendMail(accountCreatedMail({ to: email, name }));
     message += mail.sent
       ? " Giriş bilgileri e-posta ile gönderildi."
       : ` E-posta gönderilemedi (${mail.reason}); şifreyi kendiniz iletin.`;
@@ -175,8 +214,15 @@ export async function setUserRoleAction(userId: string, roleRaw: string): Promis
   const role = roleSchema.parse(roleRaw);
   if (userId === admin.id) throw new Error("Kendi rolünüzü değiştiremezsiniz.");
   await assertNotDeleted(userId);
+  await assertCanManageTarget(admin, userId);
+  assertCanAssignRole(admin, role);
   if (role === "MEMBER") await assertNotLastActiveAdmin(userId);
   await prisma.user.update({ where: { id: userId }, data: { role } });
+  await logActivity({
+    actorId: admin.id,
+    action: "USER_ROLE_CHANGED",
+    meta: { subject: userId, to: role },
+  });
   revalidatePath(USERS_PATH);
 }
 
@@ -184,8 +230,14 @@ export async function setUserActiveAction(userId: string, isActive: boolean): Pr
   const admin = await requireAdmin();
   if (userId === admin.id) throw new Error("Kendi hesabınızı pasife alamazsınız.");
   await assertNotDeleted(userId);
+  await assertCanManageTarget(admin, userId);
   if (!isActive) await assertNotLastActiveAdmin(userId);
   await prisma.user.update({ where: { id: userId }, data: { isActive } });
+  await logActivity({
+    actorId: admin.id,
+    action: isActive ? "USER_ACTIVATED" : "USER_DEACTIVATED",
+    meta: { subject: userId },
+  });
   // HTTP oturumu bir sonraki istekte duser (dal.ts); acik soket ise hemen kapatilir.
   if (!isActive) disconnectUser(userId);
   revalidatePath(USERS_PATH);
@@ -199,7 +251,7 @@ export async function setUserTeamsAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = userTeamsSchema.safeParse({
     userId: formData.get("userId"),
     teamIds: formData.getAll("teamIds").map(String),
@@ -211,6 +263,11 @@ export async function setUserTeamsAction(
     select: { id: true, name: true, deletedAt: true },
   });
   if (!user || user.deletedAt) return { error: "Kullanıcı bulunamadı." };
+  try {
+    await assertCanManageTarget(admin, user.id);
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Bu hesap değiştirilemez." };
+  }
 
   await prisma.$transaction((tx) => syncUserTeams(user.id, parsed.data.teamIds, tx));
   revalidatePath(USERS_PATH);
@@ -222,7 +279,7 @@ export async function resetPasswordAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = resetPasswordSchema.safeParse({
     userId: formData.get("userId"),
     password: formData.get("password"),
@@ -231,23 +288,63 @@ export async function resetPasswordAction(
 
   const user = await prisma.user.findUnique({ where: { id: parsed.data.userId } });
   if (!user || user.deletedAt) return { error: "Kullanıcı bulunamadı." };
+  try {
+    await assertCanManageTarget(admin, user.id);
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Bu hesap değiştirilemez." };
+  }
+  const policy = passwordPolicyError(parsed.data.password, { name: user.name, email: user.email });
+  if (policy) return { error: policy };
 
   await prisma.user.update({
     where: { id: user.id },
     // sessionVersion artar: kullanicinin eski sifreyle acilmis tum oturumlari duser.
-    data: { passwordHash: await hash(parsed.data.password, 12), sessionVersion: { increment: 1 } },
+    data: {
+      passwordHash: await hash(parsed.data.password, 12),
+      sessionVersion: { increment: 1 },
+      mustChangePassword: true,
+    },
   });
   disconnectUser(user.id);
+  await logActivity({
+    actorId: admin.id,
+    action: "USER_PASSWORD_RESET",
+    meta: { subject: user.email },
+  });
   const notify = formData.get("sendMail") === "on";
-  let message = `${user.name} için şifre güncellendi.`;
+  let message = `${user.name} için şifre güncellendi. İlk girişte değiştirmesi istenecek.`;
   if (notify) {
-    const mail = await sendMail(
-      passwordResetMail({ to: user.email, name: user.name, tempPassword: parsed.data.password }),
-    );
+    const mail = await sendMail(passwordResetMail({ to: user.email, name: user.name }));
     message += mail.sent ? " E-posta gönderildi." : ` E-posta gönderilemedi (${mail.reason}).`;
   }
   revalidatePath(USERS_PATH);
   return { ok: true, message };
+}
+
+export async function resetUserTotpAction(userId: string): Promise<void> {
+  const admin = await requireAdmin();
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, name: true, email: true, deletedAt: true, totpEnabled: true },
+  });
+  if (!user || user.deletedAt) throw new Error("Kullanıcı bulunamadı.");
+  await assertCanManageTarget(admin, user.id);
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      totpEnabled: false,
+      totpSecret: null,
+      sessionVersion: { increment: 1 },
+    },
+  });
+  disconnectUser(user.id);
+  await logActivity({
+    actorId: admin.id,
+    action: "USER_TOTP_RESET",
+    meta: { subject: user.email },
+  });
+  revalidatePath(USERS_PATH);
 }
 
 /**
@@ -266,6 +363,7 @@ export async function deleteUserAction(userId: string): Promise<void> {
     select: { id: true, role: true, isActive: true, avatarPath: true, deletedAt: true },
   });
   if (!target || target.deletedAt) throw new Error("Kullanıcı bulunamadı.");
+  await assertCanManageTarget(admin, userId);
   if ((target.role === "ADMIN" || target.role === "SUPER_ADMIN") && target.isActive)
     await assertNotLastActiveAdmin(userId);
 
@@ -313,6 +411,11 @@ export async function deleteUserAction(userId: string): Promise<void> {
   });
 
   await deleteAvatar(target.avatarPath);
+  await logActivity({
+    actorId: admin.id,
+    action: "USER_DELETED",
+    meta: { subject: userId },
+  });
   // HTTP oturumu bir sonraki istekte duser (dal.ts); acik soket hemen kapatilir.
   disconnectUser(userId);
   revalidatePath("/", "layout");

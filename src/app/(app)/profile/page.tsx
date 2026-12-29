@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/dal";
+import { prisma } from "@/lib/prisma";
 import { isAdminRole, roleLabel } from "@/lib/roles";
 import { avatarUrl } from "@/lib/uploads";
 import { removeAvatarAction } from "@/server/actions/profile";
@@ -9,11 +10,17 @@ import { Button } from "@/components/ui/button";
 import { PageHeader, Section } from "@/components/ui/page-header";
 import { ProfileForm } from "./profile-form";
 import { PasswordForm } from "./password-form";
+import { TotpForm } from "./totp-form";
+import { Alert } from "@/components/ui/alert";
 
 export const metadata: Metadata = { title: "Profil — Follow" };
 
 export default async function ProfilePage() {
   const user = await requireUser();
+  const security = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { totpEnabled: true, mustChangePassword: true },
+  });
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
@@ -22,6 +29,11 @@ export default async function ProfilePage() {
         title="Profil"
         description="Adınızı, avatarınızı ve şifrenizi buradan güncelleyebilirsiniz."
       />
+      {security?.mustChangePassword && (
+        <Alert kind="error">
+          Yönetici geçici şifre verdi. Devam etmek için şifrenizi değiştirin.
+        </Alert>
+      )}
 
       <Section title="Hesap bilgileri">
         <div className="flex items-center gap-4">
@@ -45,6 +57,10 @@ export default async function ProfilePage() {
 
       <Section title="Şifre değiştir">
         <PasswordForm />
+      </Section>
+
+      <Section title="İki aşamalı doğrulama">
+        <TotpForm enabled={Boolean(security?.totpEnabled)} />
       </Section>
     </div>
   );

@@ -35,6 +35,7 @@ export default async function MailSettingsPage() {
           smtpPort: row.smtpPort,
           smtpSecure: row.smtpSecure,
           smtpUser: row.smtpUser ?? "",
+          smtpPasswordSet: row.smtpPasswordSet,
           smtpFrom: row.smtpFrom ?? "",
           allowedDomains: row.allowedDomains ?? "",
           brandName: row.brandName,

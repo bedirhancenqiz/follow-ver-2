@@ -5,7 +5,7 @@
 
 services:
   postgres-test:
-    image: postgres:16-alpine
+    image: postgres:16.8-alpine
     environment:
       POSTGRES_DB: follow_test
       POSTGRES_USER: follow
@@ -22,7 +22,7 @@ services:
       - /var/lib/postgresql/data
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.22.3
     ports:
       - "127.0.0.1:1025:1025" # SMTP
       - "127.0.0.1:8025:8025" # web arayuzu + API

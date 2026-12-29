@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/dal";
 import { AVATAR_MAX_BYTES, avatarExtension, deleteAvatar, saveAvatar } from "@/lib/uploads";
 import { SIGNATURE_HEAD_BYTES, matchesExtension } from "@/server/file-signature";
 import { changePasswordSchema, profileSchema } from "@/lib/validation/users";
+import { passwordPolicyError } from "@/lib/password-policy";
 import {
   PASSWORD_CHANGE_RULE,
   checkRateLimit,
@@ -17,6 +18,7 @@ import {
   tooManyAttemptsMessage,
 } from "@/server/rate-limit";
 import { disconnectUser } from "@/server/realtime";
+import { avatarQuotaError } from "@/server/upload-quota";
 
 export type ProfileState = { ok?: boolean; message?: string; error?: string };
 
@@ -39,6 +41,8 @@ export async function updateProfileAction(
     const ext = avatarExtension(file.type);
     if (!ext) return { error: "Avatar PNG, JPEG, WEBP veya GIF olmalı." };
     if (file.size > AVATAR_MAX_BYTES) return { error: "Avatar en fazla 2 MB olabilir." };
+    const quota = await avatarQuotaError(file.size);
+    if (quota) return { error: quota };
     const head = new Uint8Array(await file.slice(0, SIGNATURE_HEAD_BYTES).arrayBuffer());
     if (!matchesExtension(head, ext)) {
       return { error: "Avatar içeriği bir resim dosyası değil." };
@@ -80,6 +84,8 @@ export async function changePasswordAction(
   if (currentPassword === newPassword) {
     return { error: "Yeni şifre mevcut şifreden farklı olmalı." };
   }
+  const policy = passwordPolicyError(newPassword, { name: user.name, email: user.email });
+  if (policy) return { error: policy };
 
   // Acik birakilmis (veya calinmis) bir oturumdan mevcut sifre sinirsiz denenemesin.
   const limitKey = `password-change:${user.id}`;
@@ -100,7 +106,11 @@ export async function changePasswordAction(
   await prisma.user.update({
     where: { id: user.id },
     // sessionVersion artar: bu hesabin TUM oturumlari (baska cihazlar dahil) duser.
-    data: { passwordHash: await hash(newPassword, 12), sessionVersion: { increment: 1 } },
+    data: {
+      passwordHash: await hash(newPassword, 12),
+      sessionVersion: { increment: 1 },
+      mustChangePassword: false,
+    },
   });
   resetRateLimit(limitKey);
   // Bu oturum da artik gecersiz: cookie ayni yanitta temizlenir ve yeni sifreyle girise

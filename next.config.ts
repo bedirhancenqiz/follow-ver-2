@@ -222,6 +222,30 @@ const nextConfig: NextConfig = {
   // socket.io bundle edilmez: sunucu ornegi custom server tarafinda kurulur, server action'lar
   // yalnizca globalThis uzerindeki ornege yayin yapar.
   serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg", "bcryptjs", "socket.io"],
+  async headers() {
+    const scriptSrc =
+      process.env.NODE_ENV === "production"
+        ? "script-src 'self' 'unsafe-inline'"
+        : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "same-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+          },
+          {
+            key: "Content-Security-Policy",
+            value: `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`,
+          },
+        ],
+      },
+    ];
+  },
   experimental: {
     // Dosya ekleri server action ile gelir; en buyuk ek 25 MB, multipart basliklari icin pay birakilir.
     serverActions: { bodySizeLimit: "26mb" },

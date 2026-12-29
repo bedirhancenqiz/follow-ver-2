@@ -38,7 +38,7 @@ export async function resetDb(): Promise<void> {
 export async function seedWorld() {
   const passwordHash = await hash("test-parola-123", 10);
   const mk = (name: string, email: string, role: "ADMIN" | "MEMBER" = "MEMBER") =>
-    db.user.create({ data: { name, email, passwordHash, role } });
+    db.user.create({ data: { name, email, passwordHash, role, totpEnabled: true } });
 
   const [alice, bob, charlie, admin, inactive] = await Promise.all([
     mk("Alice Yılmaz", "alice@test.local"),
@@ -52,6 +52,7 @@ export async function seedWorld() {
         passwordHash,
         role: "MEMBER",
         isActive: false,
+        totpEnabled: true,
       },
     }),
   ]);

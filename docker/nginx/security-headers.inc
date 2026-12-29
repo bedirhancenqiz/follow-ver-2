@@ -4,9 +4,8 @@ X-Content-Type-Options "nosniff" always; # Uygulama baska bir sitenin cercevesin
 (clickjacking). add_header X-Frame-Options "DENY" always; # Disari referrer sizmasin (uygulama ic
 agda, adresler bile bilgi tasir). add_header Referrer-Policy "same-origin" always; # Kullanilmayan
 tarayici yetenekleri kapatilir. add_header Permissions-Policy "camera=(), microphone=(),
-geolocation=(), payment=(), usb=()" always; # Uygulama yalnizca kendi kaynaklarini yukler; disari
-baglanti beklenmez (on-prem, internet yok). # 'unsafe-inline' Next.js'in satir ici stil/script'leri
-icin gerekli. add_header Content-Security-Policy "default-src 'self'; script-src 'self'
-'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
-font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action
-'self'; object-src 'none'" always;
+geolocation=(), payment=(), usb=()" always; # Uygulama yalnizca kendi kaynaklarini yukler.
+'unsafe-inline' Next.js icin gerekli; # uretimde 'unsafe-eval' yoktur. add_header
+Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'
+'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self';
+frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;

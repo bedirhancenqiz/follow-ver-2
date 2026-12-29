@@ -1,5 +1,6 @@
 import type { Transporter } from "nodemailer";
 import nodemailer from "nodemailer";
+import { openSecret } from "@/lib/secret-box";
 import { mailTokens as defaultTokens } from "./tokens";
 
 export type MailTokens = {
@@ -58,6 +59,8 @@ function envFallback(): Omit<ResolvedMailConfig, "configured"> & { host?: string
       port,
       secure: process.env.SMTP_SECURE === "true",
       auth: user ? { user, pass: process.env.SMTP_PASSWORD ?? "" } : undefined,
+      disableFileAccess: true,
+      disableUrlAccess: true,
     }),
   };
 }
@@ -92,7 +95,9 @@ export async function resolveMailConfig(): Promise<ResolvedMailConfig> {
       host,
       port: row.smtpPort,
       secure: row.smtpSecure,
-      auth: user ? { user, pass: row.smtpPassword ?? "" } : undefined,
+      auth: user ? { user, pass: openSecret(row.smtpPassword) } : undefined,
+      disableFileAccess: true,
+      disableUrlAccess: true,
     });
   } else if (row.useEnvFallback !== false) {
     const env = envFallback();

@@ -7,6 +7,7 @@ Her hücrenin karşılığı `tests/authz/` altında bir testtir.
 
 | Rol             | Nereden gelir                           | Kapsam     |
 | --------------- | --------------------------------------- | ---------- |
+| `SUPER_ADMIN`   | `User.role = SUPER_ADMIN`               | Tüm sistem |
 | `ADMIN`         | `User.role = ADMIN`                     | Tüm sistem |
 | `MEMBER`        | `User.role = MEMBER`                    | Tüm sistem |
 | Proje `OWNER`   | `ProjectMember.role = OWNER`            | Tek proje  |
@@ -101,18 +102,21 @@ diskten silinir ve mesaj listede görünmez. Testler: `tests/authz/chat-delete.t
 
 ## 8. Yönetim
 
-| İşlem                            | ADMIN | MEMBER |
-| -------------------------------- | ----- | ------ |
-| Kullanıcı listesi                | ✓     | ✗      |
-| Kullanıcı oluşturma              | ✓     | ✗      |
-| Davet gönderme                   | ✓     | ✗      |
-| Rol değiştirme                   | ✓     | ✗      |
-| Kullanıcıyı pasife alma          | ✓     | ✗      |
-| Kullanıcı silme                  | ✓     | ✗      |
-| Şifre sıfırlama (başkası)        | ✓     | ✗      |
-| Raporlar                         | ✓     | ✗      |
-| Birim oluşturma/düzenleme/silme  | ✓     | ✗      |
-| Kullanıcıyı birime atama/çıkarma | ✓     | ✗      |
+| İşlem                              | SUPER_ADMIN | ADMIN | MEMBER |
+| ---------------------------------- | ----------- | ----- | ------ |
+| Kullanıcı listesi                  | ✓           | ✓     | ✗      |
+| Kullanıcı oluşturma                | ✓           | ✓     | ✗      |
+| Davet gönderme                     | ✓           | ✓     | ✗      |
+| Rol değiştirme                     | ✓           | ✓     | ✗      |
+| `SUPER_ADMIN` rolü verme           | ✓           | ✗     | ✗      |
+| Süper yönetici hesabını değiştirme | ✓           | ✗     | ✗      |
+| Kullanıcıyı pasife alma            | ✓           | ✓     | ✗      |
+| Kullanıcı silme                    | ✓           | ✓     | ✗      |
+| Şifre sıfırlama (başkası)          | ✓           | ✓     | ✗      |
+| SMTP / e-posta şablonları          | ✓           | ✗     | ✗      |
+| Raporlar                           | ✓           | ✓     | ✗      |
+| Birim oluşturma/düzenleme/silme    | ✓           | ✓     | ✗      |
+| Kullanıcıyı birime atama/çıkarma   | ✓           | ✓     | ✗      |
 
 ### Kullanıcı silme
 
@@ -153,6 +157,7 @@ Testler: `tests/authz/teams.test.ts`.
 | İzinli olmayan IP → `src/proxy.ts`          | 403                                         |
 | İzinli olmayan IP → socket.io el sıkışma    | 403                                         |
 | Oturumsuz istek                             | `/login`'e yönlenir                         |
+| TOTP kurulmamış oturum                      | `/setup-2fa`'ya yönlenir; uygulama kapalı   |
 | Pasife alınan kullanıcının açık oturumu     | Bir sonraki istekte `/login?error=disabled` |
 | Şifresi değişen kullanıcının eski oturumu   | Bir sonraki istekte `/login?error=session`  |
 | Pasif / şifresi değişen kullanıcının soketi | Hemen kapatılır                             |
@@ -189,7 +194,8 @@ Testler: `tests/authz/teams.test.ts`.
 Tüm kontroller `src/lib/dal.ts` üzerinden geçer:
 
 - `requireUser()` — her istekte kullanıcıyı DB'den okur (pasif hesabın oturumu düşer)
-- `requireAdmin()` — admin sayfaları
+- `requireAdmin()` — admin sayfaları (`ADMIN` ve `SUPER_ADMIN`)
+- `requireSuperAdmin()` — SMTP ve e-posta şablonları
 - `requireProjectMember()` — sayfalar için `notFound()` (404)
 - `assertProjectMember/Owner/Writable()` — server action'lar için `AccessError`
 

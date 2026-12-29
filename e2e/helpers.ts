@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { totpCode } from "../src/lib/totp";
 
 /** Mailpit API adresi (docker-compose.test.yml). */
 const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:8025";
@@ -8,12 +9,50 @@ export const ADMIN = {
   password: process.env.E2E_ADMIN_PASSWORD ?? "admin-parola-123",
 };
 
-export async function login(page: Page, email: string, password: string): Promise<void> {
+/** E2E aynı süreçte koşar; kayıt sırasında okunan TOTP sırları sonraki girişlerde kullanılır. */
+const totpSecrets = new Map<string, string>();
+
+async function submitPassword(page: Page, email: string, password: string): Promise<void> {
   await page.goto("/login");
   await page.getByLabel("E-posta").fill(email);
   await page.getByLabel("Şifre").fill(password);
+  await page.getByRole("button", { name: /devam et|giriş/i }).click();
+}
+
+async function enrollTotpIfNeeded(page: Page, email: string): Promise<void> {
+  if (!page.url().includes("/setup-2fa")) return;
+  const secret = await page.locator("[data-totp-secret]").getAttribute("data-totp-secret");
+  if (!secret) throw new Error("Kurulum sayfasında TOTP sırrı yok.");
+  totpSecrets.set(email.toLowerCase(), secret);
+  await page.getByLabel(/kod/i).fill(totpCode(secret));
+  await page.getByRole("button", { name: /kaydı tamamla/i }).click();
+  await expect(page).toHaveURL(/\/login/);
+}
+
+async function submitTotpIfNeeded(page: Page, email: string): Promise<void> {
+  const codeField = page.getByLabel("Doğrulama kodu");
+  if (!(await codeField.isVisible().catch(() => false))) return;
+  const secret = totpSecrets.get(email.toLowerCase());
+  if (!secret) throw new Error(`${email} için TOTP sırrı yok; önce kurulum yapılmalı.`);
+  await codeField.fill(totpCode(secret));
   await page.getByRole("button", { name: /giriş/i }).click();
-  await expect(page).toHaveURL(/\/(?!login)/);
+}
+
+export async function login(page: Page, email: string, password: string): Promise<void> {
+  await submitPassword(page, email, password);
+  const qr = page.locator("[data-totp-secret]");
+  const totpField = page.getByLabel("Doğrulama kodu");
+  await expect(qr.or(totpField)).toBeVisible();
+
+  if (await qr.isVisible()) {
+    await enrollTotpIfNeeded(page, email);
+    await submitPassword(page, email, password);
+    await expect(totpField).toBeVisible();
+  }
+
+  await submitTotpIfNeeded(page, email);
+  await expect(page).not.toHaveURL(/\/login/);
+  await expect(page).not.toHaveURL(/\/setup-2fa/);
 }
 
 export async function logout(page: Page): Promise<void> {

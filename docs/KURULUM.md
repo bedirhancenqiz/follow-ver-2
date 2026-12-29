@@ -87,16 +87,15 @@ Doldurulması **zorunlu** alanlar:
 
 İlk yönetici hesabı için (ilk açılışta oluşturulur):
 
-| Değişken         | Açıklama                |
-| ---------------- | ----------------------- |
-| `ADMIN_EMAIL`    | Yönetici e-posta adresi |
-| `ADMIN_PASSWORD` | En az 8 karakter        |
-| `ADMIN_NAME`     | Görünen ad              |
+| Değişken         | Açıklama                                           |
+| ---------------- | -------------------------------------------------- |
+| `ADMIN_EMAIL`    | Yönetici e-posta adresi                            |
+| `ADMIN_PASSWORD` | En az 12 karakter; büyük harf, küçük harf ve rakam |
+| `ADMIN_NAME`     | Görünen ad                                         |
 
 Şirket SMTP sunucunuz varsa `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`,
 `SMTP_FROM` alanlarını da doldurun. **`SMTP_HOST` boşsa uygulama çalışır**, yalnızca
-e-posta gönderilmez; gönderilecek içerik loga yazılır (davet ve şifre sıfırlama
-linkleri `docker compose logs app` çıktısından alınabilir).
+e-posta gönderilmez. Davet ve şifre sıfırlama bağlantıları loga yazılmaz.
 
 ---
 

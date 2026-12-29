@@ -22,10 +22,12 @@ export function ResetForm({ token }: { token: string }) {
           name="password"
           type="password"
           required
-          minLength={8}
+          minLength={12}
           autoComplete="new-password"
         />
-        <p className="text-muted mt-1 text-xs">En az 8 karakter.</p>
+        <p className="text-muted mt-1 text-xs">
+          En az 12 karakter; büyük harf, küçük harf ve rakam.
+        </p>
       </div>
       {state.error && <Alert kind="error">{state.error}</Alert>}
       <Button type="submit" disabled={pending} className="w-full">

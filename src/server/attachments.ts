@@ -7,6 +7,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { deleteAttachmentFile, saveAttachment } from "@/lib/uploads";
 import { SIGNATURE_HEAD_BYTES, matchesExtension } from "@/server/file-signature";
+import { assertUploadQuota } from "@/server/upload-quota";
 
 export type PreparedAttachment = {
   fileName: string;
@@ -34,6 +35,13 @@ export async function saveAttachments(
   files: File[],
   uploaderId: string,
 ): Promise<{ error: string } | { attachments: PreparedAttachment[] }> {
+  if (files.length > 10) {
+    return { error: "Bir seferde en fazla 10 dosya yüklenebilir." };
+  }
+  const incoming = files.reduce((sum, file) => sum + file.size, 0);
+  const quotaError = await assertUploadQuota(uploaderId, incoming);
+  if (quotaError) return { error: quotaError };
+
   const prepared: { file: File; ext: string }[] = [];
   for (const file of files) {
     const ext = attachmentExtension(file.name);

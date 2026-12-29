@@ -13,6 +13,10 @@ const NOTICES: Record<string, { kind: "error" | "success"; text: string }> = {
   },
   password: { kind: "success", text: "Şifreniz güncellendi. Yeni şifrenizle giriş yapın." },
   reset: { kind: "success", text: "Şifreniz güncellendi. Yeni şifrenizle giriş yapabilirsiniz." },
+  "2fa": {
+    kind: "success",
+    text: "Google Authenticator kaydı tamamlandı. Şifreniz ve doğrulama kodunuzla giriş yapın.",
+  },
 };
 
 export default async function LoginPage({
@@ -26,7 +30,10 @@ export default async function LoginPage({
 
   return (
     <>
-      <p className="text-muted text-sm">Ekip hesabınızla giriş yapın.</p>
+      <p className="text-muted text-sm">
+        Ekip hesabınızla giriş yapın. Şifreden sonra doğrulama kodu istenir; ilk girişte Google
+        Authenticator kaydı zorunludur.
+      </p>
       {notice && (
         <div className="mt-4">
           <Alert kind={notice.kind}>{notice.text}</Alert>

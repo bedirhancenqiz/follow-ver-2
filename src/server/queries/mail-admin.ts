@@ -4,10 +4,25 @@ import { DEFAULT_MAIL_TEMPLATES } from "@/lib/mail/default-templates";
 import { prisma } from "@/lib/prisma";
 
 export const getMailSettingsRow = cache(async () => {
-  return (
-    (await prisma.mailSettings.findUnique({ where: { id: "default" } })) ??
-    (await prisma.mailSettings.create({ data: { id: "default" } }))
-  );
+  const row =
+    (await prisma.mailSettings.findUnique({
+      where: { id: "default" },
+      select: {
+        useEnvFallback: true,
+        smtpHost: true,
+        smtpPort: true,
+        smtpSecure: true,
+        smtpUser: true,
+        smtpFrom: true,
+        allowedDomains: true,
+        brandName: true,
+        accentColor: true,
+        footerText: true,
+        smtpPassword: true,
+      },
+    })) ?? (await prisma.mailSettings.create({ data: { id: "default" } }));
+  const { smtpPassword, ...safe } = row;
+  return { ...safe, smtpPasswordSet: Boolean(smtpPassword) };
 });
 
 export async function listMailTemplates() {

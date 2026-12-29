@@ -7,6 +7,7 @@ import { CLIENT_IP_HEADER, createIpGuard } from "./src/server/ip-guard";
 import { initRealtime } from "./src/server/realtime";
 import { startScheduler } from "./src/server/scheduler";
 import { log } from "./src/lib/log";
+import { HTTP_RULE, checkRateLimit } from "./src/server/rate-limit";
 
 // Tek Node sureci: Next.js ve Socket.io ayni HTTP sunucusunu (ve portu) paylasir.
 const dev = process.env.NODE_ENV !== "production";
@@ -66,6 +67,18 @@ app.prepare().then(() => {
       res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
       res.end("Erişim yalnızca şirket ağından yapılabilir.");
       return;
+    }
+    const url = req.url ?? "";
+    if (!url.startsWith("/api/health") && !url.startsWith("/_next/")) {
+      const limit = checkRateLimit(`http:${ip ?? "unknown"}`, HTTP_RULE);
+      if (!limit.ok) {
+        res.writeHead(429, {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Retry-After": String(limit.retryAfterSeconds),
+        });
+        res.end("Çok fazla istek. Lütfen biraz sonra tekrar deneyin.");
+        return;
+      }
     }
     // Cozulen IP'yi proxy katmanina tasi; disaridan gelen ayni isimli baslik daima ezilir.
     if (ip) req.headers[CLIENT_IP_HEADER] = ip;

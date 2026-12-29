@@ -3,6 +3,8 @@ import { getToken } from "@auth/core/jwt";
 import { Server as IOServer } from "socket.io";
 import { prisma } from "@/lib/prisma";
 import { log } from "@/lib/log";
+import { SOCKET_RULE, checkRateLimit } from "@/server/rate-limit";
+import { CLIENT_IP_HEADER } from "@/server/ip-guard";
 import {
   MESSAGE_DELETED_EVENT,
   MESSAGE_EVENT,
@@ -118,7 +120,15 @@ export function initRealtime(
   const io = new IOServer(httpServer, {
     // Ag kisiti: Socket.io kendi isteklerini Next'ten once yakaladigi icin
     // server.ts'teki IP guard calismaz, ayni kontrol burada tekrarlanir.
-    allowRequest: (req, callback) => callback(null, options.isRequestAllowed(req)),
+    allowRequest: (req, callback) => {
+      if (!options.isRequestAllowed(req)) return callback(null, false);
+      const ip =
+        (typeof req.headers[CLIENT_IP_HEADER] === "string" && req.headers[CLIENT_IP_HEADER]) ||
+        req.socket.remoteAddress ||
+        "unknown";
+      const limit = checkRateLimit(`socket:${ip}`, SOCKET_RULE);
+      callback(null, limit.ok);
+    },
     serveClient: false,
     // Sirket agi; baska origin'den baglanti beklenmez.
     cors: { origin: false },
@@ -133,11 +143,12 @@ export function initRealtime(
       // Cookie tek basina yetmez: pasife alinan hesap baglanamaz.
       const user = await prisma.user.findUnique({
         where: { id: userId },
-        select: { id: true, name: true, isActive: true, sessionVersion: true },
+        select: { id: true, name: true, isActive: true, sessionVersion: true, totpEnabled: true },
       });
       if (!user?.isActive) return next(new Error("unauthorized"));
       // Sifre degistikten sonra eski oturumun cookie'siyle baglanilamaz (bkz. src/lib/dal.ts).
       if (user.sessionVersion !== identity.sessionVersion) return next(new Error("unauthorized"));
+      if (!user.totpEnabled) return next(new Error("unauthorized"));
 
       const memberships = await prisma.projectMember.findMany({
         where: { userId },
@@ -181,6 +192,7 @@ export function initRealtime(
 
     // "Yazıyor..." yalnizca uye olunan projenin odasina, gonderen haric iletilir.
     socket.on(TYPING_EVENT, (projectId: unknown) => {
+      if (!checkRateLimit(`typing:${data.userId}`, { limit: 20, windowMs: 10_000 }).ok) return;
       if (typeof projectId !== "string" || !data.projectIds.has(projectId)) return;
       socket.to(projectRoom(projectId)).emit(TYPING_EVENT, {
         projectId,

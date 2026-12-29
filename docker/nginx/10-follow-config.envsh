@@ -15,7 +15,15 @@ DST=/etc/nginx/templates
 mkdir -p "$DST"
 cp "$SRC"/default.conf.template "$DST"/
 
-if [ "${ENABLE_HTTPS:-false}" = "true" ]; then
+if [ "${ENABLE_HTTPS:-true}" = "true" ]; then
+  CERT=${SSL_CERT_FILE:-/etc/nginx/certs/server.crt}
+  KEY=${SSL_KEY_FILE:-/etc/nginx/certs/server.key}
+  if [ ! -f "$CERT" ] || [ ! -f "$KEY" ]; then
+    echo "nginx: sertifika yok, kendinden imzali uretiliyor"
+    mkdir -p /etc/nginx/certs
+    openssl req -x509 -nodes -newkey rsa:2048 -days 825 \
+      -keyout "$KEY" -out "$CERT" -subj "/CN=follow.local" >/dev/null 2>&1
+  fi
   cp "$SRC"/https.conf.template "$DST"/
   echo "nginx: HTTPS acik (sertifika: ${SSL_CERT_FILE:-/etc/nginx/certs/server.crt}); HTTP istekleri HTTPS'e yonlendirilir"
   # Host'ta yayinlanan HTTPS portu 443 degilse yonlendirme adresine eklenir.

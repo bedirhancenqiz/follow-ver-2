@@ -95,8 +95,20 @@ export function clearRateLimits(): void {
 
 // ---------- Kurallar ----------
 
-/** Giris: aym e-posta/IP icin 5 dakikada 5 deneme. */
+/** Giris: IP ve IP+e-posta icin 5 dakikada 5 deneme. Yalnizca e-posta anahtari yok: baskasinin hesabi kilitlenemesin. */
 export const LOGIN_RULE: RateLimitRule = { limit: 5, windowMs: 5 * 60_000 };
+
+/** Genel HTTP: IP basina dakikada 300 istek. */
+export const HTTP_RULE: RateLimitRule = { limit: 300, windowMs: 60_000 };
+
+/** Socket.io el sikismasi: IP basina dakikada 30. */
+export const SOCKET_RULE: RateLimitRule = { limit: 30, windowMs: 60_000 };
+
+/** Ayni aliciya saatte en fazla 30 e-posta. */
+export const MAIL_SEND_RULE: RateLimitRule = { limit: 30, windowMs: 60 * 60_000 };
+
+/** TOTP denemesi. */
+export const TOTP_RULE: RateLimitRule = { limit: 8, windowMs: 15 * 60_000 };
 
 /** Sifre sifirlama istegi: e-posta bombardimanini engeller. */
 export const PASSWORD_RESET_RULE: RateLimitRule = { limit: 3, windowMs: 15 * 60_000 };

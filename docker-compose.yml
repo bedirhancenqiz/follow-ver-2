@@ -1,6 +1,12 @@
+# Yerel gelistirme: yalnizca PostgreSQL.
+# Uygulama `npm run dev` ile calisir. Uretim kurulumu icin docker-compose.prod.yml kullanin;
+# bu dosyayla app/nginx ayaga kaldirmak desteklenmez (yanlis compose ile kurulum riski).
+#
+# Kullanim (follow/ icinde):  docker compose up -d postgres
+
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.8-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-follow}
@@ -15,58 +21,9 @@ services:
       retries: 10
     ports:
       # Yalnizca sunucunun kendi loopback arayuzune baglanir; dis agdan erisilemez.
-      # Gelistirmede `npm run dev` bu adrese baglanir.
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
-
-  app:
-    build: .
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      NODE_ENV: production
-      DATABASE_URL: postgresql://${POSTGRES_USER:-follow}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-follow}?schema=public
-      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET gerekli}
-      APP_URL: ${APP_URL:-http://localhost}
-      AUTH_URL: ${APP_URL:-http://localhost}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      ADMIN_NAME: ${ADMIN_NAME:-}
-      UPLOAD_DIR: /data/uploads
-      ALLOWED_NETWORKS: ${ALLOWED_NETWORKS:-}
-      # X-Forwarded-For'a sadece bu aglardan (nginx konteyneri) gelen isteklerde guvenilir.
-      TRUST_PROXY: ${TRUST_PROXY:-172.16.0.0/12}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_SECURE: ${SMTP_SECURE:-false}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM: ${SMTP_FROM:-Follow <follow@localhost>}
-      DUE_REMINDER_HOUR: ${DUE_REMINDER_HOUR:-8}
-      DUE_REMINDERS: ${DUE_REMINDERS:-on}
-    volumes:
-      - uploads:/data/uploads
-    # Port yayinlanmaz: yalnizca nginx uzerinden erisilir.
-
-  nginx:
-    image: nginx:1.27-alpine
-    restart: unless-stopped
-    depends_on:
-      - app
-    environment:
-      ALLOWED_NETWORKS: ${ALLOWED_NETWORKS:-}
-      ENABLE_HTTPS: "false"
-    ports:
-      # BIND_ADDR ile yalnizca ic aga bakan arayuze baglanabilir (ör. 10.0.0.5)
-      - "${BIND_ADDR:-0.0.0.0}:${HTTP_PORT:-80}:80"
-    volumes:
-      # Sablonlar ve allow/deny ureten betik uretimle ortaktir (bkz. docker-compose.prod.yml).
-      - ./docker/nginx/templates:/etc/nginx/templates-src:ro
-      - ./docker/nginx/proxy.inc:/etc/nginx/proxy.inc:ro
-      - ./docker/nginx/security-headers.inc:/etc/nginx/security-headers.inc:ro
-      - ./docker/nginx/10-follow-config.envsh:/docker-entrypoint.d/10-follow-config.envsh:ro
+    mem_limit: 512m
+    cpus: 1.0
 
 volumes:
   pgdata:
-  uploads:

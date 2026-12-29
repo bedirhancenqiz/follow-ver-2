@@ -49,38 +49,30 @@ export function invitationMail(opts: {
   };
 }
 
-export function accountCreatedMail(opts: {
-  to: string;
-  name: string;
-  tempPassword: string;
-}): MailMessage {
+export function accountCreatedMail(opts: { to: string; name: string }): MailMessage {
   const link = appUrl("/login");
   return {
     to: opts.to,
     subject: "Follow hesabınız oluşturuldu",
-    text: `Merhaba ${opts.name},\n\nFollow hesabınız oluşturuldu.\nGiriş: ${link}\nE-posta: ${opts.to}\nGeçici şifre: ${opts.tempPassword}\n\nİlk girişten sonra şifrenizi değiştirmenizi öneririz.`,
+    text: `Merhaba ${opts.name},\n\nFollow hesabınız oluşturuldu.\nGiriş: ${link}\nE-posta: ${opts.to}\n\nİlk girişte şifrenizi değiştirmeniz istenecek. Şifrenizi yöneticiniz ayrı bir kanaldan iletir.`,
     html: layout(
       "Follow hesabınız oluşturuldu",
       `<p>Merhaba ${escapeHtml(opts.name)},</p><p>Follow hesabınız oluşturuldu.</p>
-<p>E-posta: <b>${escapeHtml(opts.to)}</b><br>Geçici şifre: <b>${escapeHtml(opts.tempPassword)}</b></p>
-<p><a href="${link}">Giriş yap</a></p><p style="${MUTED_STYLE}">İlk girişten sonra şifrenizi değiştirmenizi öneririz.</p>`,
+<p>E-posta: <b>${escapeHtml(opts.to)}</b></p>
+<p><a href="${link}">Giriş yap</a></p><p style="${MUTED_STYLE}">İlk girişte şifrenizi değiştirmeniz istenecek. Şifrenizi yöneticiniz ayrı bir kanaldan iletir.</p>`,
     ),
   };
 }
 
-export function passwordResetMail(opts: {
-  to: string;
-  name: string;
-  tempPassword: string;
-}): MailMessage {
+export function passwordResetMail(opts: { to: string; name: string }): MailMessage {
   return {
     to: opts.to,
     subject: "Follow şifreniz sıfırlandı",
-    text: `Merhaba ${opts.name},\n\nŞifreniz yönetici tarafından sıfırlandı.\nYeni geçici şifre: ${opts.tempPassword}\nGiriş: ${appUrl("/login")}`,
+    text: `Merhaba ${opts.name},\n\nŞifreniz yönetici tarafından sıfırlandı. Yeni şifreyi yöneticiniz ayrı bir kanaldan iletir.\nGiriş: ${appUrl("/login")}\nİlk girişte şifrenizi değiştirmeniz istenecek.`,
     html: layout(
       "Şifreniz sıfırlandı",
-      `<p>Merhaba ${escapeHtml(opts.name)},</p><p>Şifreniz yönetici tarafından sıfırlandı.</p>
-<p>Yeni geçici şifre: <b>${escapeHtml(opts.tempPassword)}</b></p><p><a href="${appUrl("/login")}">Giriş yap</a></p>`,
+      `<p>Merhaba ${escapeHtml(opts.name)},</p><p>Şifreniz yönetici tarafından sıfırlandı. Yeni şifreyi yöneticiniz ayrı bir kanaldan iletir.</p>
+<p><a href="${appUrl("/login")}">Giriş yap</a></p><p style="${MUTED_STYLE}">İlk girişte şifrenizi değiştirmeniz istenecek.</p>`,
     ),
   };
 }

@@ -66,6 +66,17 @@ describe("bağlantı şeması denetimi", () => {
   it("uygulama içi göreli bağlantı kurulur", () => {
     expect(render("[görev](/projects/1)")).toContain('href="/projects/1"');
   });
+
+  it("protokol-göreli // bağlantı üretilmez", () => {
+    const html = render("[tıkla](//evil.example/phish)");
+    expect(html).not.toContain("<a ");
+    expect(html).not.toContain('href="//evil.example');
+  });
+
+  it("bağlantı metninden farklı hedef görünür yazılır", () => {
+    const html = render("[intranet](https://evil.example/login)");
+    expect(html).toContain("https://evil.example/login");
+  });
 });
 
 describe("mention render", () => {
