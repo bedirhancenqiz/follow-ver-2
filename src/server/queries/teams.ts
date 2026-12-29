@@ -1,3 +1,4 @@
+import type { Role } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export type TeamOption = { id: string; name: string; color: string };
@@ -19,7 +20,24 @@ export async function loadMyTeamIds(userId: string): Promise<string[]> {
   return rows.map((row) => row.teamId);
 }
 
-/** Yonetici "Birimler" ekrani: birimler, uyeleri (salt okunur) ve acik gorev sayilari. */
+export type TeamAssignableUser = {
+  id: string;
+  name: string;
+  email: string;
+  isActive: boolean;
+  role: Role;
+};
+
+/** Birimler ekranindaki uye secici: silinmemis hesaplar. */
+export async function loadUsersForTeamAdmin(): Promise<TeamAssignableUser[]> {
+  return prisma.user.findMany({
+    where: { deletedAt: null },
+    orderBy: [{ isActive: "desc" }, { name: "asc" }],
+    select: { id: true, name: true, email: true, isActive: true, role: true },
+  });
+}
+
+/** Yonetici "Birimler" ekrani: birimler, uyeleri ve acik gorev sayilari. */
 export async function loadTeamsForAdmin() {
   const [teams, openCounts] = await Promise.all([
     prisma.team.findMany({

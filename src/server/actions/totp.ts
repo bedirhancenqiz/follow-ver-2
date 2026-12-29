@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireTotpEnrollment } from "@/lib/dal";
-import { signOut } from "@/lib/auth";
+import { unstable_update } from "@/lib/auth";
 import { openSecret, sealSecret } from "@/lib/secret-box";
 import { generateTotpSecret, totpUri, verifyTotp } from "@/lib/totp";
 import {
@@ -12,7 +12,6 @@ import {
   logRateLimited,
   tooManyAttemptsMessage,
 } from "@/server/rate-limit";
-import { disconnectUser } from "@/server/realtime";
 
 export type TotpState = {
   ok?: boolean;
@@ -78,9 +77,9 @@ export async function confirmTotpAction(_prev: TotpState, formData: FormData): P
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { totpEnabled: true, sessionVersion: { increment: 1 } },
+    data: { totpEnabled: true },
   });
-  disconnectUser(user.id);
-  await signOut({ redirect: false });
-  redirect("/login?ok=2fa");
+  // JWT'deki tfa bayragi guncellenmezse proxy /setup-2fa'da tutar.
+  await unstable_update({});
+  redirect(user.mustChangePassword ? "/profile" : "/");
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/layout/brand-logo";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -11,12 +12,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="h-1.5 w-full bg-gradient-to-r from-[var(--color-primary)] via-[var(--color-accent)] to-[var(--color-primary-hover)]" />
         <div className="p-8">
           <Link href="/login" className="mb-6 flex items-center gap-3">
-            <span
-              aria-hidden
-              className="font-heading flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary)] text-base font-extrabold text-white shadow-sm"
-            >
-              F
-            </span>
+            <BrandLogo size={40} />
             <span className="flex flex-col leading-tight">
               <span className="font-heading text-xl font-extrabold tracking-tight">Follow</span>
               <span className="text-[11px] font-semibold tracking-[0.12em] text-[var(--color-primary)] uppercase">

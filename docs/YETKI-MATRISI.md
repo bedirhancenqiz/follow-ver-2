@@ -131,11 +131,12 @@ Testler: `tests/authz/user-delete.test.ts`.
 
 ### Birimler
 
-Birim (`Team`) sistem genelidir ve yalnızca ADMIN tarafından yönetilir. `/admin/teams` yalnızca
-birim oluşturma/düzenleme/silme içindir; **kimin hangi birimde olduğu `/admin/users` sayfasından**
-belirlenir: davet ve doğrudan oluşturma formlarında birim seçilir, mevcut kullanıcının birimleri
-satırından düzenlenir (`setUserTeamsAction`). Davette seçilen birimler `Invitation.teamIds`
-içinde saklanır ve davetli kayıt olunca eklenir; o arada silinen birim atlanır.
+Birim (`Team`) sistem genelidir ve yalnızca ADMIN tarafından yönetilir. `/admin/teams` birim
+oluşturma/düzenleme/silme ve **birime kullanıcı atama** (`setTeamMembersAction`) içindir.
+Aynı üyelik `/admin/users` sayfasından da belirlenir: davet ve doğrudan oluşturma formlarında
+birim seçilir, mevcut kullanıcının birimleri satırından düzenlenir (`setUserTeamsAction`).
+Davette seçilen birimler `Invitation.teamIds` içinde saklanır ve davetli kayıt olunca eklenir;
+o arada silinen birim atlanır. ADMIN, süper yönetici hesabının birim üyeliğini değiştiremez.
 Birim **adları** herkese görünür (görev formu ve filtrelerde seçilir); **üye listesi** yalnızca
 yönetici ekranlarındadır.
 
@@ -150,19 +151,19 @@ Testler: `tests/authz/teams.test.ts`.
 
 ## 9. Ağ ve oturum
 
-| Durum                                       | Beklenen                                    |
-| ------------------------------------------- | ------------------------------------------- |
-| İzinli olmayan IP → nginx                   | 403                                         |
-| İzinli olmayan IP → uygulama (`server.ts`)  | 403                                         |
-| İzinli olmayan IP → `src/proxy.ts`          | 403                                         |
-| İzinli olmayan IP → socket.io el sıkışma    | 403                                         |
-| Oturumsuz istek                             | `/login`'e yönlenir                         |
-| TOTP kurulmamış oturum                      | `/setup-2fa`'ya yönlenir; uygulama kapalı   |
-| Pasife alınan kullanıcının açık oturumu     | Bir sonraki istekte `/login?error=disabled` |
-| Şifresi değişen kullanıcının eski oturumu   | Bir sonraki istekte `/login?error=session`  |
-| Pasif / şifresi değişen kullanıcının soketi | Hemen kapatılır                             |
-| Projeden çıkarılan üyenin soketi            | Proje odasından hemen çıkarılır             |
-| Üretimde `ALLOWED_NETWORKS` boş             | Uygulama başlamaz                           |
+| Durum                                       | Beklenen                                                                                     |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| İzinli olmayan IP → nginx                   | 403                                                                                          |
+| İzinli olmayan IP → uygulama (`server.ts`)  | 403                                                                                          |
+| İzinli olmayan IP → `src/proxy.ts`          | 403                                                                                          |
+| İzinli olmayan IP → socket.io el sıkışma    | 403                                                                                          |
+| Oturumsuz istek                             | `/login`'e yönlenir                                                                          |
+| TOTP kurulmamış oturum                      | `/setup-2fa`'ya yönlenir; uygulama kapalı                                                    |
+| Pasife alınan kullanıcının açık oturumu     | Bir sonraki istekte `/login?error=disabled`                                                  |
+| Şifresi değişen kullanıcının eski oturumu   | Bir sonraki istekte `/login?error=session` (şifreyi değiştiren oturum JWT yenilenerek kalır) |
+| Pasif / şifresi değişen kullanıcının soketi | Hemen kapatılır                                                                              |
+| Projeden çıkarılan üyenin soketi            | Proje odasından hemen çıkarılır                                                              |
+| Üretimde `ALLOWED_NETWORKS` boş             | Uygulama başlamaz                                                                            |
 
 > **E-posta ile gönderme (8B):** alıcı olarak yalnızca projenin **aktif üyeleri** seçilebilir;
 > serbest adresler `MAIL_ALLOWED_DOMAINS` tanımlıysa o alan adlarıyla sınırlıdır. Toplu gönderimde

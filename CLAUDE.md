@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Bağlam
 
-10 kişilik bir ekip, görev atama ve takibi. Ekibin ortak bir haberleşme aracı yok; bu uygulama
+Yaklaşık 200 kişilik bir ekip, görev atama ve takibi. Ekibin ortak bir haberleşme aracı yok; bu uygulama
 hem görev takibi hem de temel iletişim aracı olacak. Şirket sunucusunda (on-prem)
 Docker ile çalışacak. Uygulamaya SADECE şirket ağından (LAN/VPN) erişilebilir;
 internete açılmaz. İnternete çıkış varsayılmaz; harici SaaS kullanılmaz.
@@ -230,11 +230,12 @@ Yeni sayfalar `src/components/ui/page-header.tsx`'teki `PageHeader` (üst satır
   projeleri görür (üye olmayana 404). Proje oluşturma ADMIN'de; üye yönetimi, arşivleme
   ve proje silme OWNER'da; görev ekleme/düzenleme tüm üyelerde; görevi oluşturan veya OWNER siler
 - **Birimler (`Team`, arayüzde "Birim"):** sistem geneli, yalnızca ADMIN yönetir. `/admin/teams`
-  (`src/server/actions/teams.ts`) yalnızca birim oluşturur/düzenler/siler; **birim üyeliği
-  `/admin/users` sayfasından** verilir: davet ve doğrudan oluşturma formlarında birim seçilir,
-  mevcut kullanıcının birimleri satırından düzenlenir (`setUserTeamsAction`,
-  `src/server/actions/users.ts`). Üyelik yazan her yer `syncUserTeams()` (`src/server/teams.ts`)
-  kullanır; davetteki seçim `Invitation.teamIds`'te durur ve kabulde eklenir. Görev kişiye, birime ya da ikisine birden atanabilir
+  (`src/server/actions/teams.ts`) birim oluşturur/düzenler/siler ve **birime kullanıcı atar**
+  (`setTeamMembersAction`). Aynı üyelik `/admin/users` sayfasından da verilir: davet ve doğrudan
+  oluşturma formlarında birim seçilir, mevcut kullanıcının birimleri satırından düzenlenir
+  (`setUserTeamsAction`, `src/server/actions/users.ts`). Kullanıcı tarafı `syncUserTeams()`,
+  birim tarafı `syncTeamMembers()` (`src/server/teams.ts`) kullanır; davetteki seçim
+  `Invitation.teamIds`'te durur ve kabulde eklenir. Görev kişiye, birime ya da ikisine birden atanabilir
   (`Task.teamId`). Birime atamada `notifyTeam()` (`src/server/notifications.ts`) birimin **aktif
   ve projeye üye** kişilerine bildirim + e-posta gönderir; birim üyeliği proje erişimi vermez.
   Birim seçiliyse açıklamadaki `@mention` otomatik atama yapmaz. Filtre değerleri
@@ -287,12 +288,14 @@ Yeni sayfalar `src/components/ui/page-header.tsx`'teki `PageHeader` (üst satır
   (dal.ts kullanıcıyı her istekte DB'den okur → /logout → /login?error=disabled)
 - **İki aşamalı doğrulama zorunludur:** şifre doğruysa TOTP kurulu hesapta Google Authenticator
   kodu istenir; kurulu değilse oturum yalnızca `/setup-2fa` açar, QR okutulmadan uygulamaya
-  girilemez. Kayıt bitince oturum kapanır, giriş şifre + kod ile yapılır. Kullanıcı 2FA kapatamaz;
-  yönetici `/admin/users` üzerinden sıfırlar (`resetUserTotpAction`)
-- **Şifre değişince hesabın tüm oturumları düşer:** `User.sessionVersion` giriş anında JWT'ye
+  girilemez. Kayıt bitince oturum açık kalır; JWT `tfa` bayrağı `unstable_update` ile DB'den
+  yenilenir. Sonraki girişlerde şifre + kod istenir. Kullanıcı 2FA kapatamaz; yönetici
+  `/admin/users` üzerinden sıfırlar (`resetUserTotpAction`)
+- **Şifre değişince diğer oturumlar düşer:** `User.sessionVersion` giriş anında JWT'ye
   (`token.sv`) yazılır, `dal.ts` ve socket el sıkışması DB'dekiyle karşılaştırır. Şifreyi
   değiştiren her yol (`changePasswordAction`, yönetici sıfırlaması, bağlantıyla sıfırlama)
-  `sessionVersion: { increment: 1 }` yapmak zorundadır; kendi şifresini değiştiren de yeniden girer
+  `sessionVersion: { increment: 1 }` yapmak zorundadır. Kendi şifresini değiştiren oturum
+  içeride kalır (`unstable_update` JWT'yi yeni `sv` ile yeniler); bir sonraki girişte yeni şifre geçerlidir
 - **Giriş hız sınırı `authorize()` içinde sayılır** (`src/lib/auth.ts`), form action'ında değil:
   Auth.js'in `/api/auth/callback/credentials` ucu doğrudan çağrılabildiği için sayım tek yerde
   durmalıdır. `loginAction` yalnızca `peekRateLimit` ile ön kontrol yapar
@@ -397,7 +400,7 @@ server.ts                  custom HTTP server (IP guard + Next handler + Socket.
 src/proxy.ts               Next proxy: IP kontrolü (403) + iyimser oturum kontrolü
 src/server/                IP/CIDR yardımcıları, IP guard, ek dosya kaydetme
 src/server/tasks.ts        createTaskWithNextNumber (sıralı görev no + kanban position)
-src/server/teams.ts        existingTeamIds + syncUserTeams (birim üyeliğinin tek yazım yeri)
+src/server/teams.ts        existingTeamIds/UserIds + syncUserTeams/syncTeamMembers (üyelik yazımı)
 src/server/notifications.ts createNotifications + atama/mention/durum tetikleyicileri
 src/server/activity.ts     logActivity + fieldChange (aktivite kaydının tek girişi)
 src/server/due-reminders.ts Vade hatırlatma turu (yarın biten / gecikmiş, idempotent)
@@ -410,7 +413,7 @@ src/server/queries/dashboard.ts Panel istatistikleri, loadMemberProjectIds, kiş
 src/server/queries/workspace.ts Projeler-arası /tasks görevleri + filtre ayrıştırma
 src/server/queries/calendar.ts  Takvim sahipleri (renk ataması) + ay penceresindeki görevler
 src/server/queries/team.ts      Ekip ekranı: kişi başı durum dağılımı
-src/server/queries/teams.ts     Birim seçenekleri, "birimlerim", yönetici birim listesi
+src/server/queries/teams.ts     Birim seçenekleri, "birimlerim", yönetici birim/üye listesi
 src/server/queries/notifications.ts Zil verisi (son 20 + okunmamış sayısı)
 src/components/layout/    AppShell (sol menü / mobil şerit), tema düğmesi, bildirim zili, menü simgeleri
 src/components/ui/        Ortak parçalar: Button, Input, Badge, Avatar, Alert, Modal, Chip, Checkbox,
@@ -455,11 +458,12 @@ scripts/make-cert.sh       İç ağ için kendinden imzalı HTTPS sertifikası �
 scripts/backup.sh          pg_dump + uploads tar'ı, tarihli, BACKUP_KEEP_DAYS gün saklar
 scripts/restore.sh         Yedekten geri yükleme (onay ister, app'i durdurur)
 docs/KURULUM.md            Sunucuya kurulum (Türkçe)
+docs/KAPASITE.md           ~200 kullanıcı: sunucu, hız sınırı, havuz, kota
 docs/YETKI-MATRISI.md      Rol × kaynak × işlem matrisi (tests/authz/ ile eşleşir)
 docs/GUVENLIK.md           Güvenlik kontrol listesi ve denetim sonucu
 docs/follow-handoff/       Tasarım teslim paketi: SPEC.md, reference/ (çalışan kopya), screens/
 design/                    Tasarım aracının özgün HTML çıktısı (lint/format/tsc dışında)
-src/server/rate-limit.ts   Bellek içi kayan pencere (giriş, davet, sıfırlama, token)
+src/server/rate-limit.ts   Bellek içi kayan pencere (HTTP, soket, giriş, davet, e-posta)
 src/server/file-signature.ts Magic bytes doğrulaması (uzantı tek başına yetmez)
 tests/                     Vitest: unit/ (DB'siz) + authz/ (TEST_DATABASE_URL ister)
 e2e/                       Playwright: 6 kritik akış (Mailpit ile e-posta)

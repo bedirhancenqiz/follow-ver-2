@@ -50,15 +50,20 @@ sıfırlanır; amaç otomatik deneme saldırılarını yavaşlatmaktır.
 
 | İşlem                          | Sınır          | Anahtar                                |
 | ------------------------------ | -------------- | -------------------------------------- |
+| Genel HTTP                     | Dakikada 600   | istemci IP                             |
+| Socket.io el sıkışması         | Dakikada 120   | istemci IP                             |
 | Giriş                          | 5 dakikada 5   | e-posta **ve** IP (ikisi ayrı sayılır) |
 | Şifre sıfırlama isteği         | 15 dakikada 3  | e-posta **ve** IP                      |
-| Davet gönderme                 | Saatte 20      | yönetici id'si                         |
+| Davet gönderme                 | Saatte 80      | yönetici id'si                         |
 | Davet/sıfırlama token'ı deneme | 15 dakikada 10 | IP                                     |
+| Tüm e-posta                    | Saatte 4000    | sistem                                 |
+
+200 kullanıcı hedefi ve sunucu boyutu `docs/KAPASITE.md` içindedir.
 
 Doğru şifreyle giriş sayacı sıfırlar. Sınır aşıldığında `log.warn("hız sınırı aşıldı")`
 düşer — saldırı tespiti için.
 
-**Test:** `tests/unit/rate-limit.test.ts` (8 test), `e2e/01-login.spec.ts`.
+**Test:** `tests/unit/rate-limit.test.ts` (11 test), `e2e/01-login.spec.ts`.
 
 ## 5. CSRF
 
@@ -199,7 +204,8 @@ JWT oturumu 7 gün geçerli ve şifre değişse de düşmüyordu: hesabı ele ge
 şifresini değiştirdikten sonra da içeride kalıyordu. `User.sessionVersion` eklendi; giriş
 anındaki değer JWT'ye yazılır, `dal.ts` her istekte veritabanındakiyle karşılaştırır. Şifre
 değiştirme, yönetici sıfırlaması ve bağlantıyla sıfırlama bu sayıyı artırır → hesabın **tüm**
-oturumları (ve açık soketleri) düşer. Kendi şifresini değiştiren kullanıcı da yeniden giriş yapar.
+oturumları (ve açık soketleri) düşer. Kendi şifresini değiştiren oturum JWT yenilenerek içeride kalır;
+bir sonraki girişte yeni şifre geçerlidir.
 
 Alan eklenmeden önce üretilmiş token'larda değer yoktur ve 0 sayılır; güncelleme sırasında
 kimsenin oturumu düşmez.

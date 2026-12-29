@@ -15,8 +15,13 @@ import { Alert } from "@/components/ui/alert";
 
 export const metadata: Metadata = { title: "Profil — Follow" };
 
-export default async function ProfilePage() {
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ok?: string }>;
+}) {
   const user = await requireUser();
+  const { ok } = await searchParams;
   const security = await prisma.user.findUnique({
     where: { id: user.id },
     select: { totpEnabled: true, mustChangePassword: true },
@@ -29,6 +34,7 @@ export default async function ProfilePage() {
         title="Profil"
         description="Adınızı, avatarınızı ve şifrenizi buradan güncelleyebilirsiniz."
       />
+      {ok === "password" && <Alert kind="success">Şifreniz güncellendi.</Alert>}
       {security?.mustChangePassword && (
         <Alert kind="error">
           Yönetici geçici şifre verdi. Devam etmek için şifrenizi değiştirin.

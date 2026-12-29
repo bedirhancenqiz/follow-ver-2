@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  HTTP_RULE,
   LOGIN_RULE,
+  MAIL_GLOBAL_RULE,
   checkRateLimit,
   clearRateLimits,
   peekRateLimit,
@@ -74,6 +76,13 @@ describe("kayan pencere", () => {
     expect(checkRateLimit("login:x", rule).ok).toBe(false);
     resetRateLimit("login:x");
     expect(checkRateLimit("login:x", rule).ok).toBe(true);
+  });
+});
+
+describe("200 kullanıcı sınırları", () => {
+  it("genel HTTP ve e-posta tavanı ofis kullanımını kesmez", () => {
+    expect(HTTP_RULE).toEqual({ limit: 600, windowMs: 60_000 });
+    expect(MAIL_GLOBAL_RULE).toEqual({ limit: 4000, windowMs: 60 * 60_000 });
   });
 });
 

@@ -1,6 +1,6 @@
 # Follow — Ekip içi iş takip ve haberleşme
 
-10 kişilik ekip için görev atama/takibi ve temel iletişim uygulaması. Şirket sunucusunda (on-prem)
+Yaklaşık 200 kişilik ekip için görev atama/takibi ve temel iletişim uygulaması. Şirket sunucusunda (on-prem)
 Docker ile çalışır; yalnızca şirket ağından (LAN/VPN) erişilir, internete açılmaz.
 
 > **Proje kökü bu klasördür (`follow/`).** Bu dosyadaki tüm komutlar `follow/` içinde
@@ -49,6 +49,8 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 Açılışta migration'lar otomatik uygulanır (`prisma migrate deploy`) ve `ADMIN_EMAIL` / `ADMIN_PASSWORD`
 tanımlıysa ilk yönetici hesabı oluşturulur. Uygulamaya `http://<BIND_ADDR>:<HTTP_PORT>` üzerinden erişilir.
+
+Yaklaşık 200 kullanıcı için sunucu boyutu, hız sınırları ve kotalar: [docs/KAPASITE.md](docs/KAPASITE.md).
 
 ## Yerel geliştirme
 

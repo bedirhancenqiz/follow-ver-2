@@ -9,13 +9,15 @@ Uygulama internete açılmaz; yalnızca şirket ağından (LAN/VPN) erişilir.
 
 ## 1. Gereksinimler
 
-| Bileşen | En az                                  |
-| ------- | -------------------------------------- |
-| İşlemci | 2 CPU                                  |
-| Bellek  | 4 GB RAM                               |
-| Disk    | 20 GB (veritabanı + yüklenen dosyalar) |
-| İşletim | Docker çalıştıran herhangi bir Linux   |
-| Docker  | Docker Engine 24+ ve Docker Compose v2 |
+| Bileşen | En az                                           |
+| ------- | ----------------------------------------------- |
+| İşlemci | 8 CPU (yaklaşık 200 kullanıcı)                  |
+| Bellek  | 16 GB RAM                                       |
+| Disk    | 100 GB (veritabanı + yüklenen dosyalar + yedek) |
+| İşletim | Docker çalıştıran herhangi bir Linux            |
+| Docker  | Docker Engine 24+ ve Docker Compose v2          |
+
+Ayrıntılı hız sınırları, havuz ve kota: [KAPASITE.md](KAPASITE.md).
 
 Docker kurulu mu:
 

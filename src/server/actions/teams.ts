@@ -3,13 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/dal";
-import { teamSchema, updateTeamSchema } from "@/lib/validation/teams";
+import { isSuperAdminRole } from "@/lib/roles";
+import { teamMembersSchema, teamSchema, updateTeamSchema } from "@/lib/validation/teams";
+import { existingUserIds, syncTeamMembers } from "@/server/teams";
 
 /**
- * Birim yonetimi (yalnizca sistem yoneticisi): birim olusturma/duzenleme/silme.
- * Kimin hangi birimde oldugu "Kullanicilar" ekranindan yonetilir (actions/users.ts,
- * setUserTeamsAction). Birim projeden bagimsizdir; goreve birim atamak proje uyelerinin
- * isidir (tasks.ts).
+ * Birim yonetimi (yalnizca sistem yoneticisi): birim olusturma/duzenleme/silme ve
+ * birime kullanici atama. Kullanici tarafindan atama "Kullanicilar" ekranindadir
+ * (setUserTeamsAction). Birim projeden bagimsizdir; goreve birim atamak proje
+ * uyelerinin isidir (tasks.ts).
  */
 
 export type TeamState = { ok?: boolean; error?: string; message?: string; stamp?: number };
@@ -81,4 +83,56 @@ export async function deleteTeamAction(teamId: string): Promise<void> {
   await requireAdmin();
   await prisma.team.deleteMany({ where: { id: teamId } });
   revalidateTeams();
+}
+
+/**
+ * Birimin uyelerini verilen listeyle esitler. Kullanicinin diger birimleri durur.
+ * ADMIN, SUPER_ADMIN hesabinin uyeligini degistiremez; mevcut kayit korunur.
+ */
+export async function setTeamMembersAction(
+  _prev: TeamState,
+  formData: FormData,
+): Promise<TeamState> {
+  const admin = await requireAdmin();
+  const parsed = teamMembersSchema.safeParse({
+    teamId: formData.get("teamId") ?? "",
+    userIds: formData.getAll("userIds").map(String),
+  });
+  if (!parsed.success) return fail(issue(parsed.error));
+
+  const team = await prisma.team.findUnique({
+    where: { id: parsed.data.teamId },
+    select: { id: true, name: true },
+  });
+  if (!team) return fail("Birim bulunamadı.");
+
+  const requested = await existingUserIds(parsed.data.userIds);
+  const actorIsSuper = isSuperAdminRole(admin.role);
+  const [requestedUsers, currentMembers] = await Promise.all([
+    requested.length === 0
+      ? Promise.resolve([])
+      : prisma.user.findMany({
+          where: { id: { in: requested } },
+          select: { id: true, role: true },
+        }),
+    prisma.teamMember.findMany({
+      where: { teamId: team.id },
+      select: { userId: true, user: { select: { role: true, deletedAt: true } } },
+    }),
+  ]);
+
+  const nextIds = requestedUsers
+    .filter((user) => actorIsSuper || user.role !== "SUPER_ADMIN")
+    .map((user) => user.id);
+  if (!actorIsSuper) {
+    for (const member of currentMembers) {
+      if (member.user.role === "SUPER_ADMIN" && !member.user.deletedAt) {
+        nextIds.push(member.userId);
+      }
+    }
+  }
+
+  await prisma.$transaction((tx) => syncTeamMembers(team.id, nextIds, tx));
+  revalidateTeams();
+  return { ok: true, message: `"${team.name}" üyeleri güncellendi.`, stamp: Date.now() };
 }

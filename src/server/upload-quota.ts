@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { avatarDir, uploadRoot } from "@/lib/uploads";
 
 const USER_QUOTA = Number.parseInt(process.env.UPLOAD_USER_QUOTA_MB ?? "200", 10) * 1024 * 1024;
-const TOTAL_QUOTA = Number.parseInt(process.env.UPLOAD_TOTAL_QUOTA_MB ?? "5120", 10) * 1024 * 1024;
+const TOTAL_QUOTA = Number.parseInt(process.env.UPLOAD_TOTAL_QUOTA_MB ?? "40960", 10) * 1024 * 1024;
 const MIN_FREE_BYTES = 200 * 1024 * 1024;
 
 async function dirSize(dir: string): Promise<number> {

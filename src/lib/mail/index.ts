@@ -1,5 +1,5 @@
 import { log } from "@/lib/log";
-import { MAIL_SEND_RULE, checkRateLimit } from "@/server/rate-limit";
+import { MAIL_GLOBAL_RULE, MAIL_SEND_RULE, checkRateLimit } from "@/server/rate-limit";
 import { resolveMailConfig } from "./config";
 import type { MailMessage, MailResult } from "./types";
 
@@ -45,7 +45,7 @@ export function appUrl(path = ""): string {
 export async function sendMail(msg: MailMessage): Promise<MailResult> {
   const recipient = msg.to.trim().toLowerCase();
   const perRecipient = checkRateLimit(`mail:to:${recipient}`, MAIL_SEND_RULE);
-  const global = checkRateLimit("mail:global", { limit: 200, windowMs: 60 * 60_000 });
+  const global = checkRateLimit("mail:global", MAIL_GLOBAL_RULE);
   if (!perRecipient.ok || !global.ok) {
     log.warn("e-posta hız sınırı", { to: recipient });
     return { sent: false, reason: "E-posta gönderim sınırına ulaşıldı" };

@@ -29,3 +29,30 @@ export async function syncUserTeams(
     });
   }
 }
+
+/** Silinmemis kullanici id'lerine indirger (tekrarlar ve silinmis hesaplar atilir). */
+export async function existingUserIds(ids: string[], client: Client = prisma): Promise<string[]> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return [];
+  const rows = await client.user.findMany({
+    where: { id: { in: unique }, deletedAt: null },
+    select: { id: true },
+  });
+  return rows.map((row) => row.id);
+}
+
+/** Birimin uyelerini verilen listeyle esitler (eksikler eklenir, fazlalar silinir). */
+export async function syncTeamMembers(
+  teamId: string,
+  userIds: string[],
+  client: Client = prisma,
+): Promise<void> {
+  const valid = await existingUserIds(userIds, client);
+  await client.teamMember.deleteMany({ where: { teamId, userId: { notIn: valid } } });
+  if (valid.length > 0) {
+    await client.teamMember.createMany({
+      data: valid.map((userId) => ({ teamId, userId })),
+      skipDuplicates: true,
+    });
+  }
+}

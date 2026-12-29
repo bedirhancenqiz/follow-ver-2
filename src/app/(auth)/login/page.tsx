@@ -11,12 +11,7 @@ const NOTICES: Record<string, { kind: "error" | "success"; text: string }> = {
     kind: "error",
     text: "Oturumunuz sonlandırıldı (şifre değişmiş olabilir). Yeniden giriş yapın.",
   },
-  password: { kind: "success", text: "Şifreniz güncellendi. Yeni şifrenizle giriş yapın." },
   reset: { kind: "success", text: "Şifreniz güncellendi. Yeni şifrenizle giriş yapabilirsiniz." },
-  "2fa": {
-    kind: "success",
-    text: "Google Authenticator kaydı tamamlandı. Şifreniz ve doğrulama kodunuzla giriş yapın.",
-  },
 };
 
 export default async function LoginPage({

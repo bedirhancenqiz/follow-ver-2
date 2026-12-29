@@ -6,7 +6,7 @@ Adım adım kurulum [KURULUM.md](KURULUM.md) içindedir.
 
 ## 1. Ne kuruluyor
 
-Follow, 10 kişilik ekibin görev takibi ve ekip içi yazışması için kullanacağı bir web
+Follow, yaklaşık 200 kişilik ekibin görev takibi ve ekip içi yazışması için kullanacağı bir web
 uygulamasıdır. Kullanıcılar tarayıcıdan erişir; istemciye kurulum yoktur.
 
 - **Yalnızca şirket ağından (LAN/VPN) erişilir, internete açılmaz.**
@@ -23,13 +23,13 @@ uygulamasıdır. Kullanıcılar tarayıcıdan erişir; istemciye kurulum yoktur.
 
 ## 2. Sunucu gereksinimi
 
-| Bileşen | En az                                  |
-| ------- | -------------------------------------- |
-| İşlemci | 2 CPU                                  |
-| Bellek  | 4 GB RAM                               |
-| Disk    | 20 GB (veritabanı + yüklenen dosyalar) |
-| İşletim | Docker çalıştıran herhangi bir Linux   |
-| Docker  | Docker Engine 24+ ve Docker Compose v2 |
+| Bileşen | En az                                           |
+| ------- | ----------------------------------------------- |
+| İşlemci | 8 CPU                                           |
+| Bellek  | 16 GB RAM                                       |
+| Disk    | 100 GB (veritabanı + yüklenen dosyalar + yedek) |
+| İşletim | Docker çalıştıran herhangi bir Linux            |
+| Docker  | Docker Engine 24+ ve Docker Compose v2          |
 
 **İmaj derlemesi sırasında** (yalnızca kurulum ve güncellemede) npm ve Docker Hub erişimi
 gerekir. Sunucunun internete çıkışı yoksa imaj başka bir makinede derlenip dosya olarak taşınır;

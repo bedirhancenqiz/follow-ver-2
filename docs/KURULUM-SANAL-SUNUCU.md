@@ -7,8 +7,8 @@ Bu kılavuz, Follow uygulamasını şirket VPN/LAN üzerinden erişilen bir **Li
 | Bileşen         | Önerilen                                     |
 | --------------- | -------------------------------------------- |
 | İşletim sistemi | Ubuntu 22.04/24.04 LTS                       |
-| CPU/RAM         | 2 vCPU, 4 GB RAM (10 kişilik ekip için)      |
-| Disk            | 40 GB + yedek alanı                          |
+| CPU/RAM         | 8 vCPU, 16 GB RAM (yaklaşık 200 kullanıcı)   |
+| Disk            | 100 GB + yedek alanı                         |
 | Yazılım         | Docker Engine 24+, Docker Compose v2         |
 | Ağ              | Statik iç IP, yalnızca şirket ağından erişim |
 

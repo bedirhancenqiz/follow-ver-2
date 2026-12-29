@@ -19,7 +19,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # hata verir. Yalnizca bu asamada gecerli, hicbir yere baglanmayan yer tutucu bir adres verilir;
 # calisma zamanindaki gercek adres compose'dan gelir.
 ENV DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
-# public/ depoda yok (statik dosya kullanilmiyor); runner asamasindaki COPY bos klasor ister.
+# runner asamasindaki COPY public/ bekler; logo burada durur.
 RUN mkdir -p public && npx prisma generate && npm run build
 
 # ---- runner: yalnizca calisma zamani ----

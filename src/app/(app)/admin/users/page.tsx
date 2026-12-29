@@ -5,22 +5,14 @@ import { isAdminRole, isSuperAdminRole, roleLabel } from "@/lib/roles";
 import { ACTIVITY_ACTION_LABELS, activityDetail } from "@/lib/activity";
 import { loadAdminActivity } from "@/server/queries/activity";
 import { appUrl } from "@/lib/mail";
-import {
-  cancelInvitationAction,
-  deleteUserAction,
-  resendInvitationAction,
-  resetUserTotpAction,
-  setUserActiveAction,
-  setUserRoleAction,
-} from "@/server/actions/users";
+import { cancelInvitationAction, resendInvitationAction } from "@/server/actions/users";
 import { InviteForm } from "@/components/admin/invite-form";
 import { CreateUserForm } from "@/components/admin/create-user-form";
-import { ResetPasswordForm } from "@/components/admin/reset-password-form";
-import { UserTeamsForm } from "@/components/admin/user-teams-form";
+import { UserManageDialog } from "@/components/admin/user-manage-dialog";
 import { loadTeamOptions } from "@/server/queries/teams";
 import { Button } from "@/components/ui/button";
-import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Badge } from "@/components/ui/badge";
+import { TeamChip } from "@/components/ui/team-chip";
 import {
   PageHeader,
   Section,
@@ -48,7 +40,6 @@ export default async function AdminUsersPage() {
         email: true,
         role: true,
         isActive: true,
-        totpEnabled: true,
         createdAt: true,
         lastSeenAt: true,
         teamMemberships: { select: { teamId: true } },
@@ -99,6 +90,9 @@ export default async function AdminUsersPage() {
               {users.map((u) => {
                 const isSelf = u.id === admin.id;
                 const canManage = !isSelf && (actorIsSuper || u.role !== "SUPER_ADMIN");
+                const memberTeams = teams.filter((team) =>
+                  u.teamMemberships.some((m) => m.teamId === team.id),
+                );
                 return (
                   <tr key={u.id} className={`${TABLE_ROW} ${u.isActive ? "" : "text-muted"}`}>
                     <td className={`${TABLE_TD} font-semibold`}>
@@ -111,15 +105,14 @@ export default async function AdminUsersPage() {
                       </Badge>
                     </td>
                     <td className={TABLE_TD}>
-                      {canManage || isSelf ? (
-                        <UserTeamsForm
-                          userId={u.id}
-                          userName={u.name}
-                          teams={teams}
-                          teamIds={u.teamMemberships.map((m) => m.teamId)}
-                        />
+                      {memberTeams.length === 0 ? (
+                        <span className="text-muted text-xs">Birim yok</span>
                       ) : (
-                        <span className="text-muted">—</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {memberTeams.map((team) => (
+                            <TeamChip key={team.id} name={team.name} color={team.color} />
+                          ))}
+                        </div>
                       )}
                     </td>
                     <td className={TABLE_TD}>
@@ -131,55 +124,21 @@ export default async function AdminUsersPage() {
                       {dateFmt.format(u.createdAt)}
                     </td>
                     <td className={TABLE_TD}>
-                      {canManage && (
-                        <div className="flex flex-wrap items-center justify-end gap-1">
-                          {u.role !== "MEMBER" && (
-                            <form action={setUserRoleAction.bind(null, u.id, "MEMBER")}>
-                              <Button type="submit" variant="ghost" size="sm">
-                                Üye yap
-                              </Button>
-                            </form>
-                          )}
-                          {u.role !== "ADMIN" && (
-                            <form action={setUserRoleAction.bind(null, u.id, "ADMIN")}>
-                              <Button type="submit" variant="ghost" size="sm">
-                                Yönetici yap
-                              </Button>
-                            </form>
-                          )}
-                          {actorIsSuper && u.role !== "SUPER_ADMIN" && (
-                            <form action={setUserRoleAction.bind(null, u.id, "SUPER_ADMIN")}>
-                              <Button type="submit" variant="ghost" size="sm">
-                                Süper yönetici yap
-                              </Button>
-                            </form>
-                          )}
-                          <form action={setUserActiveAction.bind(null, u.id, !u.isActive)}>
-                            <Button
-                              type="submit"
-                              variant={u.isActive ? "danger" : "secondary"}
-                              size="sm"
-                            >
-                              {u.isActive ? "Pasife al" : "Aktifleştir"}
-                            </Button>
-                          </form>
-                          <ResetPasswordForm userId={u.id} />
-                          {u.totpEnabled && (
-                            <form action={resetUserTotpAction.bind(null, u.id)}>
-                              <ConfirmSubmit
-                                message={`${u.name} için Google Authenticator kaydı silinecek. Bir sonraki girişte QR ile yeniden kayıt olması gerekir. Onaylıyor musunuz?`}
-                              >
-                                2FA sıfırla
-                              </ConfirmSubmit>
-                            </form>
-                          )}
-                          <form action={deleteUserAction.bind(null, u.id)}>
-                            <ConfirmSubmit
-                              message={`${u.name} kalıcı olarak silinecek: giriş yapamaz, tüm proje ve birim üyelikleri kaldırılır, üzerindeki görevler "Atanmamış" olur. Yazdığı yorum ve mesajlar adıyla kalır. Bu işlem geri alınamaz. Onaylıyor musunuz?`}
-                            >
-                              Sil
-                            </ConfirmSubmit>
-                          </form>
+                      {(canManage || isSelf) && (
+                        <div className="flex justify-end">
+                          <UserManageDialog
+                            user={{
+                              id: u.id,
+                              name: u.name,
+                              email: u.email,
+                              role: u.role,
+                              isActive: u.isActive,
+                            }}
+                            actorIsSuper={actorIsSuper}
+                            teams={teams}
+                            teamIds={u.teamMemberships.map((m) => m.teamId)}
+                            isSelf={isSelf}
+                          />
                         </div>
                       )}
                     </td>

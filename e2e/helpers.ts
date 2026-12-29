@@ -26,7 +26,8 @@ async function enrollTotpIfNeeded(page: Page, email: string): Promise<void> {
   totpSecrets.set(email.toLowerCase(), secret);
   await page.getByLabel(/kod/i).fill(totpCode(secret));
   await page.getByRole("button", { name: /kaydı tamamla/i }).click();
-  await expect(page).toHaveURL(/\/login/);
+  await expect(page).not.toHaveURL(/\/setup-2fa/);
+  await expect(page).not.toHaveURL(/\/login/);
 }
 
 async function submitTotpIfNeeded(page: Page, email: string): Promise<void> {
@@ -46,11 +47,9 @@ export async function login(page: Page, email: string, password: string): Promis
 
   if (await qr.isVisible()) {
     await enrollTotpIfNeeded(page, email);
-    await submitPassword(page, email, password);
-    await expect(totpField).toBeVisible();
+  } else {
+    await submitTotpIfNeeded(page, email);
   }
-
-  await submitTotpIfNeeded(page, email);
   await expect(page).not.toHaveURL(/\/login/);
   await expect(page).not.toHaveURL(/\/setup-2fa/);
 }

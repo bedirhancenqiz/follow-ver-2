@@ -4,7 +4,7 @@
 
 upstream follow_app {
     server app:3000;
-    keepalive 32;
+    keepalive 64;
 }
 
 # WebSocket yukseltmesi: Upgrade basligi yoksa Connection bos kalmali,

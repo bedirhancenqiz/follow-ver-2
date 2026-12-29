@@ -4,9 +4,12 @@ import { CLIENT_IP_HEADER } from "@/server/ip-guard";
 /**
  * Basit kayan pencere hiz siniri (bellek ici).
  *
- * Tek instance varsayimi: uygulama tek Node surecinde calisir (server.ts), yani
- * sayaclari paylasmak icin Redis gerekmez. Surec yeniden baslarsa sayaclar sifirlanir;
- * bu kabul edilebilir, cunku amac otomatik deneme saldirilarini yavaslatmak.
+ * Hedef: yaklasik 200 adli kullanici, tek Node sureci (server.ts). Sayaclari paylasmak
+ * icin Redis gerekmez. Surec yeniden baslarsa sayaclar sifirlanir; amac otomatik deneme
+ * saldirilarini yavaslatmak, normal kullanimi kesmek degil.
+ *
+ * Genel HTTP ve soket sinirlari istemci IP'sine gore sayilir. nginx onundeyse TRUST_PROXY
+ * gercek istemciyi ayirmalidir; aksi halde tum ofis tek anahtarda toplanir.
  *
  * Sayac globalThis'te tutulur: custom server (tsx) ile Next'in kendi paketi ayri modul
  * ornekleri olusturur, ikisi de ayni sureci paylasir (bkz. src/lib/prisma.ts).
@@ -98,14 +101,17 @@ export function clearRateLimits(): void {
 /** Giris: IP ve IP+e-posta icin 5 dakikada 5 deneme. Yalnizca e-posta anahtari yok: baskasinin hesabi kilitlenemesin. */
 export const LOGIN_RULE: RateLimitRule = { limit: 5, windowMs: 5 * 60_000 };
 
-/** Genel HTTP: IP basina dakikada 300 istek. */
-export const HTTP_RULE: RateLimitRule = { limit: 300, windowMs: 60_000 };
+/** Genel HTTP: istemci IP basina dakikada 600 istek (sayfa, RSC, server action). */
+export const HTTP_RULE: RateLimitRule = { limit: 600, windowMs: 60_000 };
 
-/** Socket.io el sikismasi: IP basina dakikada 30. */
-export const SOCKET_RULE: RateLimitRule = { limit: 30, windowMs: 60_000 };
+/** Socket.io el sikismasi: IP basina dakikada 120 (yeniden baglanma ve birden fazla sekme). */
+export const SOCKET_RULE: RateLimitRule = { limit: 120, windowMs: 60_000 };
 
-/** Ayni aliciya saatte en fazla 30 e-posta. */
-export const MAIL_SEND_RULE: RateLimitRule = { limit: 30, windowMs: 60 * 60_000 };
+/** Ayni aliciya saatte en fazla 40 e-posta. */
+export const MAIL_SEND_RULE: RateLimitRule = { limit: 40, windowMs: 60 * 60_000 };
+
+/** Tum sistem: saatte en fazla 4000 e-posta (vade, ozet, atama ayni saatte ust uste binebilir). */
+export const MAIL_GLOBAL_RULE: RateLimitRule = { limit: 4000, windowMs: 60 * 60_000 };
 
 /** TOTP denemesi. */
 export const TOTP_RULE: RateLimitRule = { limit: 8, windowMs: 15 * 60_000 };
@@ -113,8 +119,8 @@ export const TOTP_RULE: RateLimitRule = { limit: 8, windowMs: 15 * 60_000 };
 /** Sifre sifirlama istegi: e-posta bombardimanini engeller. */
 export const PASSWORD_RESET_RULE: RateLimitRule = { limit: 3, windowMs: 15 * 60_000 };
 
-/** Davet gonderme: yonetici basina saatte 20 davet. */
-export const INVITE_RULE: RateLimitRule = { limit: 20, windowMs: 60 * 60_000 };
+/** Davet gonderme: yonetici basina saatte 80 davet (200 kisilik ekibin kurulumu). */
+export const INVITE_RULE: RateLimitRule = { limit: 80, windowMs: 60 * 60_000 };
 
 /** Oturum icinden sifre degistirme: mevcut sifre tahminini yavaslatir. */
 export const PASSWORD_CHANGE_RULE: RateLimitRule = { limit: 5, windowMs: 15 * 60_000 };

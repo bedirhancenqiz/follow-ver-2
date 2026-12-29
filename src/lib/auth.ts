@@ -29,8 +29,33 @@ const credentialsSchema = z.object({
   password: z.string().min(1),
 });
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,
+  callbacks: {
+    ...authConfig.callbacks,
+    async jwt(params) {
+      const token = await authConfig.callbacks.jwt(params);
+      if (!token || params.trigger !== "update" || typeof token.id !== "string") return token;
+
+      // Istemcinin gonderdigi session verisine guvenilmez; bayraklar DB'den yazilir.
+      const row = await prisma.user.findUnique({
+        where: { id: token.id },
+        select: {
+          isActive: true,
+          role: true,
+          sessionVersion: true,
+          mustChangePassword: true,
+          totpEnabled: true,
+        },
+      });
+      if (!row?.isActive) return token;
+      token.role = row.role;
+      token.sv = row.sessionVersion;
+      token.mcp = row.mustChangePassword;
+      token.tfa = row.totpEnabled;
+      return token;
+    },
+  },
   providers: [
     Credentials({
       credentials: {

@@ -4,7 +4,7 @@ import { compare, hash } from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { signOut } from "@/lib/auth";
+import { unstable_update } from "@/lib/auth";
 import { requireUser } from "@/lib/dal";
 import { AVATAR_MAX_BYTES, avatarExtension, deleteAvatar, saveAvatar } from "@/lib/uploads";
 import { SIGNATURE_HEAD_BYTES, matchesExtension } from "@/server/file-signature";
@@ -105,7 +105,7 @@ export async function changePasswordAction(
 
   await prisma.user.update({
     where: { id: user.id },
-    // sessionVersion artar: bu hesabin TUM oturumlari (baska cihazlar dahil) duser.
+    // sessionVersion artar: baska cihazlardaki oturumlar duser. Bu oturum JWT yenilenerek kalir.
     data: {
       passwordHash: await hash(newPassword, 12),
       sessionVersion: { increment: 1 },
@@ -113,10 +113,10 @@ export async function changePasswordAction(
     },
   });
   resetRateLimit(limitKey);
-  // Bu oturum da artik gecersiz: cookie ayni yanitta temizlenir ve yeni sifreyle girise
-  // yonlendirilir. Soketler biraz sonra kapatilir; hemen kapatilirsa bu sekmenin yeniden
-  // baglanma denemesi sayfayi tazeler ve kullanici "oturumunuz sonlandırıldı" hatasini gorur.
-  await signOut({ redirect: false });
-  setTimeout(() => disconnectUser(user.id), 5_000).unref();
-  redirect("/login?ok=password");
+  // Cookie ayni istekte henuz eski JWT'yi tasir; DAL yeni sessionVersion ile
+  // eslesmez. Yonlendirme yeni cookie ile taze bir istek acar, kullanici iceride kalir.
+  await unstable_update({});
+  disconnectUser(user.id);
+  revalidatePath(PROFILE_PATH);
+  redirect(`${PROFILE_PATH}?ok=password`);
 }

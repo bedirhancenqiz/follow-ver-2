@@ -6,14 +6,12 @@ function createClient() {
   if (!connectionString) {
     throw new Error("DATABASE_URL tanımlı değil.");
   }
-  // Havuz boyutu ayarlanabilir: `prisma dev` (PGlite) ayni anda yalnizca tek baglantiyi
-  // guvenle kaldirir, fazlasini ECONNRESET ile keser ("Server has closed the connection").
-  // Gercek PostgreSQL'de bos birakilir (pg varsayilani 10).
-  const max = Number.parseInt(process.env.DATABASE_POOL_MAX ?? "", 10);
-  const adapter = new PrismaPg({
-    connectionString,
-    ...(Number.isFinite(max) && max > 0 ? { max } : {}),
-  });
+  // Havuz boyutu ayarlanabilir. Varsayilan 25: ~200 kullanici, tek surec.
+  // `prisma dev` (PGlite) ayni anda yalnizca tek baglantiyi guvenle kaldirir; o durumda
+  // DATABASE_POOL_MAX=1 olmali, yoksa "Server has closed the connection" ile duser.
+  const parsed = Number.parseInt(process.env.DATABASE_POOL_MAX ?? "", 10);
+  const max = Number.isFinite(parsed) && parsed > 0 ? parsed : 25;
+  const adapter = new PrismaPg({ connectionString, max });
   return new PrismaClient({
     adapter,
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],

@@ -8,14 +8,14 @@ vi.mock("next-auth", () => ({ AuthError: class AuthError extends Error {} }));
 // Gercek PostgreSQL ister; yoksa sessizce atlanir.
 const describe = vitestDescribe.skipIf(!process.env.TEST_DATABASE_URL);
 import { db, resetDb, seedWorld, type Seeded } from "../setup/fixtures";
-import { createTeamAction } from "@/server/actions/teams";
+import { createTeamAction, setTeamMembersAction } from "@/server/actions/teams";
 import { createUserAction, inviteUserAction, setUserTeamsAction } from "@/server/actions/users";
 import { acceptInvitationAction } from "@/server/actions/invitation";
 import { createTaskAction } from "@/server/actions/tasks";
 
 /**
- * Birimler (docs/YETKI-MATRISI.md bolum 8): yalnizca ADMIN yonetir; birim uyeligi kullanici
- * tarafindan (Kullanicilar ekrani, olusturma ve davet) belirlenir; birime atama bildirimi.
+ * Birimler (docs/YETKI-MATRISI.md bolum 8): yalnizca ADMIN yonetir; birim uyeligi Kullanicilar
+ * ve Birimler ekranlarindan belirlenir; birime atama bildirimi.
  */
 
 let world: Seeded;
@@ -91,6 +91,63 @@ describe("kullanıcıyı birime atama", () => {
 
     await setUserTeamsAction({}, form({ userId: world.users.bob.id }));
     expect(await teamsOf(world.users.bob.id)).toEqual([]);
+  });
+
+  it("MEMBER birimin üyelerini değiştiremez", async () => {
+    const team = await db.team.create({ data: { name: "Destek" } });
+    actAs(world.users.alice.id);
+    await expect(
+      setTeamMembersAction({}, form({ teamId: team.id, userIds: [world.users.bob.id] })),
+    ).rejects.toMatchObject({ to: "/" });
+    expect(await db.teamMember.count({ where: { teamId: team.id } })).toBe(0);
+  });
+
+  it("ADMIN birimin üyelerini eşitler; kullanıcının diğer birimleri durur", async () => {
+    const [support, sales] = await Promise.all([
+      db.team.create({ data: { name: "Destek" } }),
+      db.team.create({ data: { name: "Satış" } }),
+    ]);
+    await db.teamMember.create({ data: { teamId: sales.id, userId: world.users.bob.id } });
+    actAs(world.users.admin.id);
+
+    const first = await setTeamMembersAction(
+      {},
+      form({ teamId: support.id, userIds: [world.users.bob.id, world.users.alice.id, "yok"] }),
+    );
+    expect(first.ok).toBe(true);
+    expect(
+      (await db.teamMember.findMany({ where: { teamId: support.id }, select: { userId: true } }))
+        .map((row) => row.userId)
+        .sort(),
+    ).toEqual([world.users.alice.id, world.users.bob.id].sort());
+    expect(await teamsOf(world.users.bob.id)).toEqual([sales.id, support.id].sort());
+
+    await setTeamMembersAction({}, form({ teamId: support.id, userIds: [world.users.alice.id] }));
+    expect(await teamsOf(world.users.bob.id)).toEqual([sales.id]);
+    expect(await teamsOf(world.users.alice.id)).toEqual([support.id]);
+  });
+
+  it("ADMIN süper yöneticinin birim üyeliğini değiştiremez", async () => {
+    const team = await db.team.create({ data: { name: "Destek" } });
+    const superAdmin = await db.user.create({
+      data: {
+        name: "Süper",
+        email: "super@test.local",
+        passwordHash: "x",
+        role: "SUPER_ADMIN",
+        totpEnabled: true,
+      },
+    });
+    await db.teamMember.create({ data: { teamId: team.id, userId: superAdmin.id } });
+    actAs(world.users.admin.id);
+
+    const state = await setTeamMembersAction(
+      {},
+      form({ teamId: team.id, userIds: [world.users.bob.id] }),
+    );
+    expect(state.ok).toBe(true);
+    expect(await teamsOf(superAdmin.id)).toEqual([team.id]);
+    expect(await teamsOf(world.users.bob.id)).toEqual([team.id]);
   });
 
   it("doğrudan oluşturulan kullanıcı seçilen birimlere eklenir", async () => {

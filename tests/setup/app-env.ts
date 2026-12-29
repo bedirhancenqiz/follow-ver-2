@@ -7,6 +7,7 @@ import { vi } from "vitest";
  * import aninda okur.
  */
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+process.env.DATABASE_POOL_MAX ??= "2";
 process.env.AUTH_SECRET ??= "test-secret-en-az-32-karakter-olsun-diye";
 process.env.APP_URL ??= "http://localhost:3000";
 process.env.UPLOAD_DIR ??= "/tmp/follow-test-uploads";
@@ -24,6 +25,7 @@ vi.mock("@/lib/auth", () => ({
   auth: async () => (currentUserId ? { user: { id: currentUserId } } : null),
   signIn: vi.fn(),
   signOut: vi.fn(),
+  unstable_update: vi.fn(),
   handlers: {},
 }));
 

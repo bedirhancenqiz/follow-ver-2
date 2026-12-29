@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { NewTaskProjectPicker } from "@/components/projects/new-task-project-picker";
@@ -127,12 +128,7 @@ export function AppShell({
         <aside className="sticky top-0 hidden h-screen flex-col gap-5 border-r border-[var(--color-sidebar-border)] bg-[var(--color-sidebar)] p-4 text-[var(--color-sidebar-text)] min-[901px]:flex">
           <div className="flex items-center justify-between gap-2 px-1">
             <Link href="/" className="flex items-center gap-2.5">
-              <span
-                aria-hidden
-                className="font-heading flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--color-primary)] text-sm font-extrabold text-white shadow-sm"
-              >
-                F
-              </span>
+              <BrandLogo size={32} />
               <span className="flex flex-col leading-tight">
                 <span className="font-heading text-lg font-extrabold tracking-tight text-white">
                   Follow
@@ -239,6 +235,9 @@ export function AppShell({
 
         {/* ══ ÜST ŞERİT (mobil, ≤900px) ══ */}
         <div className="flex items-center gap-2 overflow-x-auto border-b border-[var(--color-sidebar-border)] bg-[var(--color-sidebar)] p-3 text-[var(--color-sidebar-text)] min-[901px]:hidden">
+          <Link href="/" aria-label="Follow" className="shrink-0">
+            <BrandLogo size={28} />
+          </Link>
           {allItems.map((item) => {
             const active = item.match(pathname);
             return (

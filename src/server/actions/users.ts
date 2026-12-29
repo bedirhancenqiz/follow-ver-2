@@ -244,8 +244,8 @@ export async function setUserActiveAction(userId: string, isActive: boolean): Pr
 }
 
 /**
- * Kullanicinin birimlerini verilen listeyle esitler. Birim uyeligi yalnizca buradan (ve
- * kullanici olusturma/davet akisindan) yonetilir; "Birimler" ekrani uyelik degistirmez.
+ * Kullanicinin birimlerini verilen listeyle esitler. Ayni uyelik "Birimler" ekranindan
+ * da yazilir (setTeamMembersAction); her iki yol da src/server/teams.ts uzerinden gider.
  */
 export async function setUserTeamsAction(
   _prev: ActionState,

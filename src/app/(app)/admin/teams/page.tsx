@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/dal";
+import { isSuperAdminRole } from "@/lib/roles";
 import Link from "next/link";
 import { deleteTeamAction } from "@/server/actions/teams";
-import { loadTeamsForAdmin } from "@/server/queries/teams";
+import { loadTeamsForAdmin, loadUsersForTeamAdmin } from "@/server/queries/teams";
 import { CreateTeamForm, EditTeamForm } from "@/components/admin/team-forms";
+import { TeamMembersForm } from "@/components/admin/team-members-form";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { PageHeader, Section } from "@/components/ui/page-header";
 import { TeamChip } from "@/components/ui/team-chip";
@@ -13,8 +15,9 @@ export const metadata: Metadata = { title: "Birimler — Follow" };
 const PALETTE = ["#1e40af", "#9a3412", "#6b21a8", "#115e59", "#9d174d", "#3f6212"];
 
 export default async function AdminTeamsPage() {
-  await requireAdmin();
-  const teams = await loadTeamsForAdmin();
+  const admin = await requireAdmin();
+  const actorIsSuper = isSuperAdminRole(admin.role);
+  const [teams, users] = await Promise.all([loadTeamsForAdmin(), loadUsersForTeamAdmin()]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -24,11 +27,11 @@ export default async function AdminTeamsPage() {
         description="Birimler görevlerin atandığı ekiplerdir. Görev birime atandığında birimdeki ve o projeye üye olan herkes bildirim alır."
       />
       <p className="text-muted -mt-4 text-sm">
-        Burada yalnızca birimler oluşturulur ve düzenlenir. Kimin hangi birimde olduğu{" "}
+        Birime kullanıcı atamak için satırdaki Üyeler düğmesini kullanın. Aynı atama{" "}
         <Link href="/admin/users" className="text-[var(--color-accent)] hover:underline">
           Kullanıcılar
         </Link>{" "}
-        sayfasından belirlenir.
+        sayfasından da yapılabilir.
       </p>
 
       <div className="grid gap-8 min-[901px]:grid-cols-[minmax(0,1fr)_340px]">
@@ -57,6 +60,13 @@ export default async function AdminTeamsPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
+                        <TeamMembersForm
+                          teamId={team.id}
+                          teamName={team.name}
+                          users={users}
+                          memberIds={team.members.map(({ user }) => user.id)}
+                          actorIsSuper={actorIsSuper}
+                        />
                         <EditTeamForm team={team} />
                         <form action={deleteTeamAction.bind(null, team.id)}>
                           <ConfirmSubmit
