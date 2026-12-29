@@ -221,14 +221,14 @@ export function AppShell({
                   </span>
                 </span>
               </Link>
-              <Link
+              <a
                 href="/logout"
                 title="Çıkış"
                 aria-label="Çıkış"
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--color-sidebar-muted)] transition-colors hover:bg-[var(--color-sidebar-hover)] hover:text-[var(--color-accent-400)]"
               >
                 <SignOutIcon />
-              </Link>
+              </a>
             </div>
           </div>
         </aside>

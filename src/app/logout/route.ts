@@ -14,7 +14,17 @@ const TARGETS: Record<string, string> = {
   expired: "/login?error=session",
 };
 
+function isPrefetch(request: NextRequest): boolean {
+  // Flight basliklari burada gizlidir; asil kontrol server.ts icindedir.
+  // purpose / sec-purpose tarayici prefetch'i icin yedek olarak kalir.
+  const secPurpose = request.headers.get("sec-purpose");
+  return request.headers.get("purpose") === "prefetch" || Boolean(secPurpose?.includes("prefetch"));
+}
+
 export async function GET(request: NextRequest) {
+  if (isPrefetch(request)) {
+    return new Response(null, { status: 204 });
+  }
   // Cookie silinse de JWT kopyasi gecerli kalmasin: sessionVersion artar, eski token duser.
   const session = await auth();
   const userId = session?.user?.id;

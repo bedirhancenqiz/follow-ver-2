@@ -8,6 +8,7 @@ import { initRealtime } from "./src/server/realtime";
 import { startScheduler } from "./src/server/scheduler";
 import { log } from "./src/lib/log";
 import { HTTP_RULE, checkRateLimit } from "./src/server/rate-limit";
+import { isLogoutPrefetch } from "./src/server/logout-prefetch";
 
 // Tek Node sureci: Next.js ve Socket.io ayni HTTP sunucusunu (ve portu) paylasir.
 const dev = process.env.NODE_ENV !== "production";
@@ -69,6 +70,13 @@ app.prepare().then(() => {
       return;
     }
     const url = req.url ?? "";
+    // Next.js Link /logout'u onceden yukler; flight basliklari route handler'da gizlenir.
+    // Prefetch GET'i burada kesilmezse oturum cookie'si silinir ve sonraki sayfa girise atar.
+    if (isLogoutPrefetch(req.method, url, req.headers)) {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
     if (!url.startsWith("/api/health") && !url.startsWith("/_next/")) {
       const limit = checkRateLimit(`http:${ip ?? "unknown"}`, HTTP_RULE);
       if (!limit.ok) {

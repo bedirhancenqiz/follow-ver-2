@@ -5,7 +5,7 @@ FROM node:20.19.2-alpine AS deps
 WORKDIR /app
 # Prisma'nin schema engine binary'si musl/openssl gerektirir.
 RUN apk add --no-cache openssl
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 
 # ---- build: prisma client + next build (standalone cikti) ----
